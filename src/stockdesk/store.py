@@ -3,6 +3,7 @@
 import re
 from functools import cache
 
+import psycopg
 import sqlalchemy as sa
 from langchain_core.embeddings import Embeddings
 from langchain_openai import OpenAIEmbeddings
@@ -202,22 +203,19 @@ def get_store() -> PGVectorStore:
     """Return the vector store for the configured table, creating the table if needed."""
     settings = get_settings()
     ensure_extension(settings.database_url)
-    check_dimension(
-        settings.table,
-        table_dimension(settings.database_url, settings.table),
-        settings.embedding_model,
-        settings.embedding_dim,
-    )
+    table_dim = table_dimension(settings.database_url, settings.table)
+    check_dimension(settings.table, table_dim, settings.embedding_model, settings.embedding_dim)
     engine = PGEngine.from_connection_string(url=settings.database_url)
-    try:
-        engine.init_vectorstore_table(
-            table_name=settings.table,
-            vector_size=settings.embedding_dim,
-            metadata_columns=metadata_columns(),
-        )
-    except Exception as e:
-        if "already exists" not in str(e):
-            raise
+    if table_dim is None:  # the table does not exist yet
+        try:
+            engine.init_vectorstore_table(
+                table_name=settings.table,
+                vector_size=settings.embedding_dim,
+                metadata_columns=metadata_columns(),
+            )
+        except sa.exc.ProgrammingError as e:  # DuplicateTable: another process created it
+            if not isinstance(e.orig, psycopg.errors.DuplicateTable):
+                raise
     ensure_filter_index(settings.database_url, settings.table)
     return PGVectorStore.create_sync(
         engine=engine,
