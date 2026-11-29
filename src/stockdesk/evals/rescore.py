@@ -22,6 +22,7 @@ from stockdesk.config import get_settings
 from stockdesk.evals.judge import Verdict, judge
 from stockdesk.evals.metrics import METRICS_VERSION, is_refusal
 from stockdesk.evals.runner import QuestionRecord, aggregate, display_path, summarize_run
+from stockdesk.evals.stats import question_cis
 
 Judge = Callable[[str, str, str], Verdict]
 
@@ -107,6 +108,8 @@ def rescore(results: dict, judge_fn: Judge | None = None) -> dict:
     out["metrics_version"] = METRICS_VERSION
     out["aggregate"] = {k: new_aggregate[k] for k in results["aggregate"]}
     out["runs"] = runs
+    if "question_ci" in results:  # recomputed from the rescored records
+        out["question_ci"] = question_cis(out)
     if "rescore" in results:  # keep earlier rescores (e.g. v1 -> v2) instead of overwriting
         out["rescore_history"] = [*results.get("rescore_history", []), results["rescore"]]
     out["rescore"] = {

@@ -35,6 +35,7 @@ from stockdesk.evals.metrics import (
     is_refusal,
     page_hit,
 )
+from stockdesk.evals.stats import question_cis
 from stockdesk.rag import build_context
 
 RESULTS_DIR = ROOT / "results"
@@ -352,15 +353,19 @@ def main(argv: list[str] | None = None) -> int:
         "aggregate": aggregate_stats,
         "runs": runs,
     }
+    # 95% bootstrap CI over questions (evals.stats); the aggregate's std is run-to-run only
+    results["question_ci"] = question_cis(results)
 
     RESULTS_DIR.mkdir(exist_ok=True)
     tmp = out_path.with_suffix(".json.part")
     tmp.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     tmp.replace(out_path)
 
-    print(f"\n{args.name}: {args.split}, {len(cases)} cases x {args.runs} runs (mean ± std)")
+    print(f"\n{args.name}: {args.split}, {len(cases)} cases x {args.runs} runs (mean ± run std)")
     for metric in SUMMARY_METRICS:
         print(f"  {metric:<20} {format_metric(aggregate_stats[metric])}")
+    for metric, ci in results["question_ci"].items():
+        print(f"  {metric:<20} 95% CI over questions {ci['ci_low']:.3f}–{ci['ci_high']:.3f}")
     if git["dirty"]:
         print("  warning: uncommitted changes; results may not match the recorded commit")
     print(f"wrote {display_path(out_path)}")

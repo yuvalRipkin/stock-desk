@@ -1,7 +1,7 @@
 # dev (the tuning filings), test (held out) or all
 SPLIT ?= dev
 
-.PHONY: install db-up db-down fetch ingest ask eval grounded lint format test
+.PHONY: install db-up db-down fetch ingest ask eval grounded compare lint format test
 
 install:
 	uv sync
@@ -44,6 +44,13 @@ ifndef FILES
 	$(error usage: make grounded FILES="results/012_prompt_v2.json results/016_agent.json")
 endif
 	uv run python -m stockdesk.evals.groundedness $(FILES)
+
+# 95% CIs over questions; with two files, B - A paired: bootstrap CI, questions up/down, McNemar
+compare:
+ifndef FILES
+	$(error usage: make compare FILES="results/012_prompt_v2.json results/016_agent.json" [METRIC=correct])
+endif
+	uv run python -m stockdesk.evals.stats $(FILES) --metric $(or $(METRIC),correct)
 
 lint:
 	uv run ruff check .
