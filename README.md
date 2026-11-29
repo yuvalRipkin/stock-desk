@@ -117,12 +117,16 @@ Each run answers every question of the split (30 on dev, 120 on test) with `stoc
   `evals/runner.py`; cached input at its own price), per question (`cost_usd`) and averaged.
   Judge, query-rewrite and embedding calls are not included. The per-question costs quoted below
   are the same formula applied to older files' average tokens.
-- **Groundedness** (`evals/groundedness.py`; does not change the metrics above): every number in
-  the answer must be on a retrieved page, in a `calculate` result from the trace, or in the
-  question (rounding and million/billion scaling allowed; years, page numbers and list numbering
-  ignored); cited pages must be retrieved and hold at least one of the figures; a claimed
-  `calculate` result must match a call that ran. An answer failing any check is flagged. Reported
-  separately for correct and wrong answers. For results files written before these checks:
+- **Groundedness** (`evals/groundedness.py`, version 2; does not change the metrics above): a
+  number in the answer is grounded if it is on a retrieved page, in the question, or a
+  `calculate` result whose inputs are grounded (rounding and million/billion scaling allowed;
+  years, page numbers and list numbering ignored). The rest is split into the model's own
+  arithmetic (built step by step from grounded figures the answer states, without `calculate`,
+  within 0.1%), results of `calculate` on ungrounded inputs (e.g. a mis-copied figure), and
+  invented figures (none of these). Citations of pages that were never retrieved are counted on
+  their own; a claimed `calculate` result must match a call that ran. An answer with any
+  untraceable number or failed citation or tool claim is flagged. Reported separately for
+  correct and wrong answers. For results files written before these checks:
   `make grounded FILES="results/016_agent.json ..."` (reads the pages table; no RAG, agent or
   judge).
 
@@ -315,18 +319,28 @@ a test. The comparisons below replace it.
   margin: income statement, 3/3 vs 0/3; also 01028, 01079). $0.0053 per question at list price,
   p50 1.8 s. Not adopted: `MAX_PAGES` stays 5 (no accuracy gain for +41% context).
 
-### Groundedness (dev, pooled over 3 runs; correct / wrong answers)
+### Groundedness (pooled over 3 runs; correct / wrong answers)
 
-| Run | Grounded numbers | Failed citation check | False `calculate` claim | Flagged |
-|---|---|---|---|---|
-| 012 (RAG) | 80.6% / 86.7% | 12.1% / 4.2% | n/a | 45.5% / 33.3% |
-| 016 (agent) | 87.7% / 85.4% | 17.3% / 13.3% | 63.6% / 80.0% (of 16 claiming) | 50.7% / 73.3% |
-| 020 (agent, tools v2) | 88.8% / 94.9% | 21.4% / 10.0% | n/a (none claimed) | 55.7% / 35.0% |
+Regenerated with version 2 from the results files (`make grounded`; no API calls). Numbers are
+shares of all numbers in the answers; the rest of 100% after grounded, own arithmetic and
+invented is `calculate` on ungrounded inputs (agent only). Citations: share of answers citing a
+page that was never retrieved.
 
-Most untraceable numbers are the model's own arithmetic, done without `calculate` (in 020 about
-3 in 4 are a single +, −, ×, ÷ of grounded figures). Invented filing figures are rare but
-present (012 00720: $54,578 million, in no page of the filing). Citation failures are mostly a
-cited page that was never retrieved. Flags do not predict wrong answers.
+| Run | Grounded | Own arithmetic | Invented | Cites unretrieved page | False `calculate` claim | Flagged |
+|---|---|---|---|---|---|---|
+| 012 (RAG, dev) | 80.6% / 86.7% | 18.1% / 10.4% | 1.3% / 2.9% | 12.1% / 4.2% | n/a | 45.5% / 33.3% |
+| 021 (RAG, 8 pages, dev) | 80.9% / 84.6% | 16.8% / 15.4% | 2.3% / 0.0% | 11.9% / 0.0% | n/a | 41.8% / 26.1% |
+| 016 (agent, dev) | 87.7% / 80.1% | 12.3% / 14.1% | 0.0% / 0.5% | 14.7% / 13.3% | 63.6% / 80.0% (11 / 5 claiming) | 50.7% / 80.0% |
+| 020 (agent, tools v2, dev) | 88.4% / 90.9% | 10.0% / 3.0% | 1.2% / 2.0% | 18.6% / 5.0% | n/a (none claimed) | 55.7% / 35.0% |
+| 022 (agent, test) | 92.7% / 93.8% | 6.4% / 4.2% | 0.8% / 1.1% | 13.3% / 23.0% | 15.6% / 60.0% (32 / 10 claiming) | 37.8% / 58.1% |
+
+Invented figures are 0–3% of numbers: most untraceable numbers are the model's own arithmetic,
+done without `calculate` (RAG has no tool, so its share is highest). Real inventions remain, e.g.
+012 00720 ($54,578 million, on no page of the filing). In 016, `calculate` on mis-copied inputs
+(03620: 11,212 for 11,512) now counts as ungrounded, so its wrong answers' grounded share falls
+from 85.4% (version 1) to 80.1%. One answer in 7–8 cites a page it never retrieved, and on the
+agent's test run that is more common in wrong answers (23.0% vs 13.3%). Flags still do not
+separate correct from wrong answers well enough to replace the judge.
 
 ## Roadmap
 

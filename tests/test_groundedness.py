@@ -229,3 +229,91 @@ def test_summarize_run_includes_groundedness_and_tolerates_old_records():
 @pytest.mark.parametrize("text", ["10-K", "FY22", "Q4", "COVID-19"])
 def test_labels_glued_to_letters_are_not_numbers(text):
     assert answer_figures(f"See the {text} filing.") == []
+
+
+# version 2: calculate inputs, own arithmetic, invented figures, unretrieved citations
+
+
+def test_calculate_result_from_grounded_inputs_is_grounded():
+    g = check("Margin: 5.36% (page 47).", [calc("1264 / 23601 * 100", "5.3557052667")])
+    assert g["untraceable_numbers"] == [] and g["invented_numbers"] == []
+
+
+def test_calculate_result_from_a_miscopied_input_is_not_grounded():
+    # 1,246 is on no page: the result is calculated from an ungrounded input
+    g = check("Margin: 5.28% (page 47).", [calc("1246 / 23601 * 100", "5.2794373120")])
+    assert g["calculated_from_ungrounded"] == ["5.28%"]
+    assert g["untraceable_numbers"] == ["5.28%"] and g["invented_numbers"] == []
+
+
+def test_chained_calculate_results_and_constants_are_grounded():
+    calls = [
+        calc("23601 - 16434", "7167"),
+        calc("7167 / 16434 * 100", "43.6108068638"),  # uses the earlier grounded result
+        calc("365 * 4835 / 23601", "74.775645100"),  # constant 365
+    ]
+    g = check("Growth 43.61%, 74.78 days (pages 47, 55).", calls)
+    assert g["untraceable_numbers"] == []
+
+
+def test_own_arithmetic_is_separated_from_invented_figures():
+    g = check(
+        "Cash $4,835 million and short-term investments $1,020 million (page 55); quick assets "
+        "$5,855 million; inventory $9,999 million."
+    )
+    assert g["own_arithmetic"] == ["$5,855 million"]
+    assert g["invented_numbers"] == ["$9,999 million"]
+    assert set(g["untraceable_numbers"]) == {"$5,855 million", "$9,999 million"}
+
+
+def test_own_arithmetic_percentage_change():
+    g = check("Revenue $23,601 million vs $16,434 million (page 47): up 43.6%.")
+    assert g["own_arithmetic"] == ["43.6%"] and g["invented_numbers"] == []
+
+
+def test_summarize_reports_invented_own_arithmetic_and_unretrieved_citations():
+    records = [
+        record("Cash $4,835 million, investments $1,020 million, total $5,855 million (page 55)."),
+        record("Goodwill $24,262 million (page 90).", correct=True),
+    ]
+    for r in records:
+        r["groundedness"] = check_record(r, PAGES)
+    s = summarize(records)
+    # numbers: 3 + 1; invented: goodwill (page 90 not retrieved); own arithmetic: 5,855
+    assert s["invented_number_rate_correct"] == pytest.approx(1 / 4)
+    assert s["own_arithmetic_rate_correct"] == pytest.approx(1 / 4)
+    assert s["unretrieved_citation_rate_correct"] == pytest.approx(1 / 2)
+
+
+def test_summarize_skips_version_1_checks_for_the_new_rates():
+    old = record("x")
+    old["groundedness"] = {
+        "numbers": 2, "untraceable_numbers": [], "cited_pages": [], "invalid_citations": [],
+        "figure_on_cited_page": None, "tool_claims": 0, "false_tool_claims": [], "flagged": False,
+    }  # fmt: skip
+    s = summarize([old])
+    assert s["invented_number_rate_correct"] is None
+    assert s["grounded_number_rate_correct"] == 1.0
+
+
+def test_tool_claim_of_a_call_with_ungrounded_inputs_is_not_false():
+    # the call ran and returned the claimed value: not a false claim, though not grounded
+    g = check("calculate(1246 / 23601 * 100) = 5.28%", [calc("1246 / 23601 * 100", "5.2794373")])
+    assert g["false_tool_claims"] == [] and g["calculated_from_ungrounded"] == ["5.28%"]
+
+
+def test_multi_step_own_arithmetic_is_not_invented():
+    # 4,835 + 1,020 + 1,264 = 7,119 (a 3-term sum), then 7,119 / 6,369 = 1.12x
+    g = check(
+        "Cash $4,835, investments $1,020 and income $1,264 (pages 47, 55): total $7,119; "
+        "over liabilities of $6,369 that is 1.12x."
+    )
+    assert g["own_arithmetic"] == ["$7,119", "1.12x"] and g["invented_numbers"] == []
+
+
+def test_slightly_imprecise_own_arithmetic_is_not_invented():
+    # 1,264 / 23,601 = 0.0535571: written as 0.053560 (0.005% off), still own arithmetic
+    g = check("Operating income $1,264 and revenue $23,601 (page 47): ratio 0.053560.")
+    assert g["own_arithmetic"] == ["0.053560"] and g["invented_numbers"] == []
+    g = check("Operating income $1,264 and revenue $23,601 (page 47): ratio 0.0600.")
+    assert g["invented_numbers"] == ["0.0600"]

@@ -3,9 +3,15 @@
 Usage (existing results files; reads page text from the pages table, no RAG/agent/judge calls):
     uv run python -m stockdesk.evals.groundedness results/<name>.json [more.json ...] [--examples 5]
 
-Per answer (check_record, pure):
+Per answer (check_record, pure; GROUNDEDNESS_VERSION 2):
 1. Number grounding: each number the answer states must be traceable to the text of a page the
-   system retrieved, a calculate result in the record's trace, or the question. Numbers are
+   system retrieved, the question, or a calculate result whose inputs are themselves traceable
+   (to a page, the question, an earlier traceable calculate result, or a small constant such as
+   100 or 365). Numbers that are not are split three ways: calculated from ungrounded inputs (a
+   calculate result whose inputs are not traceable, e.g. a mis-copied figure), the model's own
+   arithmetic (done without calculate: built from the grounded figures the answer states, one
+   +, -, x, / or percentage change of two values, or a sum of 3-4, step by step), and invented
+   (none of these). Numbers are
    compared by magnitude (a parenthesized or minus-signed negative matches its positive), with
    commas, $ and % stripped and rounding allowed to the answer's stated precision
    (1.57 matches 1.5671). Scaling: "$4.8 billion" matches 4,835 on a page in millions (a page's
@@ -14,15 +20,15 @@ Per answer (check_record, pure):
    (42.573 for 42,573); a percentage also matches a ratio (38.81% for 0.3881). Not checked:
    years, page numbers in citations, list numbering, labels glued to letters (FY22, 10-K, Q4),
    and the 100 of a "* 100" percentage conversion.
-2. Citation validity: every cited page ("page 12", "pages 12, 14", "pages 47-48") must have been
-   retrieved, and at least one of the answer's numbers must be on a cited page (when it states
-   any).
+2. Citation validity: every cited page ("page 12", "pages 12, 14", "pages 47-48") must have
+   been retrieved, and at least one of the answer's numbers must be on a cited page (when it
+   states any). Citations of unretrieved pages are also reported on their own.
 3. Tool-claim validity: a line that claims a calculate result ("calculate(...) = x",
    "(calculate: ...)", "calculate result", "from calculate") needs a calculate call in the
    trace, and each number in the claimed result (after the line's last "=", else the whole
    line) that is on no page and not in the question must match a calculate result.
    "calculated" and "calculation" are not claims about the tool.
-4. flagged: any of the three fails.
+4. flagged: any of the three fails (own arithmetic counts as untraceable here).
 
 summarize() pools these over records, separately for correct and wrong answers. The checks
 are new metrics only: accuracy, refusal and the hit rates are unchanged. The runner checks new
@@ -33,9 +39,11 @@ agent).
 
 import argparse
 import bisect
+import itertools
 import json
 import re
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -70,6 +78,9 @@ TOOL_CLAIM = re.compile(
     re.I,
 )
 PERCENT_MULTIPLIER = re.compile(r"(?:[*×]|\\times|\bx)\s*$")
+GROUNDEDNESS_VERSION = 2
+# numbers a calculate expression may use without a source: unit and period conversions
+CONSTANTS = frozenset({1, 2, 3, 4, 5, 10, 12, 100, 360, 365, 1000, 1e6, 1e9})
 
 
 @dataclass(frozen=True)
@@ -236,6 +247,85 @@ def calculate_results(tool_calls: list[dict] | None) -> list[float]:
     return results
 
 
+def calculate_steps(tool_calls: list[dict] | None) -> list[tuple[str, float]]:
+    """(expression, result) of every calculate expression that returned a number, in order."""
+    steps = []
+    for call in tool_calls or []:
+        if call.get("name") != "calculate" or not call.get("result"):
+            continue
+        args = call.get("args") or {}
+        if "expressions" in args:  # v2: "expr = value" per line
+            pairs = [line.rsplit(" = ", 1) for line in call["result"].splitlines()]
+        else:  # v1: the expression in args, the bare value as the result
+            pairs = [[args.get("expression", ""), call["result"]]]
+        for pair in pairs:
+            if len(pair) != 2:
+                continue
+            try:
+                steps.append((pair[0], float(pair[1].strip().replace(",", ""))))
+            except ValueError:
+                continue  # an error message
+    return steps
+
+
+def split_calculations(
+    tool_calls: list[dict] | None, traceable: Callable[[Number], bool]
+) -> tuple[list[float], list[float]]:
+    """calculate results whose inputs are all traceable (or constants, or earlier grounded
+    results), and the rest."""
+    grounded: list[float] = []
+    ungrounded: list[float] = []
+    for expression, value in calculate_steps(tool_calls):
+        earlier = Source(grounded)
+        inputs = extract_numbers(expression)
+        if all(n.value in CONSTANTS or traceable(n) or earlier.contains(n) for n in inputs):
+            grounded.append(value)
+        else:
+            ungrounded.append(value)
+    return grounded, ungrounded
+
+
+MAX_SUM_TERMS = 4
+OWN_ARITHMETIC_REL_TOL = 1e-3  # 0.1%; the judge allows 1% for rounding
+
+
+def _derivable(n: Number, known: list[float]) -> bool:
+    """n is one +, -, x, / or percentage change of two known values, or a sum of 3-4 of them,
+    to its stated precision or within OWN_ARITHMETIC_REL_TOL (mental arithmetic is often a digit
+    off: 0.053560 for 1,264 / 23,601 = 0.053557)."""
+    tol = max(n.tolerance, OWN_ARITHMETIC_REL_TOL * n.value) + 1e-9 * max(1.0, n.value)
+    for i, a in enumerate(known):
+        for b in known[i + 1 :]:
+            candidates = [a + b, abs(a - b), a * b]
+            for x, y in ((a, b), (b, a)):
+                if y:
+                    candidates += [x / y, x / y * 100, abs(x - y) / y * 100]
+            if any(abs(c - n.value) <= tol for c in candidates):
+                return True
+    return any(
+        abs(sum(terms) - n.value) <= tol
+        for size in range(3, MAX_SUM_TERMS + 1)
+        for terms in itertools.combinations(known, size)
+    )
+
+
+def own_arithmetic(candidates: list[Number], grounded: list[Number]) -> list[Number]:
+    """The candidates the model could have computed itself from the grounded figures it states:
+    repeatedly, one operation on two known values or a sum of 3-4, where known values are the
+    grounded figures and the candidates accepted so far (so multi-step arithmetic counts)."""
+    known = [f.value for f in grounded]
+    accepted: list[Number] = []
+    changed = True
+    while changed:
+        changed = False
+        for n in candidates:
+            if n not in accepted and _derivable(n, known):
+                accepted.append(n)
+                known.append(n.value)
+                changed = True
+    return [n for n in candidates if n in accepted]
+
+
 def tool_claim_lines(answer: str) -> list[str]:
     return [line.strip() for line in answer.splitlines() if TOOL_CLAIM.search(line)]
 
@@ -251,17 +341,31 @@ def check_record(record: dict, pages: dict[int, str]) -> dict | None:
         return None
     retrieved = set(record["retrieved_pages"])
     page_sources = {p: Source.from_text(pages.get(p, "")) for p in retrieved}
-    calc_values = calculate_results(record.get("tool_calls"))
-    calc = Source(calc_values)
     question = Source.from_text(record["question"])
 
+    def traceable(n: Number) -> bool:
+        return question.contains(n) or any(src.contains(n) for src in page_sources.values())
+
+    calc_values = calculate_results(record.get("tool_calls"))  # every result, for tool claims
+    calc_grounded, calc_ungrounded = split_calculations(record.get("tool_calls"), traceable)
+    calc, calc_bad = Source(calc_grounded), Source(calc_ungrounded)
+    calc_ran = Source(calc_values)
+
     figures = answer_figures(answer)
-    untraceable, on_page = [], {}
+    grounded, on_page = [], {}
+    from_ungrounded, candidates = [], []
     for n in figures:
         found = [p for p, src in page_sources.items() if src.contains(n)]
         on_page[n] = found
-        if not found and not calc.contains(n) and not question.contains(n):
-            untraceable.append(n.text)
+        if found or calc.contains(n) or question.contains(n):
+            grounded.append(n)
+        elif calc_bad.contains(n):
+            from_ungrounded.append(n)
+        else:
+            candidates.append(n)
+    own = own_arithmetic(candidates, grounded)
+    invented = [n for n in candidates if n not in own]
+    untraceable = [n.text for n in figures if n not in grounded]
 
     cited, _ = cited_pages(answer)
     invalid_citations = [p for p in cited if p not in retrieved]
@@ -281,12 +385,17 @@ def check_record(record: dict, pages: dict[int, str]) -> dict | None:
             if not any(src.contains(n) for src in page_sources.values())
             and not question.contains(n)
         ]
-        if not calc_values or any(not calc.contains(n) for n in derived):
+        # a claim needs a call that ran and returned it, whatever its inputs were
+        if not calc_values or any(not calc_ran.contains(n) for n in derived):
             false_claims.append(line)
 
     return {
+        "version": GROUNDEDNESS_VERSION,
         "numbers": len(figures),
-        "untraceable_numbers": untraceable,
+        "untraceable_numbers": untraceable,  # all three kinds below
+        "calculated_from_ungrounded": [n.text for n in from_ungrounded],
+        "own_arithmetic": [n.text for n in own],
+        "invented_numbers": [n.text for n in invented],
         "cited_pages": cited,
         "invalid_citations": invalid_citations,
         "figure_on_cited_page": figure_on_cited_page,
@@ -306,9 +415,10 @@ def _citation_failed(check: dict) -> bool:
 
 def summarize(records: list[dict]) -> dict[str, float | int | None]:
     """Pooled groundedness metrics over records that hold a "groundedness" check, for correct
-    and for wrong answers. Rates: grounded numbers / numbers; answers failing the citation check
-    / answers citing a page; answers with a false calculate claim / answers claiming one;
-    flagged answers / answers."""
+    and for wrong answers. Rates: grounded numbers / numbers; invented and own-arithmetic numbers
+    / numbers (version 2 checks only); answers failing the citation check, and answers citing an
+    unretrieved page, / answers citing a page; answers with a false calculate claim / answers
+    claiming one; flagged answers / answers."""
     out: dict[str, float | int | None] = {}
     for group, want in (("correct", True), ("wrong", False)):
         checks = [
@@ -317,8 +427,19 @@ def summarize(records: list[dict]) -> dict[str, float | int | None]:
         numbers = sum(c["numbers"] for c in checks)
         citing = [c for c in checks if c["cited_pages"]]
         claiming = [c for c in checks if c["tool_claims"]]
+        v2 = [c for c in checks if c.get("version", 1) >= 2]
+        v2_numbers = sum(c["numbers"] for c in v2)
         out |= {
             f"answers_{group}": len(checks),
+            f"invented_number_rate_{group}": _rate(
+                sum(len(c["invented_numbers"]) for c in v2), v2_numbers
+            ),
+            f"own_arithmetic_rate_{group}": _rate(
+                sum(len(c["own_arithmetic"]) for c in v2), v2_numbers
+            ),
+            f"unretrieved_citation_rate_{group}": _rate(
+                sum(bool(c["invalid_citations"]) for c in citing), len(citing)
+            ),
             f"grounded_number_rate_{group}": _rate(
                 numbers - sum(len(c["untraceable_numbers"]) for c in checks), numbers
             ),
@@ -333,7 +454,15 @@ def summarize(records: list[dict]) -> dict[str, float | int | None]:
     return out
 
 
-RATES = ["grounded_number_rate", "invalid_citation_rate", "false_tool_claim_rate", "flagged_rate"]
+RATES = [
+    "grounded_number_rate",
+    "own_arithmetic_rate",
+    "invented_number_rate",
+    "invalid_citation_rate",
+    "unretrieved_citation_rate",
+    "false_tool_claim_rate",
+    "flagged_rate",
+]
 GROUNDEDNESS_METRICS = [f"{m}_{g}" for m in RATES for g in ("correct", "wrong")]
 
 
@@ -365,9 +494,22 @@ def counts(records: list[dict], group: bool) -> str:
     checks = [r["groundedness"] for r in records if r["groundedness"] and r["correct"] == group]
     numbers = sum(c["numbers"] for c in checks)
     untraceable = sum(len(c["untraceable_numbers"]) for c in checks)
+    kinds = {
+        kind: sum(len(c.get(key, [])) for c in checks)
+        for kind, key in (
+            ("own arithmetic", "own_arithmetic"),
+            ("invented", "invented_numbers"),
+            ("from ungrounded calculate inputs", "calculated_from_ungrounded"),
+        )
+    }
+    breakdown = ", ".join(f"{n} {kind}" for kind, n in kinds.items())
     citing = sum(bool(c["cited_pages"]) for c in checks)
+    unretrieved = sum(bool(c["invalid_citations"]) for c in checks)
     claiming = sum(bool(c["tool_claims"]) for c in checks)
-    return f"{numbers} numbers ({untraceable} untraceable), {citing} citing, {claiming} claiming"
+    return (
+        f"{numbers} numbers ({untraceable} untraceable: {breakdown}), {citing} citing "
+        f"({unretrieved} an unretrieved page), {claiming} claiming"
+    )
 
 
 def print_example(r: dict) -> None:
@@ -376,8 +518,9 @@ def print_example(r: dict) -> None:
         f"  - {r['id']} run {r['run']} ({'correct' if r['correct'] else 'wrong'}), "
         f"retrieved {r['retrieved_pages']}"
     )
-    if g["untraceable_numbers"]:
-        print(f"    untraceable: {g['untraceable_numbers']}")
+    for key in ("invented_numbers", "own_arithmetic", "calculated_from_ungrounded"):
+        if g.get(key):
+            print(f"    {key.replace('_', ' ')}: {g[key]}")
     if g["invalid_citations"]:
         print(f"    cited but not retrieved: {g['invalid_citations']}")
     if g["figure_on_cited_page"] is False:
