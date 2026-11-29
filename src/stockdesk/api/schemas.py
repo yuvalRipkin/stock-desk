@@ -1,6 +1,6 @@
 """Request and response models of the HTTP service."""
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -41,7 +41,7 @@ class ErrorDetail(BaseModel):
     code: str  # not_found, validation_error, upstream_error, timeout, unavailable, internal_error
     message: str
     request_id: str
-    details: list[dict] | None = None  # validation errors: [{loc, msg}]
+    details: list[dict[str, Any]] | None = None  # validation errors: [{loc, msg}]
 
 
 class ErrorResponse(BaseModel):

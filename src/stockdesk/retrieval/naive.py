@@ -1,5 +1,7 @@
 """Naive retriever: pure vector similarity search, optionally scoped to one filing."""
 
+from typing import Any
+
 from langchain_core.documents import Document
 
 from stockdesk.config import get_settings
@@ -10,7 +12,7 @@ from stockdesk.store import get_store
 from stockdesk.timing import timed
 
 
-def doc_filter(doc_name: str) -> dict:
+def doc_filter(doc_name: str) -> dict[str, Any]:
     """Metadata filter for one filing, excluding its exhibit pages if EXCLUDE_EXHIBITS is set."""
     same_doc = {"doc_name": {"$eq": doc_name}}
     cutoff = exhibit_cutoff(doc_name) if get_settings().exclude_exhibits else None
@@ -19,7 +21,7 @@ def doc_filter(doc_name: str) -> dict:
     return {"$and": [same_doc, {"page": {"$lt": cutoff}}]}
 
 
-def search_filter(doc_name: str | None) -> dict | None:
+def search_filter(doc_name: str | None) -> dict[str, Any] | None:
     """The filter for a search scoped to doc_name, or across all manifest filings."""
     if doc_name:
         return doc_filter(doc_name)

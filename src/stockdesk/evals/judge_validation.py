@@ -28,6 +28,7 @@ import sys
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from stockdesk.data import ROOT, file_sha256
 
@@ -45,9 +46,11 @@ FALSE_LABELS = {"false", "0", "no", "n", "incorrect", "wrong", "i", "w"}
 # --- sample -----------------------------------------------------------------------------------
 
 
-def eligible(name: str, results: dict, rng: random.Random) -> dict[bool, list[dict]]:
+def eligible(
+    name: str, results: dict[str, Any], rng: random.Random
+) -> dict[bool, list[dict[str, Any]]]:
     """Judge-graded records of one results file, one random run per (question, verdict)."""
-    groups: dict[tuple[str, bool], list[dict]] = {}
+    groups: dict[tuple[str, bool], list[dict[str, Any]]] = {}
     for run_idx, run in enumerate(results["runs"], 1):
         for r in run["records"]:
             if r["error"] is not None or r["answer"] is None or r["refusal"]:
@@ -61,7 +64,7 @@ def eligible(name: str, results: dict, rng: random.Random) -> dict[bool, list[di
                 "human_label": "",
             }
             groups.setdefault((r["id"], bool(r["correct"])), []).append(row)
-    out: dict[bool, list[dict]] = {True: [], False: []}
+    out: dict[bool, list[dict[str, Any]]] = {True: [], False: []}
     for (_, verdict), rows in sorted(groups.items()):
         out[verdict].append(rng.choice(rows))
     return out
@@ -82,7 +85,9 @@ def allocate(total: int, sizes: dict[str, int]) -> dict[str, int]:
     return counts
 
 
-def sample(sources: dict[str, dict], n: int = N_SAMPLES, seed: int = SEED) -> list[dict]:
+def sample(
+    sources: dict[str, dict[str, Any]], n: int = N_SAMPLES, seed: int = SEED
+) -> list[dict[str, Any]]:
     """n rows, half per judge verdict (the odd one to "correct"), shuffled; deterministic."""
     rng = random.Random(seed)
     pools = {name: eligible(name, results, rng) for name, results in sources.items()}
@@ -95,7 +100,7 @@ def sample(sources: dict[str, dict], n: int = N_SAMPLES, seed: int = SEED) -> li
     return rows
 
 
-def write_csv(rows: list[dict], path: Path) -> None:
+def write_csv(rows: list[dict[str, Any]], path: Path) -> None:
     with path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=COLUMNS)
         writer.writeheader()
@@ -129,7 +134,7 @@ def cohen_kappa(pairs: list[tuple[bool, bool]]) -> float | None:
     return None if expected == 1 else (observed - expected) / (1 - expected)
 
 
-def agreement_stats(pairs: list[tuple[bool, bool]]) -> dict:
+def agreement_stats(pairs: list[tuple[bool, bool]]) -> dict[str, Any]:
     """Agreement, kappa, confusion matrix and per-verdict precision of (human, judge) pairs."""
     n = len(pairs)
     judged_true = [h for h, j in pairs if j]
@@ -152,7 +157,7 @@ def agreement_stats(pairs: list[tuple[bool, bool]]) -> dict:
     }
 
 
-def score(rows: list[dict], allow_partial: bool = False) -> dict:
+def score(rows: list[dict[str, Any]], allow_partial: bool = False) -> dict[str, Any]:
     """The validation report for labeled rows. Raises ValueError on unlabeled rows (unless
     allow_partial) or bad labels."""
     labeled, unlabeled = [], []
@@ -183,7 +188,7 @@ def score(rows: list[dict], allow_partial: bool = False) -> dict:
     }
 
 
-def read_csv(path: Path) -> list[dict]:
+def read_csv(path: Path) -> list[dict[str, Any]]:
     with path.open(newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     if rows and set(COLUMNS) - set(rows[0]):

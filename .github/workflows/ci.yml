@@ -21,6 +21,9 @@ jobs:
       - name: Lint
         run: make lint
 
+      - name: Type check (mypy --strict on src/)
+        run: make typecheck
+
       - name: Test (unit; network blocked by tests/conftest.py)
         run: make test
 

@@ -22,7 +22,7 @@ import logging
 import re
 import time
 import uuid
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -31,7 +31,7 @@ import sqlalchemy as sa
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from langchain_openai import ChatOpenAI
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -67,7 +67,7 @@ CLIENT_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")  # accepted from the c
 class ApiError(Exception):
     """An error with its HTTP status and error code, rendered as the common error body."""
 
-    def __init__(self, status: int, code: str, message: str, details: list | None = None):
+    def __init__(self, status: int, code: str, message: str, details: list[Any] | None = None):
         super().__init__(message)
         self.status, self.code, self.message, self.details = status, code, message, details
 
@@ -126,8 +126,9 @@ def citations(answer: str, doc_name: str, retrieved: list[int]) -> list[Citation
     return [Citation(doc_name=doc_name, page=p) for p in pages if p in set(retrieved)]
 
 
-def answer_question(question: str, doc_name: str, mode: str, llm: Any) -> dict:
+def answer_question(question: str, doc_name: str, mode: str, llm: Any) -> dict[str, Any]:
     """Answer with the chosen mode (sync; run in a worker thread). Raises ApiError."""
+    result: agent.AgentResult | rag.RagResult
     try:
         read_exhibit_cutoff(doc_name)  # 404 before any API call if the filing is unknown
         if mode == "agent":
@@ -168,7 +169,9 @@ async def run_with_timeout(fn: Callable[[], Any], timeout_s: float) -> Any:
 # --- app --------------------------------------------------------------------------------------
 
 
-def error_response(request: Request, status: int, code: str, message: str, details=None):
+def error_response(
+    request: Request, status: int, code: str, message: str, details: list[Any] | None = None
+) -> JSONResponse:
     body = {
         "error": {
             "code": code,
@@ -191,7 +194,9 @@ def create_app(observability: bool = True) -> FastAPI:
     }
 
     @app.middleware("http")
-    async def request_id(request: Request, call_next):
+    async def request_id(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
         client_id = request.headers.get(REQUEST_ID_HEADER, "")
         rid = client_id if CLIENT_REQUEST_ID.match(client_id) else uuid.uuid4().hex
         request.state.request_id = rid
@@ -222,12 +227,12 @@ def create_app(observability: bool = True) -> FastAPI:
             obs.request_id_var.reset(token)
 
     @app.exception_handler(ApiError)
-    async def api_error(request: Request, exc: ApiError):
+    async def api_error(request: Request, exc: ApiError) -> JSONResponse:
         request.state.log_fields["error"] = exc.code
         return error_response(request, exc.status, exc.code, exc.message, exc.details)
 
     @app.exception_handler(RequestValidationError)
-    async def validation_error(request: Request, exc: RequestValidationError):
+    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
         details = [
             {"loc": [str(x) for x in e.get("loc", ())], "msg": e.get("msg", "")}
             for e in exc.errors()
@@ -235,12 +240,12 @@ def create_app(observability: bool = True) -> FastAPI:
         return error_response(request, 422, "validation_error", "invalid request", details)
 
     @app.exception_handler(StarletteHTTPException)
-    async def http_error(request: Request, exc: StarletteHTTPException):
+    async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
         code = "not_found" if exc.status_code == 404 else "http_error"
         return error_response(request, exc.status_code, code, str(exc.detail))
 
     @app.exception_handler(Exception)
-    async def unexpected(request: Request, exc: Exception):
+    async def unexpected(request: Request, exc: Exception) -> JSONResponse:
         # the traceback goes to the server log only, never into the response
         log.error("unhandled error", exc_info=exc)
         return error_response(request, 500, "internal_error", "internal error")

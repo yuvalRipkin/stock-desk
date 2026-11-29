@@ -12,6 +12,7 @@ An item is missing if it names no page. The parser tolerates markdown ("**Checkl
 
 import re
 from dataclasses import dataclass
+from typing import Any
 
 from langchain_core.messages import AIMessage
 
@@ -44,7 +45,7 @@ def parse_checklist(text: str) -> list[Item] | None:
     return items
 
 
-def summarize(replies: list[AIMessage]) -> dict:
+def summarize(replies: list[AIMessage]) -> dict[str, Any]:
     """What the checklists in the model's replies show, for the eval records.
 
     written: a checklist was found in some reply.

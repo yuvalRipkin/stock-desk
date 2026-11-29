@@ -8,14 +8,15 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from typing import Any
 
-_current: ContextVar[dict | None] = ContextVar("timings", default=None)
+_current: ContextVar[dict[str, Any] | None] = ContextVar("timings", default=None)
 
 
 @contextmanager
-def recording() -> Iterator[dict]:
+def recording() -> Iterator[dict[str, Any]]:
     """Collect the timings reported inside the block into the yielded dict."""
-    timings: dict = {}
+    timings: dict[str, Any] = {}
     token = _current.set(timings)
     try:
         yield timings

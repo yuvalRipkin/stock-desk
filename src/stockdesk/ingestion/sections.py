@@ -181,6 +181,7 @@ def split_sections(
             if new_item:
                 item, sub, notes_started = new_item, None, False
             else:
+                assert title is not None  # no new item and no title was handled above
                 sub = title
                 notes_started = notes_started or title.startswith("Notes")
             if content and not caption:

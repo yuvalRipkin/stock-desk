@@ -17,6 +17,7 @@ from collections.abc import Callable
 from dataclasses import fields
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from stockdesk.config import get_settings
 from stockdesk.evals.judge import Verdict, judge
@@ -35,7 +36,7 @@ class SummaryMismatch(Exception):
     """Recomputing a stored summary did not reproduce it, so a rescore would not compare."""
 
 
-def as_record(raw: dict) -> QuestionRecord:
+def as_record(raw: dict[str, Any]) -> QuestionRecord:
     """A saved record as a QuestionRecord, for summaries.
 
     Fields added later default (context_chars to None); fields of removed features (010's
@@ -47,24 +48,26 @@ def as_record(raw: dict) -> QuestionRecord:
 
 def same_value(a: object, b: object) -> bool:
     if isinstance(a, float) or isinstance(b, float):
-        return a is not None and b is not None and math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-9)
+        if not isinstance(a, int | float) or not isinstance(b, int | float):
+            return False
+        return math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-9)
     return a == b
 
 
-def summarize_like(records: list[dict], keys: list[str]) -> dict:
+def summarize_like(records: list[dict[str, Any]], keys: list[str]) -> dict[str, Any]:
     """summarize_run, restricted to the keys of the summary it replaces (keeps the file's shape)."""
     full = summarize_run([as_record(r) for r in records])
     return {k: full.get(k) for k in keys}
 
 
-def check_summary(records: list[dict], stored: dict, where: str) -> None:
+def check_summary(records: list[dict[str, Any]], stored: dict[str, Any], where: str) -> None:
     recomputed = summarize_like(records, list(stored))
     bad = [k for k in stored if not same_value(recomputed[k], stored[k])]
     if bad:
         raise SummaryMismatch(f"{where}: recomputed {bad} differ from the stored summary")
 
 
-def rescore(results: dict, judge_fn: Judge | None = None) -> dict:
+def rescore(results: dict[str, Any], judge_fn: Judge | None = None) -> dict[str, Any]:
     """Return a rescored copy of a results dict. Raises AlreadyRescored or SummaryMismatch.
 
     judge_fn defaults to the module's judge, looked up at call time (so tests can patch it).
@@ -100,7 +103,7 @@ def rescore(results: dict, judge_fn: Judge | None = None) -> dict:
         )
 
     new_aggregate = aggregate([r["summary"] for r in runs])
-    out: dict = {}
+    out: dict[str, Any] = {}
     for key, value in results.items():
         out[key] = value
         if key == "config":
@@ -123,7 +126,7 @@ def rescore(results: dict, judge_fn: Judge | None = None) -> dict:
     return out
 
 
-def changed_records(results: dict) -> list[tuple[int, str]]:
+def changed_records(results: dict[str, Any]) -> list[tuple[int, str]]:
     """(run, id) of records whose refusal flag the current rule would change; no judge calls."""
     return [
         (run_idx, r["id"])
@@ -135,7 +138,7 @@ def changed_records(results: dict) -> list[tuple[int, str]]:
     ]
 
 
-def pct(stats: dict) -> str:
+def pct(stats: dict[str, Any]) -> str:
     return f"{stats['mean'] * 100:.1f}% ± {stats['std'] * 100:.1f}"
 
 

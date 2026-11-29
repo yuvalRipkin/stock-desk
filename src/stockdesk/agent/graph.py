@@ -23,6 +23,7 @@ loading) and each calculate call.
 
 import operator
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Annotated, Any, TypedDict
 
@@ -187,7 +188,9 @@ class AgentResult:
     llm_usage: list[dict[str, int]]  # per LLM call: input_tokens, output_tokens, cache_read_tokens
     context_chars: int  # characters of search pages and tool results sent to the model
     timing: dict[str, Any]  # per-question breakdown, see timing_summary()
-    checklist: dict | None = None  # AGENT_PREFETCH_PROMPT=v2: checklist.summarize(); else None
+    checklist: dict[str, Any] | None = (
+        None  # AGENT_PREFETCH_PROMPT=v2: checklist.summarize(); else None
+    )
 
 
 class AgentState(TypedDict):
@@ -203,7 +206,9 @@ def steps_used(tool_calls: list[ToolCall]) -> int:
     return sum(not call.prefetch for call in tool_calls)
 
 
-def search_filings(query: str, doc_name: str) -> tuple[str, list[Document], list[str], dict]:
+def search_filings(
+    query: str, doc_name: str
+) -> tuple[str, list[Document], list[str], dict[str, Any]]:
     """Run the configured retrieval on doc_name.
 
     Returns (tool reply, pages, queries searched, timing breakdown).
@@ -236,7 +241,7 @@ def prefetch(question: str, doc_name: str) -> tuple[str, ToolCall, list[Document
 
 
 def run_tool(
-    call: dict, doc_name: str, version: str = "v1"
+    call: Mapping[str, Any], doc_name: str, version: str = "v1"
 ) -> tuple[str, ToolCall, list[Document], list[str]]:
     """Run one tool call; return (reply for the model, record, pages found, queries searched).
 
@@ -252,7 +257,9 @@ def run_tool(
     return reply, record, docs, queries
 
 
-def _run_tool(call: dict, doc_name: str) -> tuple[str, ToolCall, list[Document], list[str]]:
+def _run_tool(
+    call: Mapping[str, Any], doc_name: str
+) -> tuple[str, ToolCall, list[Document], list[str]]:
     name, args = call["name"], call.get("args") or {}
     record = ToolCall(name=name, args=args, pages=[])
     if name == "search_filings":
@@ -282,7 +289,9 @@ def strings(value: Any) -> list[str]:
     return [v.strip() for v in value if isinstance(v, str) and v.strip()]
 
 
-def _run_tool_v2(call: dict, doc_name: str) -> tuple[str, ToolCall, list[Document], list[str]]:
+def _run_tool_v2(
+    call: Mapping[str, Any], doc_name: str
+) -> tuple[str, ToolCall, list[Document], list[str]]:
     name, args = call["name"], call.get("args") or {}
     record = ToolCall(name=name, args=args, pages=[])
     if name == "search_filings":
@@ -347,14 +356,14 @@ def calculate_many(expressions: list[Any]) -> str:
     return "\n".join(lines)
 
 
-def build_graph(llm: Any, doc_name: str, max_steps: int, version: str = "v1"):
+def build_graph(llm: Any, doc_name: str, max_steps: int, version: str = "v1") -> Any:
     """The compiled agent graph for one filing. llm is a chat model supporting bind_tools."""
     tools_schema = TOOLS_BY_VERSION[version]
     model_name = get_settings().llm_model
     with_tools = llm.bind_tools(tools_schema)
     without_tools = llm.bind_tools(tools_schema, tool_choice="none")  # the limit turn: answer only
 
-    def agent(state: AgentState) -> dict:
+    def agent(state: AgentState) -> dict[str, Any]:
         start = time.perf_counter()
         limit = steps_used(state["tool_calls"]) >= max_steps
         with obs.span(obs.LLM_SPAN, mode="agent", tools_allowed=not limit) as s:
@@ -369,10 +378,12 @@ def build_graph(llm: Any, doc_name: str, max_steps: int, version: str = "v1"):
             return {"messages": [stop, reply], "model_ms": [elapsed_ms(start)]}
         return {"messages": [reply], "model_ms": [elapsed_ms(start)]}
 
-    def tools(state: AgentState) -> dict:
+    def tools(state: AgentState) -> dict[str, Any]:
         remaining = max_steps - steps_used(state["tool_calls"])
-        update: dict[str, list] = {"messages": [], "tool_calls": [], "docs": [], "queries": []}
-        for i, call in enumerate(state["messages"][-1].tool_calls):
+        update: dict[str, list[Any]] = {"messages": [], "tool_calls": [], "docs": [], "queries": []}
+        last = state["messages"][-1]
+        assert isinstance(last, AIMessage)  # route() sends only tool-calling replies here
+        for i, call in enumerate(last.tool_calls):
             if i >= remaining:  # every tool call still needs a reply
                 reply = LIMIT_REACHED
             else:
@@ -403,7 +414,7 @@ def build_graph(llm: Any, doc_name: str, max_steps: int, version: str = "v1"):
 
 def call_usage(message: AIMessage) -> dict[str, int]:
     """Token usage of one LLM call; zeros where the API reported nothing."""
-    usage = message.usage_metadata or {}
+    usage: dict[str, Any] = dict(message.usage_metadata or {})
     return {
         "input_tokens": usage.get("input_tokens", 0),
         "output_tokens": usage.get("output_tokens", 0),
@@ -411,7 +422,7 @@ def call_usage(message: AIMessage) -> dict[str, int]:
     }
 
 
-def expression_count(args: dict) -> int:
+def expression_count(args: dict[str, Any]) -> int:
     """Expressions in a calculate call: a v2 list, or one for v1."""
     expressions = args.get("expressions")
     return len(expressions) if isinstance(expressions, list) else 1
@@ -419,23 +430,25 @@ def expression_count(args: dict) -> int:
 
 def timing_summary(model_ms: list[float], tool_calls: list[ToolCall]) -> dict[str, Any]:
     """Per-question timing: model calls, searches (summed breakdown) and calculate calls."""
-    searches = [c for c in tool_calls if c.name == "search_filings" and c.timing is not None]
+    searches = [
+        (c, c.timing) for c in tool_calls if c.name == "search_filings" and c.timing is not None
+    ]
     calcs = [c for c in tool_calls if c.name == "calculate"]
 
     def total(key: str) -> float:
-        return sum(c.timing.get(key, 0.0) for c in searches)
+        return float(sum(t.get(key, 0.0) for _, t in searches))
 
     return {
         "model_calls": len(model_ms),
         "model_ms": sum(model_ms),
         "model_call_ms": model_ms,
-        "searches": sum(c.timing.get("queries", 1) for c in searches),  # queries run
+        "searches": sum(t.get("queries", 1) for _, t in searches),  # queries run
         "search_calls": len(searches),
-        "search_ms": sum(c.ms or 0.0 for c in searches),
+        "search_ms": sum(c.ms or 0.0 for c, _ in searches),
         "embed_ms": total("embed_ms"),
         "db_ms": total("db_ms"),
         "pages_ms": total("pages_ms"),
-        "pdf_parses": sum(bool(c.timing.get("pdf_parse")) for c in searches),
+        "pdf_parses": sum(bool(t.get("pdf_parse")) for _, t in searches),
         "pdf_parse_ms": total("pdf_parse_ms"),
         "calculate_calls": len(calcs),
         "calculate_expressions": sum(expression_count(c.args) for c in calcs),
@@ -505,4 +518,4 @@ def answer(question: str, doc_name: str, llm: Any = None) -> AgentResult:
 
 def uses_checklist(settings: Any) -> bool:
     """True if the system prompt asks for an evidence checklist (prefetch prompt v2)."""
-    return settings.agent_prefetch and settings.agent_prefetch_prompt == "v2"
+    return bool(settings.agent_prefetch and settings.agent_prefetch_prompt == "v2")

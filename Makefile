@@ -1,7 +1,7 @@
 # dev (the tuning filings), test (held out) or all
 SPLIT ?= dev
 
-.PHONY: install db-up db-down serve fetch ingest pages ask eval ci-eval grounded compare judge-sample judge-score lint format test test-integration
+.PHONY: install db-up db-down serve fetch ingest pages ask eval ci-eval grounded compare judge-sample judge-score lint typecheck format test test-integration
 
 install:
 	uv sync
@@ -76,6 +76,9 @@ judge-score:
 lint:
 	uv run ruff check .
 	uv run ruff format --check .
+
+typecheck:
+	uv run mypy
 
 format:
 	uv run ruff check --fix .

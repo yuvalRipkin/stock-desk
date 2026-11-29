@@ -22,6 +22,7 @@ import sys
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from stockdesk.config import get_settings
 from stockdesk.data import ROOT, dataset_info
@@ -37,14 +38,14 @@ PER_FILING = 2
 MAX_DROP = 0.2
 
 
-def pick_subset(results: dict, per_filing: int = PER_FILING) -> list[dict]:
+def pick_subset(results: dict[str, Any], per_filing: int = PER_FILING) -> list[dict[str, Any]]:
     """Questions with the same outcome in every run, the lowest `per_filing` ids per filing."""
-    outcomes: dict[str, dict] = {}
+    outcomes: dict[str, dict[str, Any]] = {}
     for run in results["runs"]:
         for r in run["records"]:
             q = outcomes.setdefault(r["id"], {"doc_name": r["doc_name"], "correct": []})
             q["correct"].append(bool(r["correct"]))
-    picked: dict[str, list[dict]] = {}
+    picked: dict[str, list[dict[str, Any]]] = {}
     for qid, q in sorted(outcomes.items()):
         if len(set(q["correct"])) == 1 and len(picked.get(q["doc_name"], [])) < per_filing:
             picked.setdefault(q["doc_name"], []).append(
@@ -53,7 +54,9 @@ def pick_subset(results: dict, per_filing: int = PER_FILING) -> list[dict]:
     return sorted((q for qs in picked.values() for q in qs), key=lambda q: q["id"])
 
 
-def make_baseline(results: dict, source: str, max_drop: float = MAX_DROP) -> dict:
+def make_baseline(
+    results: dict[str, Any], source: str, max_drop: float = MAX_DROP
+) -> dict[str, Any]:
     subset = pick_subset(results)
     return {
         "source": source,
@@ -65,7 +68,7 @@ def make_baseline(results: dict, source: str, max_drop: float = MAX_DROP) -> dic
     }
 
 
-def config_diff(baseline_config: dict, config: dict) -> dict:
+def config_diff(baseline_config: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
     """Settings that differ from the baseline's (keys the baseline records only)."""
     return {
         k: {"baseline": v, "now": config.get(k)}
@@ -74,13 +77,13 @@ def config_diff(baseline_config: dict, config: dict) -> dict:
     }
 
 
-def verdict(accuracy: float, baseline: dict) -> tuple[bool, float]:
+def verdict(accuracy: float, baseline: dict[str, Any]) -> tuple[bool, float]:
     """(passed, threshold): fails only when accuracy is more than max_drop below baseline."""
     threshold = baseline["baseline_accuracy"] - baseline["max_drop"]
     return accuracy >= threshold - 1e-9, threshold
 
 
-def run(baseline: dict, concurrency: int, out: Path) -> int:
+def run(baseline: dict[str, Any], concurrency: int, out: Path) -> int:
     wanted = set(baseline["question_ids"])
     cases = [c for c in load_cases(split="dev") if c.id in wanted]
     missing = wanted - {c.id for c in cases}
@@ -91,7 +94,8 @@ def run(baseline: dict, concurrency: int, out: Path) -> int:
     get_store()
     records = run_cases(cases, concurrency)
     summary = summarize_run(records)
-    passed, threshold = verdict(summary["accuracy"], baseline)
+    accuracy = float(summary["accuracy"] or 0.0)  # None only for an empty subset
+    passed, threshold = verdict(accuracy, baseline)
     costs = [r.cost_usd for r in records if r.cost_usd is not None]
     report = {
         "timestamp": datetime.now(UTC).isoformat(),
@@ -100,7 +104,7 @@ def run(baseline: dict, concurrency: int, out: Path) -> int:
         "config": config,
         "config_diff": config_diff(baseline["config"], config),
         "baseline": {k: baseline[k] for k in ("source", "baseline_accuracy", "max_drop")},
-        "accuracy": summary["accuracy"],
+        "accuracy": accuracy,
         "threshold": threshold,
         "passed": passed,
         "answer_cost_usd": sum(costs) if costs else None,  # answering model only

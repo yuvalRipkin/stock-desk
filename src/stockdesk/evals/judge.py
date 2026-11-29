@@ -29,7 +29,7 @@ def judge(question: str, gold_answer: str, answer: str) -> Verdict:
     llm = ChatOpenAI(
         model=settings.judge_model, temperature=0, api_key=settings.openai_api_key
     ).with_structured_output(Verdict)
-    return llm.invoke(
+    verdict = llm.invoke(
         [
             SystemMessage(JUDGE_PROMPT),
             HumanMessage(
@@ -37,3 +37,5 @@ def judge(question: str, gold_answer: str, answer: str) -> Verdict:
             ),
         ]
     )
+    assert isinstance(verdict, Verdict)  # with_structured_output(Verdict)
+    return verdict

@@ -2,12 +2,13 @@
 
 import re
 from functools import cache
+from typing import Any
 
 import psycopg
 import sqlalchemy as sa
 from langchain_core.embeddings import Embeddings
 from langchain_openai import OpenAIEmbeddings
-from langchain_postgres import Column, PGEngine, PGVectorStore
+from langchain_postgres import Column, ColumnDict, PGEngine, PGVectorStore
 
 from stockdesk.config import get_settings
 
@@ -135,14 +136,15 @@ def read_exhibit_cutoff(doc_name: str) -> int | None:
         raise _missing(doc_name) from e
     if row is None:
         raise _missing(doc_name)
-    return row[0]
+    cutoff: int | None = row[0]
+    return cutoff
 
 
 def read_pages(doc_name: str, pages: list[int] | None = None) -> dict[int, str]:
     """Text of the filing's pages (all, or those listed), keyed by page. Raises FilingNotIngested
     if the filing was never ingested."""
     query = "SELECT page, text FROM filing_pages WHERE doc_name = :doc"
-    params: dict = {"doc": doc_name}
+    params: dict[str, Any] = {"doc": doc_name}
     if pages is not None:
         query += " AND page = ANY(:pages)"
         params["pages"] = list(pages)
@@ -166,7 +168,7 @@ def database_ok() -> bool:
     return True
 
 
-def list_filings() -> list[dict]:
+def list_filings() -> list[dict[str, Any]]:
     """Every ingested filing: doc_name, page_count, exhibit_cutoff, by doc_name. Empty if the
     filings table does not exist yet."""
     try:
@@ -195,7 +197,7 @@ def ensure_extension(database_url: str) -> None:
 def embedding_service() -> Embeddings:
     """The embedding client for EMBEDDING_MODEL (tests replace it with a local fake)."""
     settings = get_settings()
-    return OpenAIEmbeddings(model=settings.embedding_model, api_key=settings.openai_api_key)
+    return OpenAIEmbeddings(model=settings.embedding_model, openai_api_key=settings.openai_api_key)
 
 
 @cache
@@ -207,11 +209,12 @@ def get_store() -> PGVectorStore:
     check_dimension(settings.table, table_dim, settings.embedding_model, settings.embedding_dim)
     engine = PGEngine.from_connection_string(url=settings.database_url)
     if table_dim is None:  # the table does not exist yet
+        columns: list[Column | ColumnDict] = [*metadata_columns()]
         try:
             engine.init_vectorstore_table(
                 table_name=settings.table,
                 vector_size=settings.embedding_dim,
-                metadata_columns=metadata_columns(),
+                metadata_columns=columns,
             )
         except sa.exc.ProgrammingError as e:  # DuplicateTable: another process created it
             if not isinstance(e.orig, psycopg.errors.DuplicateTable):

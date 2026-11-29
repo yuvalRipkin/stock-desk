@@ -31,6 +31,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import openai
 
@@ -120,12 +121,14 @@ class QuestionRecord:
     output_tokens: int | None = None
     cache_read_tokens: int | None = None  # part of input_tokens served from cache; None pre-017
     # ANSWER_MODE=agent only: [{name, args, pages, result}] in order, and tool calls run
-    tool_calls: list[dict] | None = None
+    tool_calls: list[dict[str, Any]] | None = None
     steps: int | None = None
-    llm_usage: list[dict] | None = None  # agent: tokens per LLM call; None pre-017
-    timing: dict | None = None  # agent: graph.timing_summary() breakdown; None pre-017
-    checklist: dict | None = None  # AGENT_PREFETCH_PROMPT=v2: agent.checklist.summarize()
-    groundedness: dict | None = None  # evals.groundedness.check_record(); None in older files
+    llm_usage: list[dict[str, Any]] | None = None  # agent: tokens per LLM call; None pre-017
+    timing: dict[str, Any] | None = None  # agent: graph.timing_summary() breakdown; None pre-017
+    checklist: dict[str, Any] | None = None  # AGENT_PREFETCH_PROMPT=v2: agent.checklist.summarize()
+    groundedness: dict[str, Any] | None = (
+        None  # evals.groundedness.check_record(); None in older files
+    )
     cost_usd: float | None = None  # answering model's tokens at PRICES_PER_1M; None if unknown
 
 
@@ -189,7 +192,7 @@ def summarize_tokens_and_timing(ok: list[QuestionRecord]) -> dict[str, float | i
     timed = [r.timing for r in ok if r.timing is not None]
 
     def total(key: str) -> float:
-        return sum(t[key] for t in timed)
+        return float(sum(t[key] for t in timed))
 
     result: dict[str, float | int | None] = {
         "avg_input_tokens": mean_or_none([r.input_tokens for r in ok]),
@@ -212,7 +215,7 @@ def summarize_tokens_and_timing(ok: list[QuestionRecord]) -> dict[str, float | i
     }
 
 
-def aggregate(summaries: list[dict]) -> dict[str, dict[str, float | None]]:
+def aggregate(summaries: list[dict[str, Any]]) -> dict[str, dict[str, float | None]]:
     """Mean and sample standard deviation of each summary metric across runs.
 
     std is 0.0 for a single run. Runs where a metric is None are left out of that metric.
@@ -230,7 +233,7 @@ def aggregate(summaries: list[dict]) -> dict[str, dict[str, float | None]]:
 # --- running ----------------------------------------------------------------------------------
 
 
-def retrieved_text(docs: list) -> dict[int, str]:
+def retrieved_text(docs: list[Any]) -> dict[int, str]:
     """The text the model saw, per page (a page's chunks joined), for the groundedness check."""
     pages: dict[int, str] = {}
     for d in docs:
@@ -248,7 +251,7 @@ def retry_delay(error: Exception, attempt: int, rng: Callable[[], float] = rando
         delay = max(delay, float(retry_after)) if retry_after else delay
     except ValueError:
         pass
-    return min(delay, RETRY_MAX_S)
+    return float(min(delay, RETRY_MAX_S))
 
 
 def call_with_retry[T](
@@ -292,7 +295,7 @@ def evaluate_case(case: EvalCase) -> QuestionRecord:
     )
     answer_fn = agent.answer if get_settings().answer_mode == "agent" else rag.answer
 
-    def timed_answer():
+    def timed_answer() -> tuple[rag.RagResult | agent.AgentResult, float]:
         start = time.perf_counter()  # latency of the attempt that succeeded
         out = answer_fn(case.question, case.doc_name)
         return out, (time.perf_counter() - start) * 1000
@@ -437,10 +440,12 @@ def main(argv: list[str] | None = None) -> int:
     print(f"split: {args.split} ({len(cases)} questions), concurrency {concurrency}")
     get_store()  # build the store once, before any worker thread needs it
     wall_start = time.perf_counter()
-    runs = []
+    runs: list[dict[str, Any]] = []
     for run_idx in range(1, args.runs + 1):
 
-        def progress(i: int, case: EvalCase, record: QuestionRecord, run_idx: int = run_idx):
+        def progress(
+            i: int, case: EvalCase, record: QuestionRecord, run_idx: int = run_idx
+        ) -> None:
             status = "ERROR" if record.error else ("correct" if record.correct else "wrong")
             latency = f"{record.latency_ms:.0f}ms" if record.latency_ms is not None else "-"
             print(

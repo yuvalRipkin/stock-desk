@@ -30,6 +30,7 @@ import statistics
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 N_RESAMPLES = 10_000
 SEED = 0
@@ -41,7 +42,7 @@ class QuestionMismatch(ValueError):
     """The two results files do not hold the same questions."""
 
 
-def per_question(results: dict, metric: str = "correct") -> dict[str, float]:
+def per_question(results: dict[str, Any], metric: str = "correct") -> dict[str, float]:
     """Each question's mean of a record flag over runs (an errored record counts as False)."""
     if metric not in METRICS:
         raise ValueError(f"unknown metric {metric!r}; expected one of {METRICS}")
@@ -107,7 +108,7 @@ class Comparison:
     p_value: float  # exact McNemar on (up, down)
 
 
-def confidence(scores: dict[str, float], **kwargs) -> Confidence:
+def confidence(scores: dict[str, float], **kwargs: Any) -> Confidence:
     """Mean of per-question scores with its bootstrap CI over questions."""
     values = list(scores.values())
     return Confidence(
@@ -115,7 +116,7 @@ def confidence(scores: dict[str, float], **kwargs) -> Confidence:
     )
 
 
-def compare(a: dict[str, float], b: dict[str, float], **kwargs) -> Comparison:
+def compare(a: dict[str, float], b: dict[str, float], **kwargs: Any) -> Comparison:
     """B - A, paired over questions. Raises QuestionMismatch if the question sets differ."""
     if set(a) != set(b):
         only_a, only_b = len(set(a) - set(b)), len(set(b) - set(a))
@@ -135,7 +136,7 @@ def compare(a: dict[str, float], b: dict[str, float], **kwargs) -> Comparison:
     )
 
 
-def question_cis(results: dict) -> dict[str, dict[str, float]]:
+def question_cis(results: dict[str, Any]) -> dict[str, dict[str, float]]:
     """95% CI over questions of each rate metric, for writing into a results file."""
     out = {}
     for name, metric in (
@@ -160,7 +161,7 @@ def _pts(x: float) -> str:
     return f"{x * 100:+.1f}".replace("-", "−")
 
 
-def run_std(results: dict, metric: str) -> float | None:
+def run_std(results: dict[str, Any], metric: str) -> float | None:
     """Run-to-run std of the metric's rate, from the per-run records."""
     rates = [
         sum(bool(r[metric]) for r in run["records"]) / len(run["records"])
@@ -169,7 +170,7 @@ def run_std(results: dict, metric: str) -> float | None:
     return statistics.stdev(rates) if len(rates) > 1 else None
 
 
-def describe(name: str, results: dict, metric: str) -> str:
+def describe(name: str, results: dict[str, Any], metric: str) -> str:
     c = confidence(per_question(results, metric))
     std = run_std(results, metric)
     std_text = f", run-to-run std {std * 100:.1f}" if std is not None else ""

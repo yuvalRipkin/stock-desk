@@ -39,6 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     mode = get_settings().answer_mode
     if mode == "agent" and args.k is not None:
         parser.error("-k is not used with ANSWER_MODE=agent; set RETRIEVAL_K instead")
+    result: agent.AgentResult | rag.RagResult
     try:
         if mode == "agent":
             result = agent.answer(args.question, args.doc)

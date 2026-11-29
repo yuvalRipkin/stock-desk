@@ -46,6 +46,7 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 SCALES = {
     "thousand": 1e3,
@@ -232,7 +233,7 @@ class Source:
         return False
 
 
-def calculate_results(tool_calls: list[dict] | None) -> list[float]:
+def calculate_results(tool_calls: list[dict[str, Any]] | None) -> list[float]:
     """Every number calculate returned in the trace (v1: "1.766"; v2: "expr = 1.766" per line)."""
     results = []
     for call in tool_calls or []:
@@ -247,7 +248,7 @@ def calculate_results(tool_calls: list[dict] | None) -> list[float]:
     return results
 
 
-def calculate_steps(tool_calls: list[dict] | None) -> list[tuple[str, float]]:
+def calculate_steps(tool_calls: list[dict[str, Any]] | None) -> list[tuple[str, float]]:
     """(expression, result) of every calculate expression that returned a number, in order."""
     steps = []
     for call in tool_calls or []:
@@ -269,7 +270,7 @@ def calculate_steps(tool_calls: list[dict] | None) -> list[tuple[str, float]]:
 
 
 def split_calculations(
-    tool_calls: list[dict] | None, traceable: Callable[[Number], bool]
+    tool_calls: list[dict[str, Any]] | None, traceable: Callable[[Number], bool]
 ) -> tuple[list[float], list[float]]:
     """calculate results whose inputs are all traceable (or constants, or earlier grounded
     results), and the rest."""
@@ -330,7 +331,7 @@ def tool_claim_lines(answer: str) -> list[str]:
     return [line.strip() for line in answer.splitlines() if TOOL_CLAIM.search(line)]
 
 
-def check_record(record: dict, pages: dict[int, str]) -> dict | None:
+def check_record(record: dict[str, Any], pages: dict[int, str]) -> dict[str, Any] | None:
     """Groundedness of one saved record; None if it has no answer (an errored question).
 
     pages: page number -> text for the record's filing (at least its retrieved pages). Only the
@@ -409,11 +410,11 @@ def _rate(numerator: int, denominator: int) -> float | None:
     return numerator / denominator if denominator else None
 
 
-def _citation_failed(check: dict) -> bool:
+def _citation_failed(check: dict[str, Any]) -> bool:
     return bool(check["invalid_citations"]) or check["figure_on_cited_page"] is False
 
 
-def summarize(records: list[dict]) -> dict[str, float | int | None]:
+def summarize(records: list[dict[str, Any]]) -> dict[str, float | int | None]:
     """Pooled groundedness metrics over records that hold a "groundedness" check, for correct
     and for wrong answers. Rates: grounded numbers / numbers; invented and own-arithmetic numbers
     / numbers (version 2 checks only); answers failing the citation check, and answers citing an
@@ -469,7 +470,7 @@ GROUNDEDNESS_METRICS = [f"{m}_{g}" for m in RATES for g in ("correct", "wrong")]
 # --- command: existing results files ----------------------------------------------------------
 
 
-def check_results(results: dict) -> list[dict]:
+def check_results(results: dict[str, Any]) -> list[dict[str, Any]]:
     """Every record of a results file with its "groundedness" check added (copies)."""
     from stockdesk.retrieval.pages import page_texts  # reads the DB; keeps the core pure
 
@@ -490,7 +491,7 @@ def _fmt(value: float | None) -> str:
     return "n/a" if value is None else f"{value * 100:.1f}%"
 
 
-def counts(records: list[dict], group: bool) -> str:
+def counts(records: list[dict[str, Any]], group: bool) -> str:
     checks = [r["groundedness"] for r in records if r["groundedness"] and r["correct"] == group]
     numbers = sum(c["numbers"] for c in checks)
     untraceable = sum(len(c["untraceable_numbers"]) for c in checks)
@@ -512,7 +513,7 @@ def counts(records: list[dict], group: bool) -> str:
     )
 
 
-def print_example(r: dict) -> None:
+def print_example(r: dict[str, Any]) -> None:
     g = r["groundedness"]
     print(
         f"  - {r['id']} run {r['run']} ({'correct' if r['correct'] else 'wrong'}), "

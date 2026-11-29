@@ -24,5 +24,6 @@ def rewrite_queries(question: str) -> list[str]:
             HumanMessage(f"Question: {question}"),
         ]
     )
+    assert isinstance(result, SearchQueries)  # with_structured_output(SearchQueries)
     queries = [q.strip() for q in result.queries if q.strip()]
     return queries[: settings.n_rewrites]

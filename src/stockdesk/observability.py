@@ -137,7 +137,7 @@ def set_attributes(s: trace.Span, **attributes: Any) -> None:
             s.set_attribute(f"stockdesk.{key}", value)
 
 
-def record_llm_usage(s: trace.Span, model: str | None, usage: dict | None) -> None:
+def record_llm_usage(s: trace.Span, model: str | None, usage: dict[str, Any] | None) -> None:
     """Token and cost attributes of one model call, from LangChain usage_metadata."""
     usage = usage or {}
     cached = (usage.get("input_token_details") or {}).get("cache_read")

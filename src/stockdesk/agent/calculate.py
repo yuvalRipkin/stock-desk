@@ -7,20 +7,25 @@ Anything else (names, attributes, strings, comprehensions, other calls) is rejec
 import ast
 import math
 import operator
+from collections.abc import Callable
 
 MAX_EXPRESSION_CHARS = 500
 MAX_EXPONENT = 100  # caps ** so "9 ** 9 ** 9" can't hang the process
 MAX_INT_BITS = 1000  # caps intermediate ints so chained ** can't use unbounded memory
 
-BINARY_OPS = {
+Number = int | float
+BINARY_OPS: dict[type[ast.operator], Callable[[Number, Number], Number]] = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
     ast.Mult: operator.mul,
     ast.Div: operator.truediv,
     ast.Pow: operator.pow,
 }
-UNARY_OPS = {ast.UAdd: operator.pos, ast.USub: operator.neg}
-FUNCTIONS = {"round": round, "abs": abs}
+UNARY_OPS: dict[type[ast.unaryop], Callable[[Number], Number]] = {
+    ast.UAdd: operator.pos,
+    ast.USub: operator.neg,
+}
+FUNCTIONS: dict[str, Callable[..., Number]] = {"round": round, "abs": abs}
 
 
 class CalculationError(ValueError):
@@ -39,7 +44,7 @@ def _check(value: int | float | complex) -> int | float:
 def _eval(node: ast.AST) -> int | float:
     if isinstance(node, ast.Constant):
         # bool is an int subclass; reject it along with strings, None, complex, etc.
-        if type(node.value) in (int, float):
+        if isinstance(node.value, int | float) and not isinstance(node.value, bool):
             return node.value
         raise CalculationError(f"only numbers are allowed, got {node.value!r}")
     if isinstance(node, ast.BinOp) and type(node.op) in BINARY_OPS:

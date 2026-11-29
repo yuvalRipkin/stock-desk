@@ -13,3 +13,9 @@ repos:
         entry: uv run ruff format
         language: system
         types_or: [python, pyi]
+      - id: mypy
+        name: mypy (strict, src/)
+        entry: uv run mypy
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false  # checks all of src/ (tool.mypy.files), like make typecheck and CI
