@@ -16,8 +16,10 @@ apart from main(); no LLM calls.
 - Bootstrap: resample questions with replacement (10,000 resamples, fixed seed); the CI is the
   2.5th-97.5th percentile of the resampled means (or mean differences, resampling the same
   questions for A and B).
-- McNemar: on majority-of-runs outcomes (score > 0.5), an exact two-sided binomial test on the
-  questions only one of A and B gets right.
+- Up / down and McNemar use one binarization: a question is correct if it is correct in a
+  majority of runs (score > 0.5; a tie is incorrect). Up = questions only B gets right, down =
+  questions only A gets right, and McNemar is the exact two-sided binomial test on those two
+  counts, so the p-value can be reproduced from the up / down shown.
 """
 
 import argparse
@@ -100,11 +102,9 @@ class Comparison:
     mean_b: float
     diff: float  # B - A
     ci: tuple[float, float]  # of diff
-    up: int  # questions where B's mean over runs is higher
-    down: int
-    a_only: int  # McNemar discordant pairs (majority of runs)
-    b_only: int
-    p_value: float
+    up: int  # questions B gets right and A wrong (majority of runs): McNemar's discordant pairs
+    down: int  # questions A gets right and B wrong
+    p_value: float  # exact McNemar on (up, down)
 
 
 def confidence(scores: dict[str, float], **kwargs) -> Confidence:
@@ -121,18 +121,16 @@ def compare(a: dict[str, float], b: dict[str, float], **kwargs) -> Comparison:
         only_a, only_b = len(set(a) - set(b)), len(set(b) - set(a))
         raise QuestionMismatch(f"different questions: {only_a} only in A, {only_b} only in B")
     ids = sorted(a)
-    diffs = [b[q] - a[q] for q in ids]
-    a_only, b_only, p = mcnemar_exact(majority(a), majority(b))
+    diffs = [b[q] - a[q] for q in ids]  # bootstrap: per-question mean accuracy
+    a_only, b_only, p = mcnemar_exact(majority(a), majority(b))  # up / down: majority of runs
     return Comparison(
         n=len(ids),
         mean_a=statistics.mean(a[q] for q in ids),
         mean_b=statistics.mean(b[q] for q in ids),
         diff=statistics.mean(diffs),
         ci=bootstrap_ci(diffs, **kwargs),
-        up=sum(d > 0 for d in diffs),
-        down=sum(d < 0 for d in diffs),
-        a_only=a_only,
-        b_only=b_only,
+        up=b_only,
+        down=a_only,
         p_value=p,
     )
 
@@ -201,8 +199,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print(
             f"{name_b} − {name_a}: {_pts(c.diff)} points [95% CI {_pts(c.ci[0])} to "
-            f"{_pts(c.ci[1])}]; questions up {c.up}, down {c.down}; McNemar (majority of runs): "
-            f"{c.b_only} only B, {c.a_only} only A, p = {c.p_value:.3f}"
+            f"{_pts(c.ci[1])}]; questions up {c.up}, down {c.down} (majority of runs); "
+            f"McNemar p = {c.p_value:.3f}"
         )
     return 0
 

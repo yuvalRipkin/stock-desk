@@ -2,7 +2,7 @@
 
 30 FinanceBench questions over 5 filings, 3 runs each; full records in `results/<name>.json`.
 Numbers are metrics v3. Comparisons are paired over the same questions (`make compare`): B − A
-[95% bootstrap CI], questions up / down, McNemar p; significant = CI excludes 0 and p < 0.05,
+[95% bootstrap CI of per-question mean accuracy], questions up / down and McNemar p on majority-of-runs outcomes; significant = CI excludes 0 and p < 0.05,
 suggestive = CI only. Entries before the statistics section below were first written against a
 "±7 noise floor"; their comparisons are restated in place with paired tests.
 
@@ -51,7 +51,7 @@ suggestive = CI only. Entries before the statistics section below were first wri
 - **Hypothesis:** none; a run meant as 007 ran before the exhibit code existed, so it repeats 005.
 - **Change:** none; 88 of 90 records retrieved identical pages.
 - **Result:** accuracy 48.9% vs 54.4%, same evidence hit; 9 questions changed their correct count.
-- **Decision:** at the time, read as a ±7-point noise floor for accuracy. Wrong; see the statistics section: paired, −5.6 [−15.6, +3.3], 3 up / 5 down.
+- **Decision:** at the time, read as a ±7-point noise floor for accuracy. Wrong; see the statistics section: paired, −5.6 [−15.6, +3.3], 1 up / 2 down.
 - **Example:** 01328: 3/3 → 0/3 with the same pages.
 
 ## 006: 8 pages
@@ -107,7 +107,7 @@ suggestive = CI only. Entries before the statistics section below were first wri
 
 - **Hypothesis:** a stronger embedding ranks the right pages higher with nothing else changed.
 - **Change:** 007's config on `naive_1000_large`: same chunks (1000/200), embedded with `text-embedding-3-large` (3,072 dims).
-- **Result:** accuracy 67.8% vs 55.6% (+12.2 [+1.1, +25.6], 7 up / 3 down, p = 0.06: suggestive), evidence hit 66.7% vs 63.3% (+5 questions, −4, with 3 of the 4 still correct), refusals 7.8% vs 15.6%, no latency cost.
+- **Result:** accuracy 67.8% vs 55.6% (+12.2 [+1.1, +25.6], 5 up / 0 down, p = 0.06: suggestive), evidence hit 66.7% vs 63.3% (+5 questions, −4, with 3 of the 4 still correct), refusals 7.8% vs 15.6%, no latency cost.
 - **Decision:** adopted; now the default config. Trade-off: 3,072 dims doubles vector storage and exceeds pgvector's 2,000-dimension index limit; fine for exact search at ~4,600 rows. At scale, use the API's `dimensions` parameter to shorten vectors.
 - **Example:** 01964 (AmEx largest liability) 1/3 → 3/3 with gold page 97 retrieved at last; also 04481 and 00757 0/3 → 3/3, 00222 0/3 → 2/3, 00476 and 01290 0/3 → 1/3.
 
@@ -115,7 +115,7 @@ suggestive = CI only. Entries before the statistics section below were first wri
 
 - **Hypothesis:** answers fail on generation too: conclusions before arithmetic (00684 said "Yes", then computed a decline) and refusals on judgment questions.
 - **Change:** `ANSWER_PROMPT=v2`: list figures with pages, show arithmetic, reason from the filing's explanations on judgment questions, end with an "Answer:" line consistent with the steps; refuse only when facts are missing. Retrieval as in 011.
-- **Result:** accuracy 73.3% vs 67.8% (+5.6 [−1.1, +13.3], 6 up / 2 down, p = 0.25: not significant), identical retrieval, refusals 4.4% (metrics v3; 4 refusals hid behind an "Answer:" line), answers ~1,170 chars, p50 latency 1.2 → 1.9 s. A number-by-number check of wrong answers without gold evidence found no fabricated figures.
+- **Result:** accuracy 73.3% vs 67.8% (+5.6 [−1.1, +13.3], 3 up / 0 down, p = 0.25: not significant), identical retrieval, refusals 4.4% (metrics v3; 4 refusals hid behind an "Answer:" line), answers ~1,170 chars, p50 latency 1.2 → 1.9 s. A number-by-number check of wrong answers without gold evidence found no fabricated figures.
 - **Decision:** adopted; now the default. Known cost: overconfidence when a key page is missing (00678, Boeing gross margin: income statement not retrieved, concluded from program margins; 1/3 → 0/3).
 - **Example:** 00723 (AmEx operating margin, a judgment question): refused 3/3 in 011, correct 2/3 in 012 ("not the right metric for a spend-centric business").
 
@@ -124,14 +124,14 @@ suggestive = CI only. Entries before the statistics section below were first wri
 - **Split rule:** split by filing. Dev (5 filings, 30 questions) was used for every decision above; test (79 filings, 120 questions, `data_manifest_test.txt`) is for final measurement only, never for decisions.
 - **Change:** none. Day-1 config (001: naive, k=5, 3-small, prompt v1) as 014 vs final config (012) as 013, both on `--split test`, 3 runs.
 - **Result:** accuracy 38.1% ± 1.3 → 71.9% ± 1.7 (+33.8; dev gain was +34.4), evidence hit 47.5% → 79.2%, page hit 53.3% → 79.2%, refusals 40.0% → 5.0%, context 4.5k → 15.5k chars. Latency not compared: the two runs ran in parallel, and a size-32 page-text cache thrashed on the 79 test filings, so nearly every question re-parsed its PDF (fixed: pages table, see README).
-- **Decision:** the dev-tuned config holds up on unseen questions: +33.9 [+25.3, +42.5], 51 up / 2 down, McNemar p < 0.001 (dev: +34.4). Retrieval is filtered to the question's filing (single-document setting), so results are not directly comparable to shared-store FinanceBench numbers.
+- **Decision:** the dev-tuned config holds up on unseen questions: +33.9 [+25.3, +42.5], 44 up / 2 down, McNemar p < 0.001 (dev: +34.4). Retrieval is filtered to the question's filing (single-document setting), so results are not directly comparable to shared-store FinanceBench numbers.
 - **Setup notes:** some test PDFs are AES-encrypted and need `pypdf[crypto]`; 14 PDFs have empty pages (63 in all, no gold pages); the exhibit cutoff was found in 29 of 79 filings (nothing is excluded in the rest). A btree index on `(doc_name, page)` cut per-query execution from ~50–62 ms to ~7–14 ms at 54,666 rows.
 
 ## 015: BM25 + vector hybrid
 
 - **Hypothesis:** exact-term matching ranks pages that vector search misses (targets 00735, 01028: gold page never retrieved).
 - **Change:** `HYBRID=bm25`: BM25 (`rank_bm25`, per-filing in-memory index, exhibits excluded) ranks 10 chunks, fused with vector's 10 by RRF, then pages as in 012. Dev only.
-- **Result:** evidence hit 56.7% vs 66.7% (−3 questions: 00585, 01079, 01964; none gained), accuracy 61.1% vs 73.3% (−12.2 [−24.4, −1.1], 3 up / 8 down, p = 0.13: suggestive), refusals 6.7%. 00735 and 01028 not fixed. 01964 and 00684 3/3 → 0/3, 00723 2/3 → 0/3. Cause: with equal RRF weights and a 5-page cap, BM25's rank-2/3 hits tie vector's and push out vector's 4th–5th pages; BM25 matches words ("liability", "margin"), not the statement.
+- **Result:** evidence hit 56.7% vs 66.7% (−3 questions: 00585, 01079, 01964; none gained), accuracy 61.1% vs 73.3% (−12.2 [−24.4, −1.1], 0 up / 4 down, p = 0.13: suggestive), refusals 6.7%. 00735 and 01028 not fixed. 01964 and 00684 3/3 → 0/3, 00723 2/3 → 0/3. Cause: with equal RRF weights and a 5-page cap, BM25's rank-2/3 hits tie vector's and push out vector's 4th–5th pages; BM25 matches words ("liability", "margin"), not the statement.
 - **Decision:** rejected; `HYBRID` stays `none`. Not tuned further (e.g. BM25 weighting), to avoid open-ended tuning on dev.
 - **Example:** 01964 (AmEx largest liability): BM25-only pages 84 (Other matters) and 63 (Corporate & Other) took slots 3 and 5; balance sheet page 97 (vector rank 4) fell out.
 
@@ -139,7 +139,7 @@ suggestive = CI only. Entries before the statistics section below were first wri
 
 - **Hypothesis:** an agent that can search again with new wording and calculate with a tool fixes questions where one search misses a page or the arithmetic goes wrong.
 - **Change:** `ANSWER_MODE=agent`: a ReAct loop (gpt-5.4-mini) with `search_filings` (012's retrieval, bound to the question's filing) and `calculate` (safe `ast` arithmetic), at most 6 tool calls (`MAX_AGENT_STEPS`); page and evidence hit over all pages from all searches. Dev only.
-- **Result:** accuracy 83.3% vs 73.3% (+10.0 [−2.2, +23.3], 8 up / 4 down, p = 0.69: promising, not significant), evidence hit 87.8% vs 66.7% (+21.1 [+5.6, +37.8], p = 0.04, but over 6.1 distinct pages and 24.6k context chars vs 5.0 and 15.9k: not a matched budget), refusals 0%. 14.6k input / 384 output tokens per question: ~$0.0127 vs ~$0.0041 for 012 at list price (3.1x, before prompt caching; 012 tokens reconstructed with tiktoken). p50 latency 5.5 s vs 1.9 s. 1.78 searches and 0.78 calculate calls per question; step limit reached in 11/90 runs. Evidence hit now varies between runs because the model words the queries differently each run (01964, 00735, 01028, 01981); retrieval for a given query is unchanged.
+- **Result:** accuracy 83.3% vs 73.3% (+10.0 [−2.2, +23.3], 4 up / 2 down, p = 0.69: promising, not significant), evidence hit 87.8% vs 66.7% (+21.1 [+5.6, +37.8], 8 up / 1 down, p = 0.04, but over 6.1 distinct pages and 24.6k context chars vs 5.0 and 15.9k: not a matched budget), refusals 0%. 14.6k input / 384 output tokens per question: ~$0.0127 vs ~$0.0041 for 012 at list price (3.1x, before prompt caching; 012 tokens reconstructed with tiktoken). p50 latency 5.5 s vs 1.9 s. 1.78 searches and 0.78 calculate calls per question; step limit reached in 11/90 runs. Evidence hit now varies between runs because the model words the queries differently each run (01964, 00735, 01028, 01981); retrieval for a given query is unchanged.
 - **Findings:** no invented filing figures in the 15 wrong answers. But 3 copying errors into `calculate` (03620: 11,212 for 11,512; 00723: 9,505 and 9,559), each reported as the result; and 11/90 answers cite `calculate` results without calling it (the arithmetic was right). Losses: 01964 3/3 → 1/3, the agent's keyword query ("current liabilities, long-term debt…") missed balance sheet page 97, which the verbatim question found in 012; 00723 2/3 → 1/3, the judgment question was treated as a calculation (6 calls on a pretax-margin proxy, business-model pages 6–7 never retrieved).
 - **Decision:** stepping stone, not final; `ANSWER_MODE` stays `rag` by default. Next: search the original question first, quote `calculate` inputs and results verbatim, and measure cache reads (recorded per LLM call from now on: `cache_read_tokens`, `llm_usage`).
 - **Example:** 00678 (Boeing gross margin) 0/3 → 3/3: the agent's own query ("gross margin net sales cost of sales … gross profit") retrieved the income statement (page 54) that 012 never found.
@@ -148,7 +148,7 @@ suggestive = CI only. Entries before the statistics section below were first wri
 
 - **Hypothesis:** searching the question verbatim before the loop (012's query, which found 01964's balance sheet) gives the agent the right pages up front and saves a model call.
 - **Change:** `AGENT_PREFETCH=true`: `search_filings` on the question verbatim in code; its pages go in the first message; the prompt says to search again only if something is missing. Not counted in `MAX_AGENT_STEPS`. Otherwise 016.
-- **Result:** accuracy 70.0% vs 83.3% (−13.3 [−23.3, −3.3], 1 up / 10 down, p = 0.13: suggestive), evidence hit 76.7% vs 87.8%: 00517, 00678, 00684, 00995 lost all evidence (3/3 → 0/3), though only 00678 lost accuracy with it (the other three were mostly answered from other pages); 01964 gained (1/3 → 3/3, accuracy 3/3). Largest accuracy losses: 00678 3/3 → 0/3, 00222 2/3 → 0/3, 04481 3/3 → 1/3. The model accepted the prefetched pages: no further tool call in 59/90 runs, a new search in 15/90. p50 latency 3.3 s vs 5.5 s.
+- **Result:** accuracy 70.0% vs 83.3% (−13.3 [−23.3, −3.3], 1 up / 6 down, p = 0.13: suggestive), evidence hit 76.7% vs 87.8%: 00517, 00678, 00684, 00995 lost all evidence (3/3 → 0/3), though only 00678 lost accuracy with it (the other three were mostly answered from other pages); 01964 gained (1/3 → 3/3, accuracy 3/3). Largest accuracy losses: 00678 3/3 → 0/3, 00222 2/3 → 0/3, 04481 3/3 → 1/3. The model accepted the prefetched pages: no further tool call in 59/90 runs, a new search in 15/90. p50 latency 3.3 s vs 5.5 s.
 - **Timing (first breakdown):** mean 4.0 s per question: model calls 3.3 s (81%; 1.66 calls at ~2.0 s each), searches 0.76 s (19%: embedding 0.37 s, DB 0.03 s, page loading ~0, PDF parse 0.35 s). Without the cold start (5 first-time PDF parses, ~6.4 s each, all in run 1) model calls are 89%. Latency rises with model calls: 3.2 s at 1 call, 6.9 s at 3, 9.9 s at 6. Embedding (~0.3 s) is most of a warm search.
 - **Decision:** rejected; `AGENT_PREFETCH` stays false. The agent's own first query (016, worded like a 10-K) beats the verbatim question; prefetching anchors the model on worse pages. Latency is decided by model calls, not retrieval.
 - **Example:** 00678 (Boeing gross margin) 3/3 → 0/3: the verbatim question never returned the income statement (page 54), and the model did not search for it.
@@ -157,7 +157,7 @@ suggestive = CI only. Entries before the statistics section below were first wri
 
 - **Hypothesis:** forcing a checklist of needed figures with their pages makes the model search for what the prefetched pages lack.
 - **Change:** `AGENT_PREFETCH_PROMPT=v2`: before answering, list each needed figure with its page or MISSING; search for every missing item (one query each, in one step); no general knowledge or substitute figures. Otherwise 017.
-- **Result:** accuracy 70.0% (run-to-run std 8.8), evidence hit 75.6% (no change from 017: 0.0 [−7.8, +8.9]; vs 016: −13.3 [−22.2, −4.4], 1 up / 12 down, p = 0.38). Checklist written in 87/90 runs, with missing items in 24, followed by a search in 16 of those; 17 runs still had missing items at the end. 00678 recovered (3/3); 00517, 00684, 00995 stayed at 0/3 evidence (the checklist marked nothing missing, citing the wrong pages). p50 latency 4.1 s.
+- **Result:** accuracy 70.0% (run-to-run std 8.8), evidence hit 75.6% (no change from 017: 0.0 [−7.8, +8.9]; vs 016: −13.3 [−22.2, −4.4], 1 up / 4 down, p = 0.38). Checklist written in 87/90 runs, with missing items in 24, followed by a search in 16 of those; 17 runs still had missing items at the end. 00678 recovered (3/3); 00517, 00684, 00995 stayed at 0/3 evidence (the checklist marked nothing missing, citing the wrong pages). p50 latency 4.1 s.
 - **Decision:** rejected. The checklist only catches gaps the model notices; it can't fix pages it wrongly accepts. Prefetch prompt v2 is kept for reference.
 
 ## 019: agent v2 (list tools, arithmetic discipline, short answer)
@@ -179,20 +179,45 @@ suggestive = CI only. Entries before the statistics section below were first wri
   2.32 model calls per question at 1.55 s each (017: 1.98 s); latency still follows model calls (4.3 s at 2 calls, 6.3 s at 3). ~3 queries per search call, 2.8 expressions per calculate call.
 - **Arithmetic discipline:** 0 copying errors into `calculate` (016: 3); arithmetic without a `calculate` call in 4/90 answers (016: 11/90 cited uncalled results). Not gone: 00517 run 1 shows `55893 / 66608 * 100 = 83.87247558544594` with no call.
 - **Losses:** 00517 3/3 → 1/3, 00678 3/3 → 1/3, 01079 2/3 → 0/3, 00222 2/3 → 0/3, 00723 and 00799 1/3 → 0/3; gains 01964 1/3 → 3/3, 03620 2/3 → 3/3. Likely cause: the short format cuts reasoning on judgment questions. 00678 had the figures (revenues page 54; cost of sales 94.7% vs 95.2%, page 27) but skipped the calculation and concluded gross margin "isn't useful" for Boeing; 00517 split revenue by products/services instead of segments; 01079 stated FY2022/FY2021 had no acquisitions.
-- **Decision:** rejected on direction (paired vs 016: −7.8 [−18.9, +2.2], 3 up / 7 down, p = 0.38: not significant either way); the defaults stay at 016 (v1 / v1). Next (020): `AGENT_TOOLS=v2` with `AGENT_ANSWER_FORMAT=v1`, the list tools and discipline with the full answer format, to separate the two effects.
+- **Decision:** rejected on direction (paired vs 016: −7.8 [−18.9, +2.2], 1 up / 4 down, p = 0.38: not significant either way); the defaults stay at 016 (v1 / v1). Next (020): `AGENT_TOOLS=v2` with `AGENT_ANSWER_FORMAT=v1`, the list tools and discipline with the full answer format, to separate the two effects.
 
 ## 020: agent tools v2 with the full answer format
 
 - **Hypothesis:** 019's loss came from the short answer format, not the list tools; with 016's full format (v1), the list tools keep their cost and latency savings without the accuracy loss.
 - **Change:** `AGENT_TOOLS=v2`, `AGENT_ANSWER_FORMAT=v1`; otherwise 016.
-- **Result:** accuracy 77.8% [65.6–88.9] vs 016's 83.3%: −5.6 [−15.6, +4.4], 4 up / 8 down, p = 1.0; vs 019 +2.2 [−7.8, +13.3]. Evidence hit 83.3% vs 87.8%. 1.02 search calls (3 queries each) and 0.3 `calculate` calls per question (016: 1.78 and 0.78), step limit never reached; 9.7k in / 362 out tokens, ~$0.0089 at list price, $0.0075 with measured cache reads (21%), vs ~$0.0127; p50 5.1 s vs 5.5 s; answers 1,149 chars. No `calculate` claims, but most untraceable numbers are the model's own arithmetic (groundedness table, README).
+- **Result:** accuracy 77.8% [65.6–88.9] vs 016's 83.3%: −5.6 [−15.6, +4.4], 2 up / 3 down, p = 1.0; vs 019 +2.2 [−7.8, +13.3]. Evidence hit 83.3% vs 87.8%. 1.02 search calls (3 queries each) and 0.3 `calculate` calls per question (016: 1.78 and 0.78), step limit never reached; 9.7k in / 362 out tokens, ~$0.0089 at list price, $0.0075 with measured cache reads (21%), vs ~$0.0127; p50 5.1 s vs 5.5 s; answers 1,149 chars. No `calculate` claims, but most untraceable numbers are the model's own arithmetic (groundedness table, README).
 - **Decision:** not adopted, as 019 (direction negative, not significant either way); the agent defaults stay at 016 (v1 / v1). The full format does recover judgment questions: 00222 and 00723 0/3 → 2/3, 00517 1/3 → 3/3 vs 019.
 - **Example:** 01964 (AmEx largest liability) 1/3 → 3/3: one call with three statement-worded queries finds balance sheet page 97; 01009 (PepsiCo geographies) 3/3 → 1/3.
 
 ## Statistics: paired tests over questions (2026-11-29)
 
 - **Hypothesis:** the "±7 noise floor" from 005b was the wrong yardstick: one rerun, measuring only rerun nondeterminism on the same 30 questions, applied as a threshold without a test.
-- **Change:** `stockdesk.evals.stats` (`make compare`): per-config 95% bootstrap CI over questions (10,000 resamples), and for B − A a paired bootstrap CI, questions up / down, and an exact McNemar test on majority-of-runs outcomes. New results files store the CIs (`question_ci`); "± std" is now labelled run-to-run std.
+- **Change:** `stockdesk.evals.stats` (`make compare`): per-config 95% bootstrap CI over questions (10,000 resamples), and for B − A a paired bootstrap CI of per-question mean accuracy, plus questions up / down and an exact McNemar test, both on one binarization (correct in a majority of runs), so p follows from the counts shown. New results files store the CIs (`question_ci`); "± std" is now labelled run-to-run std.
 - **Result:** per-config CIs on dev are about ±15 points (012: 73.3% [58.9–86.7]). Only the test gain (013 vs 014) and 016's evidence hit (unmatched budget) are significant; 002, 010, 011, 015, 017, 018 are suggestive; 005–009, 012, 016's accuracy and 019 are not significant.
 - **Decision:** decisions stand but are restated with their evidence; 016 is promising, not significant. Next changes need a bigger effect, or a bigger dev split, to be measurable.
-- **Example:** 016 vs 012: +10.0 [−2.2, +23.3], 8 up / 4 down, McNemar 4 vs 2, p = 0.69, earlier reported as "beyond the noise floor".
+- **Example:** 016 vs 012: +10.0 [−2.2, +23.3], 4 up / 2 down, p = 0.69, earlier reported as "beyond the noise floor".
+- **Fix (same day):** up / down were first counted on per-question means (any change in correct runs) while McNemar used majority outcomes, so p could not be reproduced from the counts shown (017 showed 1 up / 10 down with p = 0.13). Both now use majority outcomes; the p-values and verdicts are unchanged, the counts are not.
+
+| Comparison (B vs A) | Metric | B − A [95% CI] | Up / down | McNemar p | Verdict |
+|---|---|---|---|---|---|
+| 002 vs 001 | accuracy | +11.1 [+1.1, +22.2] | 5 / 1 | 0.219 | suggestive |
+| 003 vs 001 | accuracy | −5.6 [−18.9, +7.8] | 2 / 3 | 1.000 | not significant |
+| 004 vs 002 | accuracy | −4.4 [−15.6, +7.8] | 2 / 5 | 0.453 | not significant |
+| 005 vs 002 | evidence hit | +6.7 [−10.0, +23.3] | 4 / 2 | 0.688 | not significant |
+| 005b vs 005 | accuracy | −5.6 [−15.6, +3.3] | 1 / 2 | 1.000 | not significant |
+| 006 vs 005 | evidence hit | +6.7 [0.0, +16.7] | 2 / 0 | 0.500 | not significant |
+| 007 vs 005 | evidence hit | +6.7 [0.0, +16.7] | 2 / 0 | 0.500 | not significant |
+| 008 vs 007 | accuracy | −1.1 [−10.0, +7.8] | 2 / 1 | 1.000 | not significant |
+| 009 vs 007 | accuracy | −6.7 [−17.8, +3.3] | 3 / 2 | 1.000 | not significant |
+| 010 vs 007 | evidence hit | −20.0 [−36.7, −3.3] | 1 / 7 | 0.070 | suggestive |
+| 011 vs 007 | accuracy | +12.2 [+1.1, +25.6] | 5 / 0 | 0.062 | suggestive |
+| 012 vs 011 | accuracy | +5.6 [−1.1, +13.3] | 3 / 0 | 0.250 | not significant |
+| 015 vs 012 | accuracy | −12.2 [−24.4, −1.1] | 0 / 4 | 0.125 | suggestive |
+| 016 vs 012 | accuracy | +10.0 [−2.2, +23.3] | 4 / 2 | 0.688 | promising, not significant |
+| 016 vs 012 | evidence hit | +21.1 [+5.6, +37.8] | 8 / 1 | 0.039 | significant (unmatched page budget) |
+| 017 vs 016 | accuracy | −13.3 [−23.3, −3.3] | 1 / 6 | 0.125 | suggestive |
+| 018 vs 016 | accuracy | −13.3 [−22.2, −4.4] | 1 / 4 | 0.375 | suggestive |
+| 019 vs 016 | accuracy | −7.8 [−18.9, +2.2] | 1 / 4 | 0.375 | not significant |
+| 020 vs 016 | accuracy | −5.6 [−15.6, +4.4] | 2 / 3 | 1.000 | not significant |
+| 020 vs 019 | accuracy | +2.2 [−7.8, +13.3] | 4 / 2 | 0.688 | not significant |
+| 013 vs 014 (test) | accuracy | +33.9 [+25.3, +42.5] | 44 / 2 | < 0.001 | significant |

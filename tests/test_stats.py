@@ -61,10 +61,30 @@ def test_compare_counts_up_down_and_diff():
     a = {"q1": 0.0, "q2": 1.0, "q3": 1 / 3, "q4": 1.0}
     b = {"q1": 1.0, "q2": 1.0, "q3": 0.0, "q4": 1.0}
     c = stats.compare(a, b)
-    assert (c.up, c.down, c.n) == (1, 1, 4)
+    # majority of runs: q1 wrong -> right (up); q3 was already wrong in A (1/3), so not down,
+    # though its mean fell; the bootstrap still sees it
+    assert (c.up, c.down, c.n) == (1, 0, 4)
     assert c.diff == pytest.approx((1 - 1 / 3) / 4)
     assert c.ci[0] <= c.diff <= c.ci[1]
-    assert (c.a_only, c.b_only) == (0, 1)
+
+
+def outcomes(up: int, down: int) -> tuple[dict[str, bool], dict[str, bool]]:
+    """Majority outcomes for A and B with `up` questions only B gets, `down` only A gets."""
+    a = {f"u{i}": False for i in range(up)} | {f"d{i}": True for i in range(down)}
+    return a, {q: not v for q, v in a.items()}
+
+
+@pytest.mark.parametrize(("up", "down", "p"), [(1, 10, 0.0117), (8, 2, 0.109), (10, 1, 0.0117)])
+def test_mcnemar_exact_from_up_down_counts(up, down, p):
+    a, b = outcomes(up, down)
+    assert stats.mcnemar_exact(a, b) == (down, up, pytest.approx(p, abs=5e-4))
+
+
+def test_compare_p_value_is_reproducible_from_up_down():
+    a, b = outcomes(1, 10)
+    c = stats.compare({q: float(v) for q, v in a.items()}, {q: float(v) for q, v in b.items()})
+    assert (c.up, c.down) == (1, 10)
+    assert c.p_value == pytest.approx(0.0117, abs=5e-4)
 
 
 def test_compare_identical_is_zero():
@@ -93,7 +113,7 @@ def test_main_compares_two_files(tmp_path, capsys):
     assert stats.main([str(a), str(b)]) == 0
     out = capsys.readouterr().out
     assert "b − a: +50.0 points" in out
-    assert "questions up 1, down 0" in out
+    assert "questions up 1, down 0 (majority of runs)" in out
     assert "run-to-run std" in out
 
 

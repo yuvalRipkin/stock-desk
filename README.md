@@ -140,7 +140,7 @@ same questions (model and judge nondeterminism); it is not the score's uncertain
 | [014_test_baseline](results/014_test_baseline.json) | 001: naive, k=5, 3-small, prompt v1 | 38.1% [29.7–46.4] ± 1.3 | 47.5% (53.3%) | 40.0% ± 1.7 | 4.5k |
 | [013_test_final](results/013_test_final.json) | 012: expand, k=10, 5 pages, no exhibits, 3-large, prompt v2 | 71.9% [64.2–79.4] ± 1.7 | 79.2% | 5.0% ± 0.8 | 15.5k |
 
-Paired over the 120 questions, 013 − 014 is +33.9 points [95% CI +25.3 to +42.5]; 51 questions
+Paired over the 120 questions, 013 − 014 is +33.9 points [95% CI +25.3 to +42.5]; 44 questions
 up, 2 down; McNemar p < 0.001. The dev gain was +34.4, so the dev-tuned config held up on unseen
 questions.
 Latency is left out. The two evals ran in parallel, and a cache bug inflated it further: page
@@ -191,16 +191,42 @@ Hypotheses and example questions: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md).
 9 of 720 records, v3 changed 4, all in 012).
 
 **Comparisons** (`make compare FILES="a.json b.json"`, `stockdesk.evals.stats`): B − A paired
-over the same questions, as [95% bootstrap CI] (10,000 resamples of questions), questions up /
-down (mean over runs), and an exact McNemar test on majority-of-runs outcomes. *Significant*: the
-CI excludes 0 and p < 0.05. *Suggestive*: only the CI excludes 0. Accuracy unless stated.
+over the same questions, as [95% bootstrap CI] of per-question mean accuracy (10,000 resamples
+of questions), questions up / down, and an exact McNemar test. Up / down and McNemar share one
+binarization: a question is correct if correct in a majority of runs; up = only B gets it right,
+down = only A does, so p follows from the counts shown. *Significant*: the CI excludes 0 and
+p < 0.05. *Suggestive*: only the CI excludes 0. Accuracy unless stated.
+
+| Comparison (B vs A) | Metric | B − A [95% CI] | Up / down | McNemar p | Verdict |
+|---|---|---|---|---|---|
+| 002 vs 001 | accuracy | +11.1 [+1.1, +22.2] | 5 / 1 | 0.219 | suggestive |
+| 003 vs 001 | accuracy | −5.6 [−18.9, +7.8] | 2 / 3 | 1.000 | not significant |
+| 004 vs 002 | accuracy | −4.4 [−15.6, +7.8] | 2 / 5 | 0.453 | not significant |
+| 005 vs 002 | evidence hit | +6.7 [−10.0, +23.3] | 4 / 2 | 0.688 | not significant |
+| 005b vs 005 | accuracy | −5.6 [−15.6, +3.3] | 1 / 2 | 1.000 | not significant |
+| 006 vs 005 | evidence hit | +6.7 [0.0, +16.7] | 2 / 0 | 0.500 | not significant |
+| 007 vs 005 | evidence hit | +6.7 [0.0, +16.7] | 2 / 0 | 0.500 | not significant |
+| 008 vs 007 | accuracy | −1.1 [−10.0, +7.8] | 2 / 1 | 1.000 | not significant |
+| 009 vs 007 | accuracy | −6.7 [−17.8, +3.3] | 3 / 2 | 1.000 | not significant |
+| 010 vs 007 | evidence hit | −20.0 [−36.7, −3.3] | 1 / 7 | 0.070 | suggestive |
+| 011 vs 007 | accuracy | +12.2 [+1.1, +25.6] | 5 / 0 | 0.062 | suggestive |
+| 012 vs 011 | accuracy | +5.6 [−1.1, +13.3] | 3 / 0 | 0.250 | not significant |
+| 015 vs 012 | accuracy | −12.2 [−24.4, −1.1] | 0 / 4 | 0.125 | suggestive |
+| 016 vs 012 | accuracy | +10.0 [−2.2, +23.3] | 4 / 2 | 0.688 | promising, not significant |
+| 016 vs 012 | evidence hit | +21.1 [+5.6, +37.8] | 8 / 1 | 0.039 | significant (unmatched page budget) |
+| 017 vs 016 | accuracy | −13.3 [−23.3, −3.3] | 1 / 6 | 0.125 | suggestive |
+| 018 vs 016 | accuracy | −13.3 [−22.2, −4.4] | 1 / 4 | 0.375 | suggestive |
+| 019 vs 016 | accuracy | −7.8 [−18.9, +2.2] | 1 / 4 | 0.375 | not significant |
+| 020 vs 016 | accuracy | −5.6 [−15.6, +4.4] | 2 / 3 | 1.000 | not significant |
+| 020 vs 019 | accuracy | +2.2 [−7.8, +13.3] | 4 / 2 | 0.688 | not significant |
+| 013 vs 014 (test) | accuracy | +33.9 [+25.3, +42.5] | 44 / 2 | < 0.001 | significant |
 
 Earlier versions judged changes against a "±7-point noise floor" taken from 005b. That was wrong:
 it came from one rerun, it measured only rerun nondeterminism on the same 30 questions (not how
 much a score depends on which questions are in the split), and it was used as a threshold without
 a test. The comparisons below replace it.
 
-- **002 (k=10) vs 001:** +11.1 [+1.1, +22.2], 7 up / 2 down, p = 0.22: suggestive. Evidence hit
+- **002 (k=10) vs 001:** +11.1 [+1.1, +22.2], 5 up / 1 down, p = 0.22: suggestive. Evidence hit
   +3 questions, none lost. Adopted.
 - **003 / 004 (one chunk per page):** −5.6 [−18.9, +7.8] vs 001 and −4.4 [−15.6, +7.8] vs 002;
   evidence unchanged. No gain, and same-page chunks are one split passage. Rejected.
@@ -220,28 +246,29 @@ a test. The comparisons below replace it.
 - **010 (cross-encoder re-ranking) vs 007:** evidence hit −20.0 [−36.7, −3.3] (1 up / 7 down,
   p = 0.07): suggestive; accuracy −10.0 [−26.7, +6.7]. Near-random on prose questions. Rejected;
   code removed.
-- **011 (text-embedding-3-large) vs 007:** +12.2 [+1.1, +25.6], 7 up / 3 down, p = 0.06:
+- **011 (text-embedding-3-large) vs 007:** +12.2 [+1.1, +25.6], 5 up / 0 down, p = 0.06:
   suggestive. Refusals halved, no latency cost. Adopted.
-- **012 (answer prompt v2) vs 011:** +5.6 [−1.1, +13.3], 6 up / 2 down, p = 0.25: not
+- **012 (answer prompt v2) vs 011:** +5.6 [−1.1, +13.3], 3 up / 0 down, p = 0.25: not
   significant; identical retrieval, refusals 4.4%. Adopted; now the default config.
-- **015 (BM25 + vector hybrid) vs 012:** −12.2 [−24.4, −1.1], 3 up / 8 down, p = 0.13:
+- **015 (BM25 + vector hybrid) vs 012:** −12.2 [−24.4, −1.1], 0 up / 4 down, p = 0.13:
   suggestive. Evidence hit −3 questions, none gained; BM25-only pages displace vector's 4th–5th
   pages. Rejected.
-- **016 (LangGraph agent) vs 012:** +10.0 [−2.2, +23.3], 8 up / 4 down, p = 0.69: promising, not
-  significant. Evidence hit +21.1 [+5.6, +37.8] (p = 0.04, significant), but over all its searches' pages
-  (6.1 distinct pages and 24.6k context chars vs 5.0 and 15.9k), so not at a matched budget.
+- **016 (LangGraph agent) vs 012:** +10.0 [−2.2, +23.3], 4 up / 2 down, p = 0.69: promising, not
+  significant. Evidence hit +21.1 [+5.6, +37.8] (8 up / 1 down, p = 0.04, significant), but
+  over all its searches' pages (6.1 distinct pages and 24.6k context chars vs 5.0 and 15.9k), so
+  not at a matched budget.
   ~$0.0127 vs ~$0.0041 per question at list price (3.1x, before prompt caching), p50 5.5 s vs
   1.9 s. No invented figures, but copying errors into `calculate` and cited calls that never ran.
   Stepping stone; not run on test.
 - **017 / 018 (prefetch the verbatim question; + evidence checklist) vs 016:** −13.3 [−23.3, −3.3]
-  (1 up / 10 down, p = 0.13) and −13.3 [−22.2, −4.4] (1 up / 12 down, p = 0.38): suggestive. The
+  (1 up / 6 down, p = 0.13) and −13.3 [−22.2, −4.4] (1 up / 4 down, p = 0.38): suggestive. The
   agent's own first query beats the verbatim one. Latency is decided by model calls (~2 s each),
   not retrieval. Rejected.
 - **019 (agent v2: list tools, arithmetic discipline, short answer) vs 016:** −7.8 [−18.9, +2.2],
-  3 up / 7 down, p = 0.38: not significant either way. p50 4.6 s vs 5.5 s, ~$0.0069 vs ~$0.0127
+  1 up / 4 down, p = 0.38: not significant either way. p50 4.6 s vs 5.5 s, ~$0.0069 vs ~$0.0127
   per question. No copying errors (vs 3); the short format likely cuts reasoning on judgment
   questions. Rejected on direction; the data does not rule out no change.
-- **020 (019's tools with 016's full answer format) vs 016:** −5.6 [−15.6, +4.4], 4 up / 8 down,
+- **020 (019's tools with 016's full answer format) vs 016:** −5.6 [−15.6, +4.4], 2 up / 3 down,
   p = 1.0: not significant. Vs 019: +2.2 [−7.8, +13.3]; it recovers judgment questions the short
   format lost (00222, 00723 0/3 → 2/3). ~$0.0089 per question at list price ($0.0075 with
   measured cache reads) vs ~$0.0127, p50 5.1 s vs 5.5 s; 0.3 `calculate` calls per question vs
