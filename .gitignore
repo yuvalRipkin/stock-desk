@@ -14,6 +14,9 @@ venv/
 .env.*
 !.env.example
 
+# The gated CI eval report (uploaded as a CI artifact)
+results/ci_eval.json
+
 # Data
 data/*
 !data/.gitkeep

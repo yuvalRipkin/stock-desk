@@ -1,0 +1,70 @@
+name: Eval
+
+# The gated eval: a fixed 10-question dev subset against ci/eval_baseline.json, with real API
+# calls (OPENAI_API_KEY secret). Runs only on demand or on a PR labeled "run-eval".
+# Cost per run: see README, "CI" (embedding the 5 dev filings, answering, 10 judge calls).
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled, synchronize, opened, reopened]
+
+concurrency:
+  group: eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.pull_request.labels.*.name, 'run-eval')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: stockdesk
+          POSTGRES_PASSWORD: stockdesk
+          POSTGRES_DB: stockdesk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U stockdesk -d stockdesk"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://stockdesk:stockdesk@localhost:5432/stockdesk
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      LLM_MODEL: gpt-5.4-mini
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Cache FinanceBench data
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: financebench-${{ hashFiles('src/stockdesk/data.py', 'data_manifest.txt') }}
+
+      - name: Fetch the dev filings (pinned commit, checked sha256)
+        run: make fetch
+
+      - name: Ingest the dev filings (OpenAI embeddings)
+        run: make ingest
+
+      - name: Run the gated eval
+        run: make ci-eval
+
+      - name: Upload the eval report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-eval
+          path: results/ci_eval.json
+          if-no-files-found: ignore

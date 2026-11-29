@@ -1,0 +1,36 @@
+{
+  "source": "results/012_prompt_v2.json",
+  "rule": "same outcome in every run of the source, lowest 2 ids per filing",
+  "config": {
+    "table": "naive_1000_large",
+    "embedding_model": "text-embedding-3-large",
+    "embedding_dim": 3072,
+    "llm_model": "gpt-5.4-mini",
+    "judge_model": "gpt-5.4",
+    "chunk_size": 1000,
+    "chunk_overlap": 200,
+    "chunking": "plain",
+    "retrieval_k": 10,
+    "retriever": "expand",
+    "max_pages": 5,
+    "exclude_exhibits": true,
+    "query_rewrite": "none",
+    "n_rewrites": 3,
+    "rewrite_model": "gpt-5.4-mini",
+    "answer_prompt": "v2"
+  },
+  "question_ids": [
+    "financebench_id_00222",
+    "financebench_id_00464",
+    "financebench_id_00494",
+    "financebench_id_00563",
+    "financebench_id_00684",
+    "financebench_id_00720",
+    "financebench_id_00735",
+    "financebench_id_01009",
+    "financebench_id_01028",
+    "financebench_id_01079"
+  ],
+  "baseline_accuracy": 0.7,
+  "max_drop": 0.2
+}

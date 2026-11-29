@@ -1,7 +1,7 @@
 # dev (the tuning filings), test (held out) or all
 SPLIT ?= dev
 
-.PHONY: install db-up db-down serve fetch ingest pages ask eval grounded compare judge-sample judge-score lint format test test-integration
+.PHONY: install db-up db-down serve fetch ingest pages ask eval ci-eval grounded compare judge-sample judge-score lint format test test-integration
 
 install:
 	uv sync
@@ -46,6 +46,10 @@ ifndef NAME
 	$(error usage: make eval NAME=001_naive_1000 [RUNS=3] [SPLIT=dev])
 endif
 	uv run python -m stockdesk.evals.runner --name $(NAME) --runs $(RUNS) --split $(SPLIT) --concurrency $(CONCURRENCY)
+
+# the gated CI eval: 10 dev questions, one run, vs ci/eval_baseline.json (real API calls)
+ci-eval:
+	uv run python -m stockdesk.evals.ci_eval run
 
 # groundedness metrics for existing results files (reads the pages table; no RAG, agent or judge)
 grounded:
