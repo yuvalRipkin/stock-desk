@@ -165,6 +165,7 @@ separate most of these configs.
 | [017_agent_prefetch](results/017_agent_prefetch.json) | 016 + prefetch: the question verbatim searched before the first model call | 1000 / 200 overlap | 10 per search | 70.0% [55.6–83.3] ± 3.3 | 76.7% | 0.0% ± 0.0 | 3.28 s / 7.91 s* |
 | [018_agent_checklist](results/018_agent_checklist.json) | 017 + evidence checklist (missing items must be searched) | 1000 / 200 overlap | 10 per search | 70.0% [55.6–83.3] ± 8.8 | 75.6% ± 5.1 | 0.0% ± 0.0 | 4.12 s / 8.99 s* |
 | [019_agent_v2](results/019_agent_v2.json) | 016 + list tools (≤ 3 queries / 10 expressions per call), arithmetic discipline, short answer | 1000 / 200 overlap | 10 per query | 75.6% [61.1–87.8] ± 3.8 | 85.6% ± 1.9 | 1.1% ± 1.9 | 4.57 s / 8.17 s* |
+| [020_agent_tools_v2](results/020_agent_tools_v2.json) | 016 + 019's list tools and arithmetic discipline, 016's full answer format | 1000 / 200 overlap | 10 per query | 77.8% [65.6–88.9] ± 5.1 | 83.3% ± 5.8 | 1.1% ± 1.9 | 5.13 s / 8.91 s* |
 
 All experiments answer with `gpt-5.4-mini` and are judged by `gpt-5.4`; 001–010 embed with
 `text-embedding-3-small`, 011 with `text-embedding-3-large`. \*p95 includes a cold start (the
@@ -226,6 +227,11 @@ a test. The comparisons below replace it.
   3 up / 7 down, p = 0.38: not significant either way. p50 4.6 s vs 5.5 s, ~$0.0069 vs ~$0.0127
   per question. No copying errors (vs 3); the short format likely cuts reasoning on judgment
   questions. Rejected on direction; the data does not rule out no change.
+- **020 (019's tools with 016's full answer format) vs 016:** −5.6 [−15.6, +4.4], 4 up / 8 down,
+  p = 1.0: not significant. Vs 019: +2.2 [−7.8, +13.3]; it recovers judgment questions the short
+  format lost (00222, 00723 0/3 → 2/3). ~$0.0089 per question at list price ($0.0075 with
+  measured cache reads) vs ~$0.0127, p50 5.1 s vs 5.5 s; 0.3 `calculate` calls per question vs
+  0.78. Not adopted; the agent defaults stay at 016.
 
 ### Groundedness (dev, pooled over 3 runs; correct / wrong answers)
 
@@ -251,6 +257,7 @@ cited page that was never retrieved. Flags do not predict wrong answers.
   - 016 (done): minimal ReAct agent, `ANSWER_MODE=agent`; the agent defaults.
   - 017 / 018 (done, rejected): prefetch the verbatim question; + evidence checklist.
   - 019 (done, rejected): list tools, arithmetic discipline, short answer.
+  - 020 (done, not adopted): list tools and arithmetic discipline with the full answer format.
   - Next: run 016 once on test.
 - **Phase 4: Eval quality** (in progress): groundedness checks (numbers, citations, `calculate`
   claims; done), judge validation against human labels, eval in CI.

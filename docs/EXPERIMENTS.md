@@ -181,6 +181,14 @@ suggestive = CI only. Entries before the statistics section below were first wri
 - **Losses:** 00517 3/3 → 1/3, 00678 3/3 → 1/3, 01079 2/3 → 0/3, 00222 2/3 → 0/3, 00723 and 00799 1/3 → 0/3; gains 01964 1/3 → 3/3, 03620 2/3 → 3/3. Likely cause: the short format cuts reasoning on judgment questions. 00678 had the figures (revenues page 54; cost of sales 94.7% vs 95.2%, page 27) but skipped the calculation and concluded gross margin "isn't useful" for Boeing; 00517 split revenue by products/services instead of segments; 01079 stated FY2022/FY2021 had no acquisitions.
 - **Decision:** rejected on direction (paired vs 016: −7.8 [−18.9, +2.2], 3 up / 7 down, p = 0.38: not significant either way); the defaults stay at 016 (v1 / v1). Next (020): `AGENT_TOOLS=v2` with `AGENT_ANSWER_FORMAT=v1`, the list tools and discipline with the full answer format, to separate the two effects.
 
+## 020: agent tools v2 with the full answer format
+
+- **Hypothesis:** 019's loss came from the short answer format, not the list tools; with 016's full format (v1), the list tools keep their cost and latency savings without the accuracy loss.
+- **Change:** `AGENT_TOOLS=v2`, `AGENT_ANSWER_FORMAT=v1`; otherwise 016.
+- **Result:** accuracy 77.8% [65.6–88.9] vs 016's 83.3%: −5.6 [−15.6, +4.4], 4 up / 8 down, p = 1.0; vs 019 +2.2 [−7.8, +13.3]. Evidence hit 83.3% vs 87.8%. 1.02 search calls (3 queries each) and 0.3 `calculate` calls per question (016: 1.78 and 0.78), step limit never reached; 9.7k in / 362 out tokens, ~$0.0089 at list price, $0.0075 with measured cache reads (21%), vs ~$0.0127; p50 5.1 s vs 5.5 s; answers 1,149 chars. No `calculate` claims, but most untraceable numbers are the model's own arithmetic (groundedness table, README).
+- **Decision:** not adopted, as 019 (direction negative, not significant either way); the agent defaults stay at 016 (v1 / v1). The full format does recover judgment questions: 00222 and 00723 0/3 → 2/3, 00517 1/3 → 3/3 vs 019.
+- **Example:** 01964 (AmEx largest liability) 1/3 → 3/3: one call with three statement-worded queries finds balance sheet page 97; 01009 (PepsiCo geographies) 3/3 → 1/3.
+
 ## Statistics: paired tests over questions (2026-11-29)
 
 - **Hypothesis:** the "±7 noise floor" from 005b was the wrong yardstick: one rerun, measuring only rerun nondeterminism on the same 30 questions, applied as a threshold without a test.
