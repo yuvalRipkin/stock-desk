@@ -47,7 +47,7 @@ from stockdesk.prompts import (
     AGENT_PREFETCH_PROMPTS,
     agent_prompt,
 )
-from stockdesk.rag import RagError, build_context
+from stockdesk.rag import FilingNotFound, RagError, build_context
 from stockdesk.retrieval import get_retriever
 from stockdesk.timing import elapsed_ms, recording
 
@@ -211,7 +211,7 @@ def search_filings(query: str, doc_name: str) -> tuple[str, list[Document], list
     with recording() as timing:
         retrieval = get_retriever(settings.retriever)(query, doc_name, settings.retrieval_k)
     if not retrieval.docs:
-        raise RagError(f"no chunks found for doc '{doc_name}'. Has it been ingested?")
+        raise FilingNotFound(f"no chunks found for doc '{doc_name}'. Has it been ingested?")
     return build_context(retrieval.docs), retrieval.docs, retrieval.queries, timing
 
 
@@ -437,15 +437,17 @@ def unique_pages(docs: list[Document]) -> list[Document]:
     return list(seen.values())
 
 
-def answer(question: str, doc_name: str) -> AgentResult:
-    """Answer a question about doc_name with the agent."""
+def answer(question: str, doc_name: str, llm: Any = None) -> AgentResult:
+    """Answer a question about doc_name with the agent. llm: a chat model to reuse (the service
+    builds one at startup); by default one is built per call from the settings."""
     settings = get_settings()
     if not settings.llm_model:
         raise RagError("LLM_MODEL is not set. Add LLM_MODEL=<model name> to .env.")
     if not doc_name:  # an empty doc_name would search every filing
         raise RagError("the agent needs a doc_name: it only searches the question's filing")
 
-    llm = ChatOpenAI(model=settings.llm_model, temperature=0, api_key=settings.openai_api_key)
+    if llm is None:
+        llm = ChatOpenAI(model=settings.llm_model, temperature=0, api_key=settings.openai_api_key)
     max_steps = settings.max_agent_steps
     graph = build_graph(llm, doc_name, max_steps, settings.agent_tools)
     if settings.agent_prefetch:

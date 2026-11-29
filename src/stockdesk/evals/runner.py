@@ -23,6 +23,7 @@ from pathlib import Path
 
 from stockdesk import agent, rag
 from stockdesk.config import get_settings
+from stockdesk.cost import cost_usd
 from stockdesk.data import ROOT, SPLITS, dataset_info
 from stockdesk.evals.dataset import EvalCase, load_cases
 from stockdesk.evals.groundedness import GROUNDEDNESS_METRICS, check_record
@@ -39,12 +40,6 @@ from stockdesk.evals.stats import question_cis
 from stockdesk.rag import build_context
 
 RESULTS_DIR = ROOT / "results"
-# List price in USD per 1M tokens of each answering model: input, cached input, output. These
-# reproduce the costs in the README (016: ~$0.0127 per question). Check them against the
-# provider's price page before adding a model or trusting a new run's cost.
-PRICES_PER_1M = {
-    "gpt-5.4-mini": {"input": 0.75, "cached_input": 0.075, "output": 4.50},
-}
 SUMMARY_METRICS = [
     "accuracy",
     "page_hit_rate",
@@ -110,27 +105,6 @@ class QuestionRecord:
     checklist: dict | None = None  # AGENT_PREFETCH_PROMPT=v2: agent.checklist.summarize()
     groundedness: dict | None = None  # evals.groundedness.check_record(); None in older files
     cost_usd: float | None = None  # answering model's tokens at PRICES_PER_1M; None if unknown
-
-
-def cost_usd(
-    model: str | None,
-    input_tokens: int | None,
-    output_tokens: int | None,
-    cache_read_tokens: int | None = None,
-) -> float | None:
-    """List-price cost of a question's LLM calls; None for an unpriced model or missing tokens.
-
-    input_tokens includes cache_read_tokens, which are billed at the cached-input price.
-    """
-    prices = PRICES_PER_1M.get(model or "")
-    if prices is None or input_tokens is None or output_tokens is None:
-        return None
-    cached = cache_read_tokens or 0
-    return (
-        (input_tokens - cached) * prices["input"]
-        + cached * prices["cached_input"]
-        + output_tokens * prices["output"]
-    ) / 1e6
 
 
 # --- aggregation (pure) -----------------------------------------------------------------------
