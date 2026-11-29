@@ -27,6 +27,7 @@ from stockdesk.config import get_settings
 from stockdesk.data import ROOT, dataset_info
 from stockdesk.evals.dataset import load_cases
 from stockdesk.evals.runner import git_state, run_cases, summarize_run
+from stockdesk.observability import configure_cli_logging
 from stockdesk.store import get_store
 
 BASELINE = ROOT / "ci" / "eval_baseline.json"
@@ -132,6 +133,7 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--max-drop", type=float, default=MAX_DROP)
     b.add_argument("--out", type=Path, default=BASELINE)
     args = parser.parse_args(argv)
+    configure_cli_logging(get_settings().log_level)
 
     if args.command == "baseline":
         results = json.loads(args.source.read_text(encoding="utf-8"))

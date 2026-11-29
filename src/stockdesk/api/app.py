@@ -88,8 +88,10 @@ def warm_store() -> None:
     A database that is down at startup is not fatal: /health reports it, /ask retries."""
     try:
         get_store()
-    except Exception:  # noqa: BLE001 - startup must survive a database that is not up yet
-        pass
+    except Exception as e:  # noqa: BLE001 - startup must survive a database that is not up yet
+        log.warning(
+            "vector store not ready at startup", extra={"fields": {"error": type(e).__name__}}
+        )
 
 
 @asynccontextmanager

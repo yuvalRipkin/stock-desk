@@ -50,6 +50,7 @@ from stockdesk.evals.metrics import (
     page_hit,
 )
 from stockdesk.evals.stats import question_cis
+from stockdesk.observability import configure_cli_logging
 from stockdesk.rag import build_context
 from stockdesk.store import get_store
 
@@ -413,6 +414,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--force", action="store_true", help="overwrite an existing results file")
     args = parser.parse_args(argv)
+    configure_cli_logging(get_settings().log_level)  # retries and warnings, with timestamps
     if args.runs < 1:
         parser.error("--runs must be >= 1")
     concurrency = args.concurrency or get_settings().eval_concurrency

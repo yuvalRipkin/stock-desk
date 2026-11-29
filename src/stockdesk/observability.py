@@ -82,6 +82,15 @@ def configure_logging(level: str = "INFO") -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
+CLI_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+
+
+def configure_cli_logging(level: str = "INFO") -> None:
+    """Plain-text logging for the command-line tools (their results go to stdout via print)."""
+    logging.basicConfig(level=level.upper(), format=CLI_FORMAT, stream=sys.stderr)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
 def configure_tracing(mode: str | None = None) -> str:
     """Install the tracer provider for the service; returns the mode used."""
     global _provider

@@ -393,3 +393,15 @@ def test_configure_tracing_modes(monkeypatch):
     monkeypatch.delenv("OTEL_EXPORTER_OTLP_ENDPOINT")
     assert obs.configure_tracing() == "console"
     obs._provider.shutdown()
+
+
+def test_warm_store_logs_instead_of_failing(monkeypatch, caplog):
+    def down():
+        raise sa.exc.OperationalError("SELECT", {}, Exception("connection refused"))
+
+    monkeypatch.setattr(api, "get_store", down)
+    with caplog.at_level(logging.WARNING, logger="stockdesk.api"):
+        api.warm_store()
+    [record] = caplog.records
+    assert record.getMessage() == "vector store not ready at startup"
+    assert record.fields == {"error": "OperationalError"}
