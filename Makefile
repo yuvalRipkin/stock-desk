@@ -1,14 +1,18 @@
 # dev (the tuning filings), test (held out) or all
 SPLIT ?= dev
 
-.PHONY: install db-up db-down fetch ingest pages ask eval grounded compare judge-sample judge-score lint format test
+.PHONY: install db-up db-down serve fetch ingest pages ask eval grounded compare judge-sample judge-score lint format test
 
 install:
 	uv sync
 	uv run pre-commit install
 
 db-up:
-	docker compose up -d --wait
+	docker compose up -d --wait postgres
+
+# the HTTP service on :8000 (in Docker instead: docker compose up --build api)
+serve:
+	uv run uvicorn stockdesk.api.app:app --host 127.0.0.1 --port 8000
 
 db-down:
 	docker compose down
