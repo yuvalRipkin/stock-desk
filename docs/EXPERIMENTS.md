@@ -225,6 +225,8 @@ suggestive = CI only. Entries before the statistics section below were first wri
 | 021 vs 016 | accuracy | −8.9 [−20.0, +2.2] | 1 / 3 | 0.625 | not significant |
 | 021 vs 016 | evidence hit | −11.1 [−27.8, +4.4] | 2 / 6 | 0.289 | not significant |
 | 013 vs 014 (test) | accuracy | +33.9 [+25.3, +42.5] | 44 / 2 | < 0.001 | significant |
+| 022 vs 013 (test) | accuracy | +7.5 [+1.9, +13.3] | 13 / 3 | 0.021 | significant |
+| 022 vs 013 (test) | evidence hit | +11.1 [+5.3, +17.5] | 17 / 2 | 0.001 | significant |
 
 ## 021: RAG at the agent's context budget
 
@@ -233,3 +235,11 @@ suggestive = CI only. Entries before the statistics section below were first wri
 - **Result:** accuracy 74.4% [60.0–87.8] vs 012 +1.1 [−6.7, +11.1] (1 up / 1 down, p = 1.0) and vs 016 −8.9 [−20.0, +2.2] (1 / 3, p = 0.63); evidence hit 76.7% vs 66.7% (+10.0 [0.0, +23.3], 3 / 0) and 87.8%; refusals 0%. 5.3k in / 287 out tokens, $0.0053 at list price ($0.0018 in runs 2–3, which hit the prompt cache from run 1); p50 1.8 s, p95 3.0 s with page text from the pages table (no PDF cold start).
 - **Decision:** hypothesis rejected: extra pages close about half the evidence-hit gap but about 1 of the agent's 10 accuracy points, so the agent's lead is not mostly context (though 016 vs 012 is itself not significant). `MAX_PAGES` stays 5. 022 (016 on test, n = 120) is the agent's real test.
 - **Example:** 00678 (Boeing gross margin): 0/3 at 8 pages, as at 5; the income statement (page 54) never ranks for the question's wording, while the agent's own query finds it (3/3). 00735 (PepsiCo legal) 0/3 → 3/3 vs 012 from the extra pages.
+
+## 022: the agent on the held-out test split
+
+- **Hypothesis:** 016's dev lead over 012 (+10.0, not significant at n = 30, and not explained by context per 021) holds on the 120 unseen test questions.
+- **Change:** none; 016's config (`ANSWER_MODE=agent`, tools v1, format v1, ≤ 6 steps) on `--split test`, 3 runs, compared with 013 (012 on test). Measured once; no decision taken on test.
+- **Result:** accuracy 79.4% [72.8–85.6] vs 71.9%: +7.5 [+1.9, +13.3], 13 up / 3 down, McNemar p = 0.021, significant. Evidence hit 90.3% vs 79.2% (+11.1 [+5.3, +17.5], 17 / 2, p = 0.001); refusals 0.3% vs 5.0%. 2.84 tool calls per question, step limit in 31/360; 6.2 distinct pages, 27.3k context chars; 19.0k in / 321 out tokens, $0.0094 measured (49% cache reads), $0.0157 at list price without caching, vs ~$0.0041 for RAG (012, dev); p50 3.5 s, p95 5.8 s, no errors.
+- **Decision:** the agent is the more accurate config on unseen questions, at 2.3x the cost as measured (3.8x at list price without caching; 012's $0.0041 had no cache reads recorded). `ANSWER_MODE` stays `rag` by default until that trade-off is decided and the judge is validated (the gain is measured by the same judge).
+- **Example:** gains are mostly multi-input calculations: 04103 (General Mills cash conversion cycle) and 06655 (Amazon DPO) 0/3 → 3/3, 06741 (Walmart 3-year EBITDA margin) 0/3 → 3/3; losses 10136 (General Mills metric) 3/3 → 0/3, 00215 (Verizon capital intensity) and 02024 2/3 → 1/3.

@@ -11,8 +11,9 @@ What exists today:
   excluded), the full text of the first 5 distinct pages, and an LLM prompted to answer only
   from those pages: list the figures it uses with their pages, show any arithmetic, and end with
   an "Answer:" line, or reply "Not found in the filing." This is experiment 012 and the default.
-  The agent below (016) scored higher on dev, but it costs 3.1x as much per question, is 2.9x
-  slower, and has not been run on the held-out test split; see [Results](#results).
+  The agent below (016) is more accurate on the held-out test split (79.4% vs 71.9%, +7.5
+  points, significant) at 2.3x the cost per question as measured with prompt caching (3.8x at list
+  price without it); see [Results](#results).
 - **FinanceBench eval.** The 30 FinanceBench questions about those filings are answered by the
   same code the CLI runs, scored for retrieval (did it find the gold evidence page and text?),
   and graded by an LLM judge against the gold answer. See [Results](#results).
@@ -137,8 +138,8 @@ FinanceBench commit and the questions file's sha256, every answer and the judge'
 
 ### Held-out test (120 questions, 79 filings)
 
-Day-1 config (001) vs final config (012), each evaluated on the test split once (one eval of
-3 runs each), with no decisions made on test. Accuracy: mean over the 3 runs, [95% bootstrap CI
+Day-1 config (001), final RAG config (012) and the agent (016), each evaluated on the test split
+once (one eval of 3 runs each), with no decisions made on test. Accuracy: mean over the 3 runs, [95% bootstrap CI
 over the 120 questions], ± run-to-run std. The run-to-run std is the spread across reruns of the
 same questions (model and judge nondeterminism); it is not the score's uncertainty, the CI is.
 
@@ -146,11 +147,23 @@ same questions (model and judge nondeterminism); it is not the score's uncertain
 |---|---|---|---|---|---|
 | [014_test_baseline](results/014_test_baseline.json) | 001: naive, k=5, 3-small, prompt v1 | 38.1% [29.7–46.4] ± 1.3 | 47.5% (53.3%) | 40.0% ± 1.7 | 4.5k |
 | [013_test_final](results/013_test_final.json) | 012: expand, k=10, 5 pages, no exhibits, 3-large, prompt v2 | 71.9% [64.2–79.4] ± 1.7 | 79.2% | 5.0% ± 0.8 | 15.5k |
+| [022_test_agent](results/022_test_agent.json) | 016: agent (`search_filings` with 012's retrieval, `calculate`, ≤ 6 calls) | 79.4% [72.8–85.6] ± 1.7 | 90.3% ± 1.7 | 0.3% ± 0.5 | 27.3k |
 
 Paired over the 120 questions, 013 − 014 is +33.9 points [95% CI +25.3 to +42.5]; 44 questions
 up, 2 down; McNemar p < 0.001. The dev gain was +34.4, so the dev-tuned config held up on unseen
 questions.
-Latency is left out. The two evals ran in parallel, and a cache bug inflated it further: page
+
+022 − 013 (agent vs RAG) is +7.5 points [95% CI +1.9 to +13.3]; 13 questions up, 3 down;
+McNemar p = 0.021: significant, and close to the dev gap (+10.0, not significant at n = 30).
+Evidence hit +11.1 [+5.3, +17.5] (17 / 2, p = 0.001). The agent reads more (6.2 distinct pages,
+27.3k context chars vs 5.0 and 15.5k), but on dev the matched-context RAG baseline (021) closed
+about 1 of its 10 points. Most wins are multi-input calculations (cash conversion cycle, DPO,
+3-year EBITDA margin, PP&E growth); losses are 00215, 02024, 10136. Cost $0.0094 per question as
+measured (49% of input tokens from the prompt cache; $0.0157 at list price without it) vs
+~$0.0041 for RAG (012, dev). p50 latency 3.5 s, p95 5.8 s, with page text from the pages table;
+step limit reached in 31 of 360 answers. Both rely on the same unvalidated judge (see Judge
+validation).
+Latency of 013 / 014 is left out. The two evals ran in parallel, and a cache bug inflated it further: page
 text was parsed from the PDF at query time and cached for only 32 filings, fewer than the 79 test
 filings, while questions run in id order, which interleaves filings. Nearly every question
 re-parsed its PDF (82 misses per 120-question run, simulated), and p95 stayed at 12.5–13.9 s in all
@@ -232,6 +245,8 @@ p < 0.05. *Suggestive*: only the CI excludes 0. Accuracy unless stated.
 | 021 vs 016 | accuracy | −8.9 [−20.0, +2.2] | 1 / 3 | 0.625 | not significant |
 | 021 vs 016 | evidence hit | −11.1 [−27.8, +4.4] | 2 / 6 | 0.289 | not significant |
 | 013 vs 014 (test) | accuracy | +33.9 [+25.3, +42.5] | 44 / 2 | < 0.001 | significant |
+| 022 vs 013 (test) | accuracy | +7.5 [+1.9, +13.3] | 13 / 3 | 0.021 | significant |
+| 022 vs 013 (test) | evidence hit | +11.1 [+5.3, +17.5] | 17 / 2 | 0.001 | significant |
 
 Earlier versions judged changes against a "±7-point noise floor" taken from 005b. That was wrong:
 it came from one rerun, it measured only rerun nondeterminism on the same 30 questions (not how
@@ -312,13 +327,14 @@ cited page that was never retrieved. Flags do not predict wrong answers.
 - **Phase 2: Retrieval and eval** (done): eval runner, metrics, LLM judge, experiments 001–012
   and 015 (BM25 hybrid, rejected), and the held-out evaluation (accuracy 38.1% → 71.9% on 120
   unseen questions).
-- **Phase 3: LangGraph agent** (in progress): `search_filings` as a tool, `calculate`, multi-step
-  retrieval. Developed on dev; not yet measured on test.
+- **Phase 3: LangGraph agent** (done): `search_filings` as a tool, `calculate`, multi-step
+  retrieval. Developed on dev, measured once on test (022).
   - 016 (done): minimal ReAct agent, `ANSWER_MODE=agent`; the agent defaults.
   - 017 / 018 (done, rejected): prefetch the verbatim question; + evidence checklist.
   - 019 (done, rejected): list tools, arithmetic discipline, short answer.
   - 020 (done, not adopted): list tools and arithmetic discipline with the full answer format.
-  - Next: run 016 once on test.
+  - 021 (done, rejected): RAG at the agent's context budget (8 pages).
+  - 022 (done): 016 on test, 79.4% vs RAG's 71.9% (significant).
 - **Phase 4: Eval quality** (in progress): groundedness checks (numbers, citations, `calculate`
   claims; done), judge validation against human labels (sample and scorer done, labels pending),
   eval in CI.
