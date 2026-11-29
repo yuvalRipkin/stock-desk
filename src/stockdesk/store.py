@@ -154,6 +154,31 @@ def read_pages(doc_name: str, pages: list[int] | None = None) -> dict[int, str]:
     return found
 
 
+def database_ok() -> bool:
+    """True if the database answers a trivial query."""
+    try:
+        with engine().connect() as conn:
+            conn.execute(sa.text("SELECT 1"))
+    except sa.exc.SQLAlchemyError:
+        return False
+    return True
+
+
+def list_filings() -> list[dict]:
+    """Every ingested filing: doc_name, page_count, exhibit_cutoff, by doc_name. Empty if the
+    filings table does not exist yet."""
+    try:
+        with engine().connect() as conn:
+            rows = conn.execute(
+                sa.text(
+                    "SELECT doc_name, page_count, exhibit_cutoff FROM filings ORDER BY doc_name"
+                )
+            ).mappings()
+            return [dict(r) for r in rows]
+    except sa.exc.ProgrammingError:
+        return []
+
+
 @cache
 def get_store() -> PGVectorStore:
     """Return the vector store for the configured table, creating the table if needed."""
