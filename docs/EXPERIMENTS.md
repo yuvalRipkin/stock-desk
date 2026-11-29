@@ -123,7 +123,7 @@ suggestive = CI only. Entries before the statistics section below were first wri
 
 - **Split rule:** split by filing. Dev (5 filings, 30 questions) was used for every decision above; test (79 filings, 120 questions, `data_manifest_test.txt`) is for final measurement only, never for decisions.
 - **Change:** none. Day-1 config (001: naive, k=5, 3-small, prompt v1) as 014 vs final config (012) as 013, both on `--split test`, 3 runs.
-- **Result:** accuracy 38.1% ± 1.3 → 71.9% ± 1.7 (+33.8; dev gain was +34.4), evidence hit 47.5% → 79.2%, page hit 53.3% → 79.2%, refusals 40.0% → 5.0%, context 4.5k → 15.5k chars. Latency not compared: the two runs ran in parallel.
+- **Result:** accuracy 38.1% ± 1.3 → 71.9% ± 1.7 (+33.8; dev gain was +34.4), evidence hit 47.5% → 79.2%, page hit 53.3% → 79.2%, refusals 40.0% → 5.0%, context 4.5k → 15.5k chars. Latency not compared: the two runs ran in parallel, and a size-32 page-text cache thrashed on the 79 test filings, so nearly every question re-parsed its PDF (fixed: pages table, see README).
 - **Decision:** the dev-tuned config holds up on unseen questions: +33.9 [+25.3, +42.5], 51 up / 2 down, McNemar p < 0.001 (dev: +34.4). Retrieval is filtered to the question's filing (single-document setting), so results are not directly comparable to shared-store FinanceBench numbers.
 - **Setup notes:** some test PDFs are AES-encrypted and need `pypdf[crypto]`; 14 PDFs have empty pages (63 in all, no gold pages); the exhibit cutoff was found in 29 of 79 filings (nothing is excluded in the rest). A btree index on `(doc_name, page)` cut per-query execution from ~50–62 ms to ~7–14 ms at 54,666 rows.
 

@@ -64,7 +64,7 @@ TIMING_METRICS = [
     "avg_search_embed_ms",  # per search
     "avg_search_db_ms",  # per search
     "avg_search_pages_ms",  # per search
-    "pdf_parses",  # first-time PDF parses in the run (a cold start per filing)
+    "pdf_parses",  # PDF parses at query time: a cold start per filing before the pages table, now 0
     "avg_calculate_ms",  # per calculate call
 ]
 SUMMARY_METRICS += TIMING_METRICS

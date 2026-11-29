@@ -38,9 +38,15 @@ def search(question: str, doc_name: str | None = None, k: int | None = None) -> 
     hits = ranked[0] if len(ranked) == 1 else rrf_merge(ranked)
     pages = []
     with timed("pages_ms"):
-        for hit in dedup_by_page(hits, settings.max_pages):
+        kept = dedup_by_page(hits, settings.max_pages)
+        texts: dict[str, dict[int, str]] = {}  # one query per filing (one, when doc_name is set)
+        for name in dict.fromkeys(h.metadata["doc_name"] for h in kept):
+            texts[name] = page_texts(
+                name, [h.metadata["page"] for h in kept if h.metadata["doc_name"] == name]
+            )
+        for hit in kept:
             name, page = hit.metadata["doc_name"], hit.metadata["page"]
-            text = page_texts(name).get(page, hit.page_content)
+            text = texts[name].get(page, hit.page_content)
             pages.append(Document(page_content=text, metadata={"doc_name": name, "page": page}))
     return Retrieval(docs=pages, queries=queries)
 

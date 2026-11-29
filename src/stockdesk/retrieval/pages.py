@@ -1,24 +1,17 @@
 """Page-level helpers for retrievers: full page text, one chunk per page, rank fusion."""
 
-from functools import lru_cache
-
 from langchain_core.documents import Document
 
-from stockdesk.ingestion.ingestion import load_pdf
-from stockdesk.timing import mark, timed
+from stockdesk.store import read_pages
 
 
-@lru_cache(maxsize=32)  # one entry per filing
-def page_texts(doc_name: str) -> dict[int, str]:
-    """Full text of each non-empty page of a filing, keyed by zero-based page number.
+def page_texts(doc_name: str, pages: list[int] | None = None) -> dict[int, str]:
+    """Full text of a filing's non-empty pages (all, or those listed), keyed by zero-based page.
 
-    Read from the PDF and cached per process. Production would store page text in the DB
-    (e.g. a pages table written at ingestion) instead of re-reading PDFs. The body only runs on
-    a cache miss, so a timing recording gets pdf_parse only for a first-time parse.
+    Read from the filing_pages table written at ingestion (one indexed query), so there is no
+    PDF parsing and no per-process cache at query time.
     """
-    mark("pdf_parse")
-    with timed("pdf_parse_ms"):
-        return {d.metadata["page"]: d.page_content for d in load_pdf(doc_name)}
+    return read_pages(doc_name, pages)
 
 
 def dedup_by_page(docs: list[Document], k: int) -> list[Document]:

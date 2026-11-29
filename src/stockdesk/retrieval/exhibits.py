@@ -7,9 +7,8 @@ opens with "Exhibit N", not the page after the signatures.
 """
 
 import re
-from functools import lru_cache
 
-from stockdesk.retrieval.pages import page_texts
+from stockdesk.store import read_exhibit_cutoff
 
 SIGNATURES = re.compile(
     r"^(Table of Contents )?SIGNATURES? Pursuant to the requirements of Section 13", re.I
@@ -34,11 +33,9 @@ def find_exhibit_cutoff(pages: dict[int, str]) -> int | None:
     )
 
 
-@lru_cache(maxsize=32)  # one entry per filing
 def exhibit_cutoff(doc_name: str) -> int | None:
     """Pages at or after this number are exhibits; None means nothing is excluded.
 
-    Detected from the PDF text and cached per process. Production would store an is_exhibit
-    flag per page at ingestion instead.
+    find_exhibit_cutoff runs at ingestion; this reads the stored result (one indexed query).
     """
-    return find_exhibit_cutoff(page_texts(doc_name))
+    return read_exhibit_cutoff(doc_name)

@@ -27,7 +27,8 @@ cp .env.example .env   # set OPENAI_API_KEY; LLM_MODEL defaults to gpt-5.4-mini
 make install           # uv sync + pre-commit hooks (ruff check, ruff format)
 make db-up             # Postgres + pgvector in Docker, waits until healthy
 make fetch             # FinanceBench questions + the 5 PDFs in data_manifest.txt, into data/
-make ingest            # chunk, embed and store the PDFs in naive_1000_large (OpenAI embeddings API)
+make ingest            # chunk, embed and store the PDFs in naive_1000_large (OpenAI embeddings API),
+                       # and write each filing's page text and exhibit cutoff (filing_pages, filings)
 make test
 ```
 
@@ -108,7 +109,8 @@ Each run answers every question of the split (30 on dev, 120 on test) with `stoc
   ignored); cited pages must be retrieved and hold at least one of the figures; a claimed
   `calculate` result must match a call that ran. An answer failing any check is flagged. Reported
   separately for correct and wrong answers. For results files written before these checks:
-  `make grounded FILES="results/016_agent.json ..."` (re-reads the PDFs; no RAG, agent or judge).
+  `make grounded FILES="results/016_agent.json ..."` (reads the pages table; no RAG, agent or
+  judge).
 
 The defaults in `config.py` are experiment 012's config (agent settings: 016's). Each results file records the config
 it ran with; set those values as environment variables to reproduce an earlier experiment
@@ -135,7 +137,13 @@ same questions (model and judge nondeterminism); it is not the score's uncertain
 Paired over the 120 questions, 013 − 014 is +33.9 points [95% CI +25.3 to +42.5]; 51 questions
 up, 2 down; McNemar p < 0.001. The dev gain was +34.4, so the dev-tuned config held up on unseen
 questions.
-Latency is left out: the two runs ran in parallel, which inflated it. Retrieval is filtered to
+Latency is left out. The two evals ran in parallel, and a cache bug inflated it further: page
+text was parsed from the PDF at query time and cached for only 32 filings, fewer than the 79 test
+filings, while questions run in id order, which interleaves filings. Nearly every question
+re-parsed its PDF (82 misses per 120-question run, simulated), and p95 stayed at 12.5–13.9 s in all
+three runs, with no warm-up. Page text and the exhibit cutoff are now written to a pages table at
+ingestion and read with one indexed query per search (`make pages` backfills a database ingested
+before it, without re-embedding). Retrieval is filtered to
 the question's filing (single-document setting), so these numbers are not directly comparable
 to FinanceBench results over a shared store of all filings.
 
@@ -169,7 +177,7 @@ separate most of these configs.
 
 All experiments answer with `gpt-5.4-mini` and are judged by `gpt-5.4`; 001–010 embed with
 `text-embedding-3-small`, 011 with `text-embedding-3-large`. \*p95 includes a cold start (the
-first question per filing parses its PDF).
+first question per filing parsed its PDF; page text now comes from the pages table).
 Hypotheses and example questions: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md).
 
 **Metrics v3:** an answer is a refusal if it is "Not found in the filing" alone, or if its final

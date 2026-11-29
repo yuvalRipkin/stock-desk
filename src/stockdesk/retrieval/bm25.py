@@ -2,12 +2,13 @@
 
 The index is built in memory from the filing's chunks in the configured table (the same chunks
 vector search ranks, so both lists can be fused with RRF), with exhibit pages left out when
-EXCLUDE_EXHIBITS is set, and cached per filing like the page text.
+EXCLUDE_EXHIBITS is set, and cached per filing (unbounded: a size-capped cache thrashed on the
+79-filing test split).
 """
 
 import re
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cache
 
 import sqlalchemy as sa
 from langchain_core.documents import Document
@@ -70,7 +71,7 @@ def load_chunks(table: str, doc_name: str) -> list[Document]:
     return [Document(page_content=c, metadata={"doc_name": doc_name, "page": p}) for c, p in rows]
 
 
-@lru_cache(maxsize=32)  # one entry per filing (and table / exhibit cutoff)
+@cache  # one entry per filing (and table / cutoff); unbounded, so a split never thrashes it
 def filing_index(table: str, doc_name: str, cutoff: int | None) -> Bm25Index:
     """BM25 index of a filing's chunks; pages at or after cutoff (exhibits) are left out."""
     chunks = load_chunks(table, doc_name)

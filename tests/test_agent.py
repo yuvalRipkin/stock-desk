@@ -633,7 +633,7 @@ def test_timing_fields_are_recorded(run):
     assert all(isinstance(c.timing, dict) for c in searches)
 
 
-def test_search_timing_breaks_down_embedding_db_pages_and_first_pdf_parse(monkeypatch):
+def test_search_timing_breaks_down_embedding_db_and_pages(monkeypatch):
     """Through the real expand/naive retrievers, with the store and PDF reader faked."""
     from stockdesk.retrieval import expand, naive
     from stockdesk.retrieval import pages as pages_module
@@ -658,18 +658,13 @@ def test_search_timing_breaks_down_embedding_db_pages_and_first_pdf_parse(monkey
     for module in (graph, expand, naive):
         monkeypatch.setattr(module, "get_settings", lambda: settings)
     monkeypatch.setattr(naive, "get_store", lambda: store)
-    monkeypatch.setattr(pages_module, "load_pdf", lambda name: [hit])
-    pages_module.page_texts.cache_clear()
-    try:
-        first = graph.search_filings("q", "DOC")[3]
-        second = graph.search_filings("q", "DOC")[3]
-    finally:
-        pages_module.page_texts.cache_clear()
+    monkeypatch.setattr(pages_module, "read_pages", lambda name, pages=None: {4: "full page"})
 
-    for timing in (first, second):
-        assert {"embed_ms", "db_ms", "pages_ms"} <= timing.keys()
-    assert first["pdf_parse"] is True and first["pdf_parse_ms"] >= 0
-    assert "pdf_parse" not in second  # cached: no parse the second time
+    context, docs, _, timing = graph.search_filings("q", "DOC")
+
+    assert {"embed_ms", "db_ms", "pages_ms"} <= timing.keys()
+    assert "pdf_parse" not in timing  # page text comes from the pages table, never the PDF
+    assert docs[0].page_content == "full page" and "full page" in context
 
 
 # --- runner -------------------------------------------------------------------------------------

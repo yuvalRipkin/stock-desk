@@ -127,19 +127,17 @@ FULL_PAGES = {
 
 @pytest.fixture
 def mock_expand(monkeypatch: pytest.MonkeyPatch):
-    """Mock the vector search and the PDF reader; return a setter for the search hits."""
+    """Mock the vector search and the pages table; yield the search hits and the page reads."""
     hits: list[Document] = []
-    pdf_reads: list[str] = []
+    page_reads: list[tuple[str, list[int] | None]] = []
 
-    def fake_load_pdf(doc_name: str) -> list[Document]:
-        pdf_reads.append(doc_name)
-        return [chunk(p, text, doc_name) for p, text in FULL_PAGES[doc_name].items()]
+    def fake_read_pages(doc_name: str, pages: list[int] | None = None) -> dict[int, str]:
+        page_reads.append((doc_name, pages))
+        return {p: t for p, t in FULL_PAGES[doc_name].items() if pages is None or p in pages}
 
     monkeypatch.setattr(expand.naive, "retrieve", lambda q, doc, k: hits[:k])
-    monkeypatch.setattr(pages_module, "load_pdf", fake_load_pdf)
-    pages_module.page_texts.cache_clear()
-    yield hits, pdf_reads
-    pages_module.page_texts.cache_clear()
+    monkeypatch.setattr(pages_module, "read_pages", fake_read_pages)
+    yield hits, page_reads
 
 
 def set_settings(monkeypatch: pytest.MonkeyPatch, **update) -> None:
@@ -152,7 +150,7 @@ def set_max_pages(monkeypatch: pytest.MonkeyPatch, n: int) -> None:
 
 
 def test_expand_returns_full_page_text_in_rank_order(mock_expand, monkeypatch):
-    hits, pdf_reads = mock_expand
+    hits, page_reads = mock_expand
     hits += [chunk(7, "chunk a"), chunk(3, "chunk b"), chunk(7, "chunk c"), chunk(9, "chunk d")]
     set_max_pages(monkeypatch, 5)
 
@@ -168,7 +166,7 @@ def test_expand_returns_full_page_text_in_rank_order(mock_expand, monkeypatch):
         {"doc_name": "DOC", "page": 3},
         {"doc_name": "DOC", "page": 9},
     ]
-    assert pdf_reads == ["DOC"]  # read once, then cached
+    assert page_reads == [("DOC", [7, 3, 9])]  # one query for the kept pages only
 
 
 def test_expand_respects_max_pages(mock_expand, monkeypatch):
@@ -223,10 +221,8 @@ def multi_query(monkeypatch: pytest.MonkeyPatch):
         }
     )
     monkeypatch.setattr(naive, "get_store", lambda: store)
-    monkeypatch.setattr(pages_module, "load_pdf", lambda name: [])
-    pages_module.page_texts.cache_clear()
+    monkeypatch.setattr(pages_module, "read_pages", lambda name, pages=None: {})
     yield store
-    pages_module.page_texts.cache_clear()
 
 
 def test_multi_searches_the_question_and_each_rewrite(multi_query):

@@ -159,3 +159,30 @@ def test_no_detected_cutoff_means_no_page_filter(store, monkeypatch):
     naive.retrieve("q", "PEP", k=3)
 
     assert store.filters == [{"doc_name": {"$eq": "PEP"}}]
+
+
+# stored at ingestion
+
+
+def test_exhibit_cutoff_reads_the_stored_value(monkeypatch):
+    from stockdesk.retrieval import exhibits
+
+    monkeypatch.setattr(exhibits, "read_exhibit_cutoff", {"DOC": 7, "NONE": None}.get)
+    assert exhibits.exhibit_cutoff("DOC") == 7
+    assert exhibits.exhibit_cutoff("NONE") is None
+
+
+def test_ingestion_stores_pages_with_the_detected_cutoff(monkeypatch):
+    from langchain_core.documents import Document
+
+    from stockdesk.ingestion import ingestion
+
+    written = []
+    monkeypatch.setattr(ingestion, "write_filing", lambda *args: written.append(args))
+    docs = [
+        Document(page_content=text, metadata={"doc_name": "DOC", "page": i})
+        for i, text in enumerate(["Business", SIGNATURES, "Exhibit 21 Subsidiaries"])
+    ]
+
+    assert ingestion.store_pages("DOC", docs) == 2
+    assert written == [("DOC", {0: "Business", 1: SIGNATURES, 2: "Exhibit 21 Subsidiaries"}, 2)]

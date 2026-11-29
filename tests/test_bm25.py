@@ -157,10 +157,8 @@ def hybrid(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(expand.naive, "retrieve", lambda q, doc, k: vector_hits)
     monkeypatch.setattr(expand.bm25, "retrieve", fake_bm25)
     monkeypatch.setattr(expand, "rrf_merge", spy_rrf)
-    monkeypatch.setattr(pages_module, "load_pdf", lambda name: [])
-    pages_module.page_texts.cache_clear()
+    monkeypatch.setattr(pages_module, "read_pages", lambda name, pages=None: {})
     yield calls, vector_hits, keyword_hits
-    pages_module.page_texts.cache_clear()
 
 
 def test_hybrid_merges_vector_and_bm25_lists_with_rrf(hybrid):

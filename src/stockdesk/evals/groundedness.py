@@ -1,6 +1,6 @@
 """Groundedness checks: can every number, citation and tool claim in an answer be traced?
 
-Usage (existing results files; reads the filing PDFs for page text, no RAG/agent/judge calls):
+Usage (existing results files; reads page text from the pages table, no RAG/agent/judge calls):
     uv run python -m stockdesk.evals.groundedness results/<name>.json [more.json ...] [--examples 5]
 
 Per answer (check_record, pure):
@@ -26,8 +26,9 @@ Per answer (check_record, pure):
 
 summarize() pools these over records, separately for correct and wrong answers. The checks
 are new metrics only: accuracy, refusal and the hit rates are unchanged. The runner checks new
-records against the text the model saw; this command re-reads the retrieved pages from the PDFs
-(the same text for full-page retrieval, as in 012 and the agent).
+records against the text the model saw; this command re-reads the retrieved pages from the
+pages table written at ingestion (the same text for full-page retrieval, as in 012 and the
+agent).
 """
 
 import argparse
@@ -341,12 +342,17 @@ GROUNDEDNESS_METRICS = [f"{m}_{g}" for m in RATES for g in ("correct", "wrong")]
 
 def check_results(results: dict) -> list[dict]:
     """Every record of a results file with its "groundedness" check added (copies)."""
-    from stockdesk.retrieval.pages import page_texts  # reads the PDFs; keeps the core pure
+    from stockdesk.retrieval.pages import page_texts  # reads the DB; keeps the core pure
 
+    filing_pages: dict[str, dict[int, str]] = {}  # one read per filing for the whole file
     checked = []
     for run_idx, run in enumerate(results["runs"], 1):
         for r in run["records"]:
-            pages = page_texts(r["doc_name"]) if r.get("answer") is not None else {}
+            pages = {}
+            if r.get("answer") is not None:
+                if r["doc_name"] not in filing_pages:
+                    filing_pages[r["doc_name"]] = page_texts(r["doc_name"])
+                pages = filing_pages[r["doc_name"]]
             checked.append({**r, "run": run_idx, "groundedness": check_record(r, pages)})
     return checked
 

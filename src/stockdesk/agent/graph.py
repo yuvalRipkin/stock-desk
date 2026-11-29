@@ -18,7 +18,7 @@ each) and the prompt asks for strict arithmetic discipline. AGENT_ANSWER_FORMAT 
 (v1) or short (v2) answer format; see prompts.agent_prompt.
 
 Every run records a timing breakdown: each model call, each search (embedding, DB query, page
-loading, first-time PDF parse) and each calculate call.
+loading) and each calculate call.
 """
 
 import operator
@@ -165,8 +165,8 @@ class ToolCall:
     pages: list[int]  # pages returned, in rank order; empty unless a search
     result: str | None = None  # calculate's reply; None for searches (see pages)
     ms: float | None = None  # wall time of the call
-    # searches: embed_ms, db_ms, pages_ms, plus pdf_parse / pdf_parse_ms on a first-time PDF
-    # parse and rewrite_ms / bm25_ms when QUERY_REWRITE / HYBRID are on
+    # searches: embed_ms, db_ms, pages_ms, plus rewrite_ms / bm25_ms when QUERY_REWRITE / HYBRID
+    # are on (results before the pages table also have pdf_parse / pdf_parse_ms)
     timing: dict[str, Any] | None = None
     prefetch: bool = False  # run in code before the loop (AGENT_PREFETCH), not by the model
     query_pages: list[list[int]] | None = None  # v2 searches: pages returned for each query

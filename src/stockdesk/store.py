@@ -71,6 +71,89 @@ def check_dimension(table: str, table_dim: int | None, model: str, embedding_dim
         )
 
 
+# --- page text and exhibit cutoff, written at ingestion -------------------------------------------
+# Shared by every chunk table: a filing's pages and exhibit cutoff do not depend on chunking.
+# "filings" also marks a filing as ingested, so a missing filing is an error, not "no exhibits".
+PAGES_DDL = [
+    "CREATE TABLE IF NOT EXISTS filings ("
+    " doc_name TEXT PRIMARY KEY, exhibit_cutoff INTEGER, page_count INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS filing_pages ("
+    " doc_name TEXT NOT NULL REFERENCES filings (doc_name) ON DELETE CASCADE,"
+    " page INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY (doc_name, page))",
+]
+
+
+class FilingNotIngested(RuntimeError):
+    """The filing has no row in the filings table: its pages were never written."""
+
+
+@cache  # one engine (connection pool) per process
+def engine() -> sa.Engine:
+    return sa.create_engine(get_settings().database_url)
+
+
+def write_filing(doc_name: str, pages: dict[int, str], exhibit_cutoff: int | None) -> None:
+    """Replace a filing's page text and exhibit cutoff (creating the tables if needed)."""
+    with engine().begin() as conn:
+        for ddl in PAGES_DDL:
+            conn.execute(sa.text(ddl))
+        conn.execute(sa.text("DELETE FROM filings WHERE doc_name = :doc"), {"doc": doc_name})
+        conn.execute(
+            sa.text(
+                "INSERT INTO filings (doc_name, exhibit_cutoff, page_count) "
+                "VALUES (:doc, :cutoff, :n)"
+            ),
+            {"doc": doc_name, "cutoff": exhibit_cutoff, "n": len(pages)},
+        )
+        if pages:
+            conn.execute(
+                sa.text(
+                    "INSERT INTO filing_pages (doc_name, page, text) VALUES (:doc, :page, :text)"
+                ),
+                [{"doc": doc_name, "page": p, "text": t} for p, t in sorted(pages.items())],
+            )
+
+
+def _missing(doc_name: str) -> FilingNotIngested:
+    return FilingNotIngested(
+        f"no pages stored for '{doc_name}'. Run `make ingest` (or `make pages` to write page "
+        "text without re-embedding)."
+    )
+
+
+def read_exhibit_cutoff(doc_name: str) -> int | None:
+    """The filing's first exhibit page, or None if it has none. Raises FilingNotIngested."""
+    try:
+        with engine().connect() as conn:
+            row = conn.execute(
+                sa.text("SELECT exhibit_cutoff FROM filings WHERE doc_name = :doc"),
+                {"doc": doc_name},
+            ).first()
+    except sa.exc.ProgrammingError as e:  # the tables were never created
+        raise _missing(doc_name) from e
+    if row is None:
+        raise _missing(doc_name)
+    return row[0]
+
+
+def read_pages(doc_name: str, pages: list[int] | None = None) -> dict[int, str]:
+    """Text of the filing's pages (all, or those listed), keyed by page. Raises FilingNotIngested
+    if the filing was never ingested."""
+    query = "SELECT page, text FROM filing_pages WHERE doc_name = :doc"
+    params: dict = {"doc": doc_name}
+    if pages is not None:
+        query += " AND page = ANY(:pages)"
+        params["pages"] = list(pages)
+    try:
+        with engine().connect() as conn:
+            found = {p: t for p, t in conn.execute(sa.text(query), params)}
+    except sa.exc.ProgrammingError as e:  # the tables were never created
+        raise _missing(doc_name) from e
+    if not found:
+        read_exhibit_cutoff(doc_name)  # raises if the filing is missing; else none matched
+    return found
+
+
 @cache
 def get_store() -> PGVectorStore:
     """Return the vector store for the configured table, creating the table if needed."""
