@@ -62,3 +62,24 @@ def test_build_test_manifest_holds_out_every_non_dev_doc(fetch_data, tmp_path: P
     text = out.read_text()
     assert "TEST_B  # 2 questions" in text
     assert "DEV_A" not in text
+
+
+def test_downloads_are_pinned_to_a_commit(fetch_data):
+    from stockdesk.data import FINANCEBENCH_COMMIT
+
+    assert len(FINANCEBENCH_COMMIT) == 40
+    assert fetch_data.BASE_URL.endswith(f"/financebench/{FINANCEBENCH_COMMIT}")
+
+
+def test_pinned_jsonl_rejects_a_file_with_another_hash(fetch_data, tmp_path: Path, monkeypatch):
+    import hashlib
+
+    good = tmp_path / "q.jsonl"
+    good.write_text('{"a": 1}\n')
+    expected = hashlib.sha256(good.read_bytes()).hexdigest()
+    monkeypatch.setitem(fetch_data.DATASET_SHA256, "q.jsonl", expected)
+    validate = fetch_data.pinned_jsonl("q.jsonl")
+
+    assert validate(good)
+    good.write_text('{"a": 2}\n')
+    assert not validate(good)

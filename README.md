@@ -62,7 +62,9 @@ arithmetic) up to `MAX_AGENT_STEPS=6` times, and the output also lists its tool 
 Questions, document metadata and filing PDFs come from
 [FinanceBench](https://github.com/patronus-ai/financebench) by Patronus AI, licensed
 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (noncommercial use only).
-Files are downloaded into `data/`, which is gitignored. The PDFs to fetch are listed in
+Files are downloaded into `data/`, which is gitignored, from a pinned FinanceBench commit
+(`FINANCEBENCH_COMMIT` in `src/stockdesk/data.py`, the data every result here used); the question
+files are checked against their sha256. The PDFs to fetch are listed in
 `data_manifest.txt`. If that file is missing, the script creates it from the documents with the
 most questions.
 
@@ -116,8 +118,8 @@ The defaults in `config.py` are experiment 012's config (agent settings: 016's).
 it ran with; set those values as environment variables to reproduce an earlier experiment
 (its table must be ingested with the same `TABLE`, `EMBEDDING_MODEL` and chunking settings).
 
-Results go to `results/<NAME>.json` with the full config, the git commit, a dirty flag, every
-answer and the judge's reason. The runner refuses to overwrite an existing file unless you pass
+Results go to `results/<NAME>.json` with the full config, the git commit, a dirty flag, the
+FinanceBench commit and the questions file's sha256, every answer and the judge's reason. The runner refuses to overwrite an existing file unless you pass
 `--force` (`uv run python -m stockdesk.evals.runner --name ... --force`).
 
 ## Results

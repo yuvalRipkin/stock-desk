@@ -29,3 +29,11 @@ def test_splits_are_disjoint_and_cover_all_questions():
 def test_unknown_split_is_rejected():
     with pytest.raises(ValueError, match="unknown split"):
         split_doc_names("train")
+
+
+def test_dataset_info_records_the_commit_and_questions_hash():
+    from stockdesk.data import DATASET_SHA256, FINANCEBENCH_COMMIT, QUESTIONS_FILE, dataset_info
+
+    info = dataset_info()
+    assert info["financebench_commit"] == FINANCEBENCH_COMMIT
+    assert info["questions_sha256"] == DATASET_SHA256[QUESTIONS_FILE.name]

@@ -1,6 +1,7 @@
 """Download FinanceBench questions, document metadata and selected 10-K/10-Q PDFs.
 
-Source: https://github.com/patronus-ai/financebench (CC BY-NC 4.0).
+Source: https://github.com/patronus-ai/financebench (CC BY-NC 4.0), pinned to
+stockdesk.data.FINANCEBENCH_COMMIT; the question files must match DATASET_SHA256.
 
 Usage:
     uv run python scripts/fetch_data.py               # dev: data_manifest.txt, or create it (top 5)
@@ -29,16 +30,19 @@ import requests
 
 from stockdesk.data import (
     DATA_DIR,
+    DATASET_SHA256,
+    FINANCEBENCH_COMMIT,
     MANIFEST,
     PDF_DIR,
     QUESTIONS_FILE,
     ROOT,
     SPLITS,
     TEST_MANIFEST,
+    file_sha256,
     read_manifest,
 )
 
-BASE_URL = "https://raw.githubusercontent.com/patronus-ai/financebench/main"
+BASE_URL = f"https://raw.githubusercontent.com/patronus-ai/financebench/{FINANCEBENCH_COMMIT}"
 JSONL_FILES = ["financebench_open_source.jsonl", "financebench_document_information.jsonl"]
 DEFAULT_TOP = 5
 
@@ -74,6 +78,15 @@ def is_valid_jsonl(path: Path) -> bool:
         return True
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return False
+
+
+def pinned_jsonl(name: str) -> Callable[[Path], bool]:
+    """Validator: valid JSONL with the pinned sha256 (a stale or edited file is re-downloaded)."""
+
+    def validate(path: Path) -> bool:
+        return is_valid_jsonl(path) and file_sha256(path) == DATASET_SHA256[name]
+
+    return validate
 
 
 # --- download ---------------------------------------------------------------------------------
@@ -208,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
         return True
 
     for name in JSONL_FILES:
-        fetch(f"{BASE_URL}/data/{name}", DATA_DIR / name, is_valid_jsonl)
+        fetch(f"{BASE_URL}/data/{name}", DATA_DIR / name, pinned_jsonl(name))
 
     questions_path = QUESTIONS_FILE
     doc_names: list[str] = []

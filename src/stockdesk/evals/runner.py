@@ -23,7 +23,7 @@ from pathlib import Path
 
 from stockdesk import agent, rag
 from stockdesk.config import get_settings
-from stockdesk.data import ROOT, SPLITS
+from stockdesk.data import ROOT, SPLITS, dataset_info
 from stockdesk.evals.dataset import EvalCase, load_cases
 from stockdesk.evals.groundedness import GROUNDEDNESS_METRICS, check_record
 from stockdesk.evals.groundedness import summarize as summarize_groundedness
@@ -347,6 +347,7 @@ def main(argv: list[str] | None = None) -> int:
         "config": config,
         "metrics_version": METRICS_VERSION,
         "git": git,
+        "data": dataset_info(),  # pinned FinanceBench commit and the questions file's sha256
         "split": args.split,
         "n_cases": len(cases),
         "n_runs": args.runs,
