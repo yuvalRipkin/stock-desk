@@ -130,6 +130,13 @@ The defaults in `config.py` are experiment 012's config (agent settings: 016's).
 it ran with; set those values as environment variables to reproduce an earlier experiment
 (its table must be ingested with the same `TABLE`, `EMBEDDING_MODEL` and chunking settings).
 
+**Concurrency.** Within a run, `CONCURRENCY` questions (default 4, `EVAL_CONCURRENCY`) are
+answered and judged at once; rate-limit and 5xx API errors are retried with exponential backoff.
+Records keep question-id order, so files match a sequential run (`CONCURRENCY=1`) in shape. On
+one dev run of 012's config, 4 workers took 27.6 s vs 107.0 s sequential (3.9x), with the same
+pages for all 30 questions and the same accuracy (80.0% both; paired 0.0 [−10.0, +10.0]):
+[sequential](results/runner_check_sequential.json), [concurrent](results/runner_check_concurrent.json).
+
 Results go to `results/<NAME>.json` with the full config, the git commit, a dirty flag, the
 FinanceBench commit and the questions file's sha256, every answer and the judge's reason. The runner refuses to overwrite an existing file unless you pass
 `--force` (`uv run python -m stockdesk.evals.runner --name ... --force`).

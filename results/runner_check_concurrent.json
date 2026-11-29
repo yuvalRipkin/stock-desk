@@ -1,0 +1,1795 @@
+{
+  "name": "runner_check_concurrent",
+  "timestamp": "2026-11-29T15:50:16.712996+00:00",
+  "config": {
+    "table": "naive_1000_large",
+    "embedding_model": "text-embedding-3-large",
+    "embedding_dim": 3072,
+    "llm_model": "gpt-5.4-mini",
+    "judge_model": "gpt-5.4",
+    "chunk_size": 1000,
+    "chunk_overlap": 200,
+    "chunking": "plain",
+    "retrieval_k": 10,
+    "retriever": "expand",
+    "max_pages": 5,
+    "exclude_exhibits": true,
+    "query_rewrite": "none",
+    "n_rewrites": 3,
+    "rewrite_model": "gpt-5.4-mini",
+    "hybrid": "none",
+    "bm25_k": 10,
+    "answer_prompt": "v2",
+    "answer_mode": "rag",
+    "max_agent_steps": 6,
+    "agent_tools": "v1",
+    "agent_answer_format": "v1",
+    "agent_prefetch": false,
+    "agent_prefetch_prompt": "v1"
+  },
+  "metrics_version": 3,
+  "git": {
+    "commit": "ab8f0b025ee552ba31a351771b1aeaae1823c062",
+    "dirty": true
+  },
+  "data": {
+    "financebench_commit": "cc39aeb4afdf33909ee1412188bf89035950c2eb",
+    "questions_sha256": "a5a2aa673e573e55675fc3c0f9aa38c1cf59d2abc91edb077534f71f10a71877"
+  },
+  "split": "dev",
+  "n_cases": 30,
+  "n_runs": 1,
+  "aggregate": {
+    "accuracy": {
+      "mean": 0.8,
+      "std": 0.0
+    },
+    "page_hit_rate": {
+      "mean": 0.6666666666666666,
+      "std": 0.0
+    },
+    "evidence_hit_rate": {
+      "mean": 0.6666666666666666,
+      "std": 0.0
+    },
+    "refusal_rate": {
+      "mean": 0.03333333333333333,
+      "std": 0.0
+    },
+    "avg_distinct_pages": {
+      "mean": 4.966666666666667,
+      "std": 0.0
+    },
+    "avg_context_chars": {
+      "mean": 15944.166666666666,
+      "std": 0.0
+    },
+    "avg_answer_chars": {
+      "mean": 1110.4,
+      "std": 0.0
+    },
+    "latency_p50_ms": {
+      "mean": 1835.8916459837928,
+      "std": 0.0
+    },
+    "latency_p95_ms": {
+      "mean": 2607.596810205723,
+      "std": 0.0
+    },
+    "error_count": {
+      "mean": 0,
+      "std": 0.0
+    },
+    "avg_input_tokens": {
+      "mean": 3828.3,
+      "std": 0.0
+    },
+    "avg_output_tokens": {
+      "mean": 275.1,
+      "std": 0.0
+    },
+    "avg_cache_read_tokens": {
+      "mean": 3665.0666666666666,
+      "std": 0.0
+    },
+    "avg_cost_usd": {
+      "mean": 0.001635255,
+      "std": 0.0
+    },
+    "avg_model_calls": {
+      "mean": null,
+      "std": null
+    },
+    "avg_model_ms": {
+      "mean": null,
+      "std": null
+    },
+    "avg_model_ms_per_call": {
+      "mean": null,
+      "std": null
+    },
+    "avg_searches": {
+      "mean": null,
+      "std": null
+    },
+    "avg_search_embed_ms": {
+      "mean": null,
+      "std": null
+    },
+    "avg_search_db_ms": {
+      "mean": null,
+      "std": null
+    },
+    "avg_search_pages_ms": {
+      "mean": null,
+      "std": null
+    },
+    "pdf_parses": {
+      "mean": null,
+      "std": null
+    },
+    "avg_calculate_ms": {
+      "mean": null,
+      "std": null
+    },
+    "grounded_number_rate_correct": {
+      "mean": 0.7908496732026143,
+      "std": 0.0
+    },
+    "grounded_number_rate_wrong": {
+      "mean": 0.7894736842105263,
+      "std": 0.0
+    },
+    "invalid_citation_rate_correct": {
+      "mean": 0.08333333333333333,
+      "std": 0.0
+    },
+    "invalid_citation_rate_wrong": {
+      "mean": 0.0,
+      "std": 0.0
+    },
+    "false_tool_claim_rate_correct": {
+      "mean": null,
+      "std": null
+    },
+    "false_tool_claim_rate_wrong": {
+      "mean": null,
+      "std": null
+    },
+    "flagged_rate_correct": {
+      "mean": 0.4583333333333333,
+      "std": 0.0
+    },
+    "flagged_rate_wrong": {
+      "mean": 0.16666666666666666,
+      "std": 0.0
+    }
+  },
+  "runs": [
+    {
+      "summary": {
+        "avg_input_tokens": 3828.3,
+        "avg_output_tokens": 275.1,
+        "avg_cache_read_tokens": 3665.0666666666666,
+        "avg_cost_usd": 0.001635255,
+        "avg_model_calls": null,
+        "avg_model_ms": null,
+        "avg_model_ms_per_call": null,
+        "avg_searches": null,
+        "avg_search_embed_ms": null,
+        "avg_search_db_ms": null,
+        "avg_search_pages_ms": null,
+        "pdf_parses": null,
+        "avg_calculate_ms": null,
+        "answers_correct": 24,
+        "grounded_number_rate_correct": 0.7908496732026143,
+        "invalid_citation_rate_correct": 0.08333333333333333,
+        "false_tool_claim_rate_correct": null,
+        "flagged_rate_correct": 0.4583333333333333,
+        "answers_wrong": 6,
+        "grounded_number_rate_wrong": 0.7894736842105263,
+        "invalid_citation_rate_wrong": 0.0,
+        "false_tool_claim_rate_wrong": null,
+        "flagged_rate_wrong": 0.16666666666666666,
+        "n": 30,
+        "accuracy": 0.8,
+        "page_hit_rate": 0.6666666666666666,
+        "evidence_hit_rate": 0.6666666666666666,
+        "refusal_rate": 0.03333333333333333,
+        "avg_distinct_pages": 4.966666666666667,
+        "avg_context_chars": 15944.166666666666,
+        "avg_answer_chars": 1110.4,
+        "latency_p50_ms": 1835.8916459837928,
+        "latency_p95_ms": 2607.596810205723,
+        "error_count": 0
+      },
+      "records": [
+        {
+          "id": "financebench_id_00222",
+          "doc_name": "AMD_2022_10K",
+          "question": "Does AMD have a reasonably healthy liquidity profile based on its quick ratio for FY22? If the quick ratio is not relevant to measure liquidity, please state that and explain why.",
+          "gold_answer": "Yes. The quick ratio is 1.57, calculated as (cash and cash equivalents+Short term investments+Accounts receivable, net+receivables from related parties)/ (current liabilities).",
+          "answer": "Figures:\n- Cash and cash equivalents FY22: $4,835 million (page 55)\n- Short-term investments FY22: $1,020 million (page 55)\n- Accounts receivable, net FY22: $4,126 million (page 55)\n- Current liabilities FY22: $6,369 million (page 55)\n- Cash, cash equivalents and short-term investments as of Dec. 31, 2022: $5.9 billion; debt: $2.5 billion (page 42)\n\nCalculation:\nQuick assets = cash and cash equivalents + short-term investments + accounts receivable  \n= $4,835 million + $1,020 million + $4,126 million  \n= $9,981 million\n\nQuick ratio = quick assets / current liabilities  \n= $9,981 million / $6,369 million  \n= 1.5677, or about 1.57x\n\nAssessment:\nA quick ratio above 1.0 generally indicates the company has more liquid current assets than current liabilities, which suggests a reasonably healthy short-term liquidity position. AMD\u2019s FY22 quick ratio of about 1.57x indicates it could cover current liabilities with quick assets without relying on inventories. That said, the filing also highlights a strong cash position of $5.9 billion and total debt of $2.5 billion, which further supports liquidity.\n\nAnswer: Yes. AMD\u2019s FY22 quick ratio was about 1.57x, which indicates a reasonably healthy liquidity profile.",
+          "retrieved_pages": [
+            3,
+            55,
+            57,
+            58,
+            42
+          ],
+          "correct": true,
+          "judge_reason": "The candidate correctly concludes AMD had a healthy liquidity profile and computes a quick ratio of about 1.57, which matches the gold answer within rounding.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 13839,
+          "latency_ms": 1949.9888330465183,
+          "error": null,
+          "queries": [
+            "Does AMD have a reasonably healthy liquidity profile based on its quick ratio for FY22? If the quick ratio is not relevant to measure liquidity, please state that and explain why."
+          ],
+          "answer_chars": 1216,
+          "input_tokens": 3668,
+          "output_tokens": 318,
+          "cache_read_tokens": 3456,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 20,
+            "untraceable_numbers": [
+              "$9,981 million",
+              "$9,981 million",
+              "1.5677",
+              "1.57x",
+              "1.57x",
+              "1.57x"
+            ],
+            "cited_pages": [
+              55,
+              42
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": true
+          },
+          "cost_usd": 0.0018492
+        },
+        {
+          "id": "financebench_id_00464",
+          "doc_name": "BOEING_2022_10K",
+          "question": "Is Boeing's business subject to cyclicality?",
+          "gold_answer": "Yes, Boeing's business is subject to cyclicality due to its exposure to the airline industry which is a cyclical industry.",
+          "answer": "1. **Figures:**  \n- The airline industry has been **cyclical and very competitive** (page 7).  \n- Demand for Boeing\u2019s commercial aircraft is influenced by **airline profitability, availability of aircraft financing, world trade policies, fuel prices, terrorism, pandemics, epidemics and environmental regulations** (page 7).  \n- Boeing says the commercial aircraft market is driven by **long-term trends in airline passenger and cargo traffic**, and that **significant deterioration in the global economic environment** or the airline industry could reduce orders and deliveries (page 7).  \n- Boeing notes the industry is still recovering from the effects of **COVID-19** and that the market remains **extremely competitive** (pages 21, 29).\n\n2. **Assessment:**  \nThese disclosures show Boeing\u2019s commercial business is affected by broad economic, industry, and external shocks that can cause demand, orders, deliveries, revenues, and margins to rise and fall over time. That is the hallmark of cyclicality.\n\nAnswer: Yes. Boeing\u2019s business, especially its commercial aircraft business, is subject to cyclicality.",
+          "retrieved_pages": [
+            7,
+            21,
+            8,
+            29,
+            62
+          ],
+          "correct": true,
+          "judge_reason": "The candidate clearly answers yes and correctly ties Boeing\u2019s cyclicality to its exposure to the cyclical airline industry and related demand factors, matching the gold answer.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 19709,
+          "latency_ms": 1851.4717500074767,
+          "error": null,
+          "queries": [
+            "Is Boeing's business subject to cyclicality?"
+          ],
+          "answer_chars": 1111,
+          "input_tokens": 3942,
+          "output_tokens": 228,
+          "cache_read_tokens": 3840,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 0,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              7,
+              21,
+              29
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": null,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.0013905
+        },
+        {
+          "id": "financebench_id_00476",
+          "doc_name": "AMERICANEXPRESS_2022_10K",
+          "question": "Which debt securities are registered to trade on a national securities exchange under American Express' name as of 2022?",
+          "gold_answer": "There are none",
+          "answer": "Figures:\n- Securities registered pursuant to Section 12(b): \u201cCommon Shares (par value $0.20 per Share)\u201d with trading symbol AXP on the New York Stock Exchange (page 0).\n\nAssessment:\n- The filing lists only the common shares as securities registered for exchange trading under American Express\u2019 name. It does not list any debt securities as Section 12(b)-registered exchange-traded securities on the cover page (page 0).\n\nAnswer: As of 2022, the only securities registered to trade on a national securities exchange under American Express\u2019 name in the filing are its common shares (AXP) on the New York Stock Exchange; no debt securities are listed as exchange-registered.",
+          "retrieved_pages": [
+            0,
+            68,
+            124,
+            125,
+            161
+          ],
+          "correct": true,
+          "judge_reason": "The candidate explicitly states that no debt securities are listed as exchange-registered under American Express\u2019 name, which matches the gold answer.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 14342,
+          "latency_ms": 1540.479957999196,
+          "error": null,
+          "queries": [
+            "Which debt securities are registered to trade on a national securities exchange under American Express' name as of 2022?"
+          ],
+          "answer_chars": 671,
+          "input_tokens": 4068,
+          "output_tokens": 151,
+          "cache_read_tokens": 3968,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 3,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              0
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.0010520999999999998
+        },
+        {
+          "id": "financebench_id_00494",
+          "doc_name": "BOEING_2022_10K",
+          "question": "What production rate changes is Boeing forecasting for FY2023?",
+          "gold_answer": "Boeing forecasts an increase in the production rates for the 737, 777X and 787 aircrafts in 2023.",
+          "answer": "Figures:\n- 787 program: currently producing at low rates and expected to gradually increase to 5 per month in 2023 (page 33)\n- 777X program: production is currently paused and is expected to resume in 2023 (page 8)\n- 737 program: experienced operational and supply chain challenges stabilizing production at 31 per month; Boeing plans to gradually increase 737 production rates based on market demand and supply chain capacity (page 8)\n\nAssessment:\nBoeing is not giving a single fixed FY2023 rate for all programs. Instead, it is forecasting gradual rate increases for the 737 and 787 programs, while the 777X program is expected to resume production in 2023 from a paused state. The filing does not specify a precise new FY2023 monthly rate for the 737 or 777X beyond these directional changes.\n\nAnswer: For FY2023, Boeing expects the 787 to gradually increase to 5 aircraft per month, the 777X to resume production in 2023 after being paused, and the 737 to gradually increase from 31 per month based on market demand and supply chain capacity.",
+          "retrieved_pages": [
+            8,
+            33,
+            34,
+            32,
+            115
+          ],
+          "correct": true,
+          "judge_reason": "The candidate answer matches the gold answer by stating that Boeing expects production increases for the 737, 777X, and 787 in 2023, and its added detail is consistent rather than contradictory.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 17211,
+          "latency_ms": 1841.7825839715078,
+          "error": null,
+          "queries": [
+            "What production rate changes is Boeing forecasting for FY2023?"
+          ],
+          "answer_chars": 1046,
+          "input_tokens": 4006,
+          "output_tokens": 240,
+          "cache_read_tokens": 3840,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 16,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              33,
+              8
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.0014925
+        },
+        {
+          "id": "financebench_id_00517",
+          "doc_name": "BOEING_2022_10K",
+          "question": "Are there any product categories / service categories that represent more than 20% of Boeing's revenue for FY2022?",
+          "gold_answer": "Yes. Boeing has product and service categories that represent more than 20% of Boeing's revenue for FY2022. These categories are Commercial Airplanes which comprises 39% of total revenue, Defence which comprises 35% of total revenue and Services which comprises 26% of total revenue.",
+          "answer": "Figures:\n- Total revenues FY2022: $66,608 million (page 23)\n- Commercial Airplanes revenue FY2022: $25,867 million (page 23)\n- Defense, Space & Security revenue FY2022: $23,162 million (page 23)\n- Global Services revenue FY2022: $17,611 million (page 23)\n- Boeing Capital revenue FY2022: $199 million (page 23)\n\nCalculation:\n- Commercial Airplanes share = 25,867 / 66,608 = 0.3881 = 38.8%\n- Defense, Space & Security share = 23,162 / 66,608 = 0.3477 = 34.8%\n- Global Services share = 17,611 / 66,608 = 0.2644 = 26.4%\n- Boeing Capital share = 199 / 66,608 = 0.0030 = 0.3%\n\nAssessment:\nEach of Boeing\u2019s four reportable product/service categories is listed in the revenue breakdown. Commercial Airplanes, Defense, Space & Security, and Global Services are all above 20% of total FY2022 revenue, while Boeing Capital is not.\n\nAnswer: Yes. Commercial Airplanes, Defense, Space & Security, and Global Services each represented more than 20% of Boeing\u2019s FY2022 revenue; Boeing Capital did not.",
+          "retrieved_pages": [
+            2,
+            23,
+            38,
+            21,
+            117
+          ],
+          "correct": true,
+          "judge_reason": "The candidate correctly identifies that Boeing had categories over 20% of FY2022 revenue and gives percentages matching the gold answer for Commercial Airplanes, Defense/Defence, and Services/Global Services.",
+          "page_hit": false,
+          "evidence_hit": false,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 14997,
+          "latency_ms": 1835.7291250140406,
+          "error": null,
+          "queries": [
+            "Are there any product categories / service categories that represent more than 20% of Boeing's revenue for FY2022?"
+          ],
+          "answer_chars": 986,
+          "input_tokens": 3519,
+          "output_tokens": 292,
+          "cache_read_tokens": 3328,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 23,
+            "untraceable_numbers": [
+              "0.3881",
+              "38.8%",
+              "0.3477",
+              "34.8%",
+              "0.2644",
+              "26.4%",
+              "0.0030",
+              "0.3%"
+            ],
+            "cited_pages": [
+              23
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": true
+          },
+          "cost_usd": 0.00170685
+        },
+        {
+          "id": "financebench_id_00563",
+          "doc_name": "AMD_2022_10K",
+          "question": "From FY21 to FY22, excluding Embedded, in which AMD reporting segment did sales proportionally increase the most?",
+          "gold_answer": "Data Center",
+          "answer": "Figures:\n- Data Center net revenue FY2022: $6,043 million; FY2021: $3,694 million (page 47)\n- Client net revenue FY2022: $6,201 million; FY2021: $6,887 million (page 47)\n- Gaming net revenue FY2022: $6,805 million; FY2021: $5,607 million (page 47)\n- Embedded net revenue FY2022: $4,552 million; FY2021: $246 million (page 47)\n\nCalculation:\n- Data Center proportionate increase = ($6,043 - $3,694) / $3,694 = $2,349 / $3,694 \u2248 0.6358 = 63.6%\n- Client proportionate increase = ($6,201 - $6,887) / $6,887 = -$686 / $6,887 \u2248 -10.0%\n- Gaming proportionate increase = ($6,805 - $5,607) / $5,607 = $1,198 / $5,607 \u2248 0.2137 = 21.4%\n\nAssessment:\nExcluding Embedded, Data Center had the largest proportional increase in sales from FY21 to FY22.\n\nAnswer: Data Center, with sales increasing by about 64% from FY21 to FY22.",
+          "retrieved_pages": [
+            47,
+            5,
+            48,
+            66,
+            42
+          ],
+          "correct": true,
+          "judge_reason": "The candidate correctly identifies Data Center as the segment with the largest proportional sales increase excluding Embedded, and the supporting calculations are consistent with the gold answer.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 17631,
+          "latency_ms": 1617.8198750130832,
+          "error": null,
+          "queries": [
+            "From FY21 to FY22, excluding Embedded, in which AMD reporting segment did sales proportionally increase the most?"
+          ],
+          "answer_chars": 810,
+          "input_tokens": 4161,
+          "output_tokens": 292,
+          "cache_read_tokens": 3968,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 29,
+            "untraceable_numbers": [
+              "$2,349",
+              "0.6358",
+              "63.6%",
+              "$686",
+              "$1,198",
+              "0.2137",
+              "21.4%"
+            ],
+            "cited_pages": [
+              47
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": true
+          },
+          "cost_usd": 0.0017563499999999998
+        },
+        {
+          "id": "financebench_id_00585",
+          "doc_name": "BOEING_2022_10K",
+          "question": "How does Boeing's effective tax rate in FY2022 compare to FY2021?",
+          "gold_answer": "Effective tax rate in FY2022 was 0.62%, compared to  -14.76% in FY2021.",
+          "answer": "Figures:\n- Income tax expense/(benefit) FY2022: $31 million expense; FY2021: $743 million benefit (page 54)\n- Loss before income taxes FY2022: $5,022 million; FY2021: $5,033 million (page 54)\n- Actual income tax rate FY2022: 0.6% expense; FY2021: 14.7% benefit (page 76)\n\nCalculation:\n- Effective tax rate is income tax expense/(benefit) divided by loss before income taxes.\n- FY2022: $31 / $5,022 = 0.00617 = 0.6% expense.\n- FY2021: $743 / $5,033 = 0.1476 = 14.7% benefit.\n- Change: from a 14.7% tax benefit in FY2021 to a 0.6% tax expense in FY2022, a swing of 15.3 percentage points.\n\nAnswer: Boeing\u2019s effective tax rate worsened in FY2022, moving from a 14.7% tax benefit in FY2021 to a 0.6% tax expense in FY2022.",
+          "retrieved_pages": [
+            42,
+            24,
+            54,
+            76,
+            26
+          ],
+          "correct": true,
+          "judge_reason": "The candidate matches the gold answer in substance and magnitude: FY2022 was about 0.6% and FY2021 was a 14.7% tax benefit (equivalent to -14.76%).",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 14318,
+          "latency_ms": 1763.918458018452,
+          "error": null,
+          "queries": [
+            "How does Boeing's effective tax rate in FY2022 compare to FY2021?"
+          ],
+          "answer_chars": 718,
+          "input_tokens": 4120,
+          "output_tokens": 256,
+          "cache_read_tokens": 3968,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 19,
+            "untraceable_numbers": [
+              "0.00617",
+              "0.1476",
+              "15.3 percentage points"
+            ],
+            "cited_pages": [
+              54,
+              76
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": true
+          },
+          "cost_usd": 0.0015635999999999998
+        },
+        {
+          "id": "financebench_id_00678",
+          "doc_name": "BOEING_2022_10K",
+          "question": "Does Boeing have an improving gross margin profile as of FY2022? If gross margin is not a useful metric for a company like this, then state that and explain why.",
+          "gold_answer": "Yes. Boeing has an improving gross margin profile as of FY2022. Gross profit improved from $3,017 million in FY2021 to $3,502 million in FY2022. Gross margin % improved from 4.8% in FY2021 to 5.3% in FY2022.",
+          "answer": "Figures:\n- 777X program had near break-even gross margins at December 31, 2022 (page 50)\n- 787 program had near break-even gross margins at December 31, 2022, and the increase in accounting quantity in Q4 2022 improved the program\u2019s profit margin (page 50)\n- The 767, 777X, and 787 programs had near break-even or single digit margins at December 31, 2022 (page 50)\n- Boeing Commercial Airplanes (BCA) loss from operations improved from $(6,475) million in 2021 to $(2,370) million in 2022 (page 30)\n- BCA revenues increased from $19,493 million in 2021 to $25,867 million in 2022, driven by higher 737 and 787 deliveries (page 30)\n- BCA abnormal production costs in 2022 were $1,753 million, including $1,240 million related to the 787 program, $325 million related to the 777X program, and $188 million related to the 737 program (page 30)\n\nCalculation:\n- BCA loss from operations improved by $6,475 million - $2,370 million = $4,105 million year over year (page 30)\n- BCA revenue increased by $25,867 million - $19,493 million = $6,374 million year over year (page 30)\n\nAssessment:\nBoeing does show some improving margin signals in FY2022, especially in Commercial Airplanes: the segment loss from operations narrowed materially, 787 margin improved after the accounting quantity increase, and lower abnormal production costs helped. However, the filing still describes the 767, 777X, and 787 programs as only near break-even or single-digit margin businesses at year-end, and it warns that adverse changes could cause future earnings charges. So the gross margin profile is improving, but it is still weak and not broadly healthy across the key commercial programs.\n\nAnswer: Yes\u2014Boeing\u2019s gross margin profile appears to be improving in FY2022, but it remains thin and fragile, with key programs still near break-even or in single-digit margins.",
+          "retrieved_pages": [
+            50,
+            34,
+            23,
+            30,
+            24
+          ],
+          "correct": true,
+          "judge_reason": "The candidate reaches the same conclusion as the gold answer\u2014that Boeing\u2019s gross margin profile improved in FY2022\u2014and its added caveats do not contradict that result.",
+          "page_hit": false,
+          "evidence_hit": false,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 15810,
+          "latency_ms": 2277.4033329915255,
+          "error": null,
+          "queries": [
+            "Does Boeing have an improving gross margin profile as of FY2022? If gross margin is not a useful metric for a company like this, then state that and explain why."
+          ],
+          "answer_chars": 1848,
+          "input_tokens": 3950,
+          "output_tokens": 461,
+          "cache_read_tokens": 3840,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 31,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              50,
+              30
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.002445
+        },
+        {
+          "id": "financebench_id_00684",
+          "doc_name": "AMCOR_2023_10K",
+          "question": "Does AMCOR have an improving gross margin profile as of FY2023? If gross margin is not a useful metric for a company like this, then state that and explain why.",
+          "gold_answer": "No. For AMCOR there has been a slight decline in gross margins by 0.8%.",
+          "answer": "Figures:\n- Net sales FY2023: $14,694 million; FY2022: $14,544 million (page 28)\n- Cost of sales FY2023: $11,969 million; FY2022: $11,724 million (page 28)\n- Gross profit FY2023: $2,725 million; FY2022: $2,820 million (page 28)\n- Gross profit margin FY2023: 18.5%; FY2022: 19.4% (page 28)\n- Management notes net sales were affected by pass-through raw material costs, currency impacts, and disposed/ceased operations (page 31)\n- Management notes inflationary pressures impacted costs, especially plant costs, SG&A, energy, fuel, and labor (pages 29, 31)\n\nCalculation:\n- FY2023 gross margin = Gross profit / Net sales = 2,725 / 14,694 = 0.1855 = 18.5%\n- FY2022 gross margin = 2,820 / 14,544 = 0.1939 = 19.4%\n- Change = 18.5% - 19.4% = -0.9 percentage points\n\nAssessment:\nGross margin is a useful metric here because Amcor\u2019s business involves manufacturing packaging, so gross profit captures how well it manages production costs relative to sales. Based on the filing, the gross margin did not improve in FY2023; it declined by 0.9 percentage points year over year. That matches the company\u2019s explanation that cost pressures and inflation affected results, even though net sales rose slightly.\n\nAnswer: AMCOR did not have an improving gross margin profile in FY2023; gross margin declined from 19.4% to 18.5%, so the profile worsened rather than improved.",
+          "retrieved_pages": [
+            29,
+            31,
+            28,
+            3,
+            34
+          ],
+          "correct": true,
+          "judge_reason": "The candidate correctly concludes that AMCOR\u2019s gross margin did not improve in FY2023 and quantifies a small decline (0.9 points), which is consistent with the gold answer\u2019s slight decline of 0.8% within rounding tolerance.",
+          "page_hit": false,
+          "evidence_hit": false,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 18726,
+          "latency_ms": 2095.469542022329,
+          "error": null,
+          "queries": [
+            "Does AMCOR have an improving gross margin profile as of FY2023? If gross margin is not a useful metric for a company like this, then state that and explain why."
+          ],
+          "answer_chars": 1353,
+          "input_tokens": 4559,
+          "output_tokens": 386,
+          "cache_read_tokens": 4352,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 22,
+            "untraceable_numbers": [
+              "0.1855",
+              "0.1939",
+              "0.9 percentage points",
+              "0.9 percentage points"
+            ],
+            "cited_pages": [
+              28,
+              31,
+              29
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": true
+          },
+          "cost_usd": 0.00221865
+        },
+        {
+          "id": "financebench_id_00720",
+          "doc_name": "AMERICANEXPRESS_2022_10K",
+          "question": "What drove gross margin change as of the FY2022 for American Express? If gross margin is not a useful metric for a company like this, then please state that and explain why.",
+          "gold_answer": "Performance is not measured through gross margin",
+          "answer": "Figures:\n- Total revenues net of interest expense FY2022: $56,763 million; FY2021: $45,782 million; FY2020: $36,951 million (page 44)\n- Total expenses FY2022: $41,095 million; FY2021: $33,110 million; FY2020: $27,061 million (page 48)\n- 2022 revenue growth was driven by strong growth in all revenue lines, especially discount revenue, net card fees, service fees and other revenues, and net interest income (page 44)\n- 2022 expense growth was driven mainly by card member rewards, business development, card member services, marketing, salaries and employee benefits, and other expenses, including net losses on Amex Ventures investments (pages 45, 48)\n\nCalculation:\n- A gross margin-style measure for this company can be approximated as:\n  - FY2022: (56,763 - 41,095) / 56,763 = 15,668 / 56,763 = 27.6%\n  - FY2021: (45,782 - 33,110) / 45,782 = 12,672 / 45,782 = 27.7%\n- Change in gross margin-style measure:\n  - 27.6% - 27.7% = -0.1 percentage points\n\nAssessment:\n- Gross margin is not a very useful metric for American Express because the company is a financial-services business, not a manufacturing or merchandising company.\n- The filing focuses instead on revenues net of interest expense, provisions for credit losses, and operating expense categories such as card member rewards, business development, and card member services.\n- That said, if you use a gross-margin-like comparison, FY2022 was essentially flat to slightly down because revenue growth was largely offset by higher operating expenses.\n- The main drivers of the slight decline were:\n  - Revenue increased 24% in 2022, supported by stronger billed business and higher revenue across all major lines (page 44).\n  - Expenses increased 24% in 2022, led by card member rewards, business development, card member services, marketing, and higher salaries/benefits, plus net losses on Amex Ventures investments (pages 45, 48).\n\nAnswer: Gross margin is not a particularly useful metric for American Express; using a gross-margin-style measure, it was essentially flat in FY2022, slipping slightly from 27.7% to 27.6% because revenue growth was offset by higher expenses, especially rewards, business development, services, marketing, compensation, and venture losses.",
+          "retrieved_pages": [
+            48,
+            44,
+            45,
+            59,
+            49
+          ],
+          "correct": true,
+          "judge_reason": "The candidate correctly states that gross margin is not a useful metric for American Express as a financial-services company, which matches the gold answer, and the extra calculations do not contradict it.",
+          "page_hit": false,
+          "evidence_hit": false,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 14763,
+          "latency_ms": 2581.274292024318,
+          "error": null,
+          "queries": [
+            "What drove gross margin change as of the FY2022 for American Express? If gross margin is not a useful metric for a company like this, then please state that and explain why."
+          ],
+          "answer_chars": 2231,
+          "input_tokens": 3729,
+          "output_tokens": 552,
+          "cache_read_tokens": 3584,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 25,
+            "untraceable_numbers": [
+              "$56,763 million",
+              "$45,782 million",
+              "$36,951 million",
+              "56,763",
+              "56,763",
+              "15,668",
+              "56,763",
+              "27.6%",
+              "45,782",
+              "45,782",
+              "12,672",
+              "45,782",
+              "27.7%",
+              "27.6%",
+              "27.7%",
+              "27.7%",
+              "27.6%"
+            ],
+            "cited_pages": [
+              44,
+              48,
+              45
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": true
+          },
+          "cost_usd": 0.00286155
+        },
+        {
+          "id": "financebench_id_00723",
+          "doc_name": "AMERICANEXPRESS_2022_10K",
+          "question": "Does AMEX have an improving operating margin profile as of 2022? If operating margin is not a useful metric for a company like this, then state that and explain why.",
+          "gold_answer": "Performance is not measured through operating margin",
+          "answer": "1. **Figures**\n- Total revenues net of interest expense increased 25% year-over-year in 2022, driven by growth across revenue lines, while operating expenses increased 24% year-over-year (page 44).\n- Total expenses were **$41,095 million** in 2022 versus **$33,110 million** in 2021 (page 48).\n- The filing explains that expense growth was driven by higher network volumes, higher usage of travel-related benefits, marketing investments, and higher compensation costs, partly offset by other factors (pages 45, 48).\n\n2. **Calculation**\n- The context does **not** provide total revenue in dollar amounts or a direct operating income figure, so an exact operating margin cannot be computed from the provided pages.\n- However, it does show that **revenue growth (25%) slightly exceeded operating expense growth (24%)** in 2022, which suggests some favorable operating leverage on a year-over-year basis (page 44).\n\n3. **Assessment**\n- Based on the provided filing pages, AMEX appears to have a **slightly improving operating margin profile in 2022**, because revenues grew a bit faster than operating expenses.\n- That said, **operating margin is still a useful metric for AMEX**. The company\u2019s business model is spend-centric and highly leveraged to revenue growth from card spending and fees, while expenses such as rewards, marketing, and services are tied to volume and usage. That means operating margin can help assess whether revenue growth is outpacing the expense base (pages 7, 44, 45).\n- The filing does not provide enough detail here to calculate the actual operating margin, so this is a directional conclusion only.\n\nAnswer: Yes\u2014directionally, AMEX\u2019s operating margin profile appears to have improved in 2022, because revenues grew 25% while operating expenses grew 24%, though the filing does not provide enough data to calculate the actual margin.",
+          "retrieved_pages": [
+            48,
+            44,
+            45,
+            7,
+            6
+          ],
+          "correct": false,
+          "judge_reason": "The gold answer says operating margin is not a useful/performance metric for AMEX, but the candidate incorrectly concludes that AMEX\u2019s operating margin improved and that operating margin is useful.",
+          "page_hit": false,
+          "evidence_hit": false,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 16096,
+          "latency_ms": 2629.133415990509,
+          "error": null,
+          "queries": [
+            "Does AMEX have an improving operating margin profile as of 2022? If operating margin is not a useful metric for a company like this, then state that and explain why."
+          ],
+          "answer_chars": 1859,
+          "input_tokens": 3504,
+          "output_tokens": 409,
+          "cache_read_tokens": 3328,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 8,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              44,
+              48,
+              45,
+              7
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.0022221
+        },
+        {
+          "id": "financebench_id_00735",
+          "doc_name": "PEPSICO_2022_10K",
+          "question": "Has Pepsico reported any materially important ongoing legal battles from FY2022 and FY2021?",
+          "gold_answer": "No, Pepsico is not involved in material legal battles.",
+          "answer": "Not found in the filing.",
+          "retrieved_pages": [
+            31,
+            2,
+            98,
+            3,
+            1
+          ],
+          "correct": false,
+          "judge_reason": "The answer is a refusal.",
+          "page_hit": false,
+          "evidence_hit": false,
+          "refusal": true,
+          "distinct_pages": 5,
+          "context_chars": 14421,
+          "latency_ms": 960.4506670148112,
+          "error": null,
+          "queries": [
+            "Has Pepsico reported any materially important ongoing legal battles from FY2022 and FY2021?"
+          ],
+          "answer_chars": 24,
+          "input_tokens": 3391,
+          "output_tokens": 9,
+          "cache_read_tokens": 3200,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 0,
+            "untraceable_numbers": [],
+            "cited_pages": [],
+            "invalid_citations": [],
+            "figure_on_cited_page": null,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.00042375
+        },
+        {
+          "id": "financebench_id_00757",
+          "doc_name": "AMD_2022_10K",
+          "question": "Did AMD report customer concentration in FY22?",
+          "gold_answer": "Yes, one customer accounted for 16% of consolidated net revenue",
+          "answer": "1. Figures:\n- One customer accounted for 16% of consolidated net revenue for the year ended December 31, 2022 (page 11).\n- Sales to that customer consisted of Gaming segment products (page 11).\n- AMD says a loss of this customer would have a material adverse effect on its business (page 11).\n\nAssessment:\n- Yes. AMD explicitly disclosed that one customer represented 16% of consolidated net revenue in FY22, which is customer concentration.\n\nAnswer: Yes. AMD reported customer concentration in FY22 by disclosing that one customer accounted for 16% of consolidated net revenue (page 11).",
+          "retrieved_pages": [
+            11,
+            43,
+            42,
+            13,
+            5
+          ],
+          "correct": true,
+          "judge_reason": "The candidate matches the gold answer that AMD reported customer concentration in FY22, specifically that one customer accounted for 16% of consolidated net revenue.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 21843,
+          "latency_ms": 1456.8371669738553,
+          "error": null,
+          "queries": [
+            "Did AMD report customer concentration in FY22?"
+          ],
+          "answer_chars": 588,
+          "input_tokens": 4781,
+          "output_tokens": 131,
+          "cache_read_tokens": 4608,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 4,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              11
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.00106485
+        },
+        {
+          "id": "financebench_id_00799",
+          "doc_name": "AMCOR_2023_10K",
+          "question": "Has AMCOR's quick ratio improved or declined between FY2023 and FY2022? If the quick ratio is not something that a financial analyst would ask about a company like this, then state that and explain why.",
+          "gold_answer": "The quick ratio has slightly improved from 0.67 times to 0.69 times between FY 2023 and FY 2022.(3.4% jump)",
+          "answer": "Figures:\n- Cash and cash equivalents FY2023: $689 million; FY2022: $775 million (page 51)\n- Trade receivables, net FY2023: $1,875 million; FY2022: $1,935 million (page 51)\n- Total current assets FY2023: $5,308 million; FY2022: $5,853 million (page 51)\n- Inventories FY2023: raw materials and supplies $992 million + work in process and finished goods $1,221 million = $2,213 million; FY2022: $1,114 million + $1,325 million = $2,439 million (page 51)\n- Current liabilities FY2023: $4,476 million; FY2022: $5,103 million (page 51)\n\nCalculation:\nQuick ratio = (Cash + Trade receivables) / Current liabilities\n\nFY2023 quick assets:\n$689 + $1,875 = $2,564 million\n\nFY2023 quick ratio:\n$2,564 / $4,476 = 0.5725x\n\nFY2022 quick assets:\n$775 + $1,935 = $2,710 million\n\nFY2022 quick ratio:\n$2,710 / $5,103 = 0.5311x\n\nChange:\n0.5725x - 0.5311x = 0.0414x increase\n\nAssessment:\nThe quick ratio improved slightly from FY2022 to FY2023. It rose because quick assets declined less than current liabilities, and current liabilities fell meaningfully year over year. For a packaging manufacturer like Amcor, the quick ratio is still a reasonable liquidity metric to ask about, because it helps assess near-term ability to cover obligations without relying on inventories.\n\nAnswer: AMCOR\u2019s quick ratio improved slightly between FY2022 and FY2023, from about 0.53x to about 0.57x.",
+          "retrieved_pages": [
+            29,
+            31,
+            51,
+            28,
+            37
+          ],
+          "correct": false,
+          "judge_reason": "The candidate correctly says the quick ratio improved, but gives materially different ratios (0.53x to 0.57x) instead of the gold answer\u2019s 0.67x to 0.69x, which is outside the allowed tolerance.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 13789,
+          "latency_ms": 2141.3874170393683,
+          "error": null,
+          "queries": [
+            "Has AMCOR's quick ratio improved or declined between FY2023 and FY2022? If the quick ratio is not something that a financial analyst would ask about a company like this, then state that and explain why."
+          ],
+          "answer_chars": 1361,
+          "input_tokens": 3731,
+          "output_tokens": 413,
+          "cache_read_tokens": 3584,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 31,
+            "untraceable_numbers": [
+              "$2,213 million",
+              "$2,439 million",
+              "$2,564 million",
+              "$2,564",
+              "0.5725x",
+              "$2,710 million",
+              "$2,710",
+              "0.5311x",
+              "0.5725x",
+              "0.5311x",
+              "0.0414x",
+              "0.57x"
+            ],
+            "cited_pages": [
+              51
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": true
+          },
+          "cost_usd": 0.00223755
+        },
+        {
+          "id": "financebench_id_00917",
+          "doc_name": "AMD_2022_10K",
+          "question": "What drove operating margin change as of the FY22 for AMD? If operating margin is not a useful metric for a company like this, then please state that and explain why.",
+          "gold_answer": "The decrease in AMD's operating income was primarily driven by amortization of intangible assets associated with the Xilinx acquisition",
+          "answer": "Figures:\n- Total net revenue FY2022: $23,601 million; total operating income FY2022: $1,264 million; FY2021 operating income: $3,648 million (page 47)\n- FY2022 gross margin: 45%; FY2021 gross margin: 48% (page 42)\n- FY2022 cost of sales: $11,550 million; FY2021 cost of sales: $8,505 million (page 46)\n- FY2022 amortization of acquisition-related intangibles in cost of sales: $1,448 million; in operating expenses: $2,100 million (page 46)\n- FY2022 research and development: $5,005 million; FY2021: $2,845 million (page 46)\n- FY2022 marketing, general and administrative: $2,336 million; FY2021: $1,448 million (page 46)\n- FY2022 licensing gain: $(102) million vs $(12) million in FY2021; interest expense: $(88) million vs $(34) million; other income, net: $8 million vs $55 million; income tax provision (benefit): $(122) million vs $513 million (page 46)\n- Management\u2019s explanation: operating income decrease was primarily driven by amortization of intangible assets associated with the Xilinx acquisition; gross margin decrease was also primarily due to this amortization (pages 42, 47, 48)\n\nCalculation:\n- FY2022 operating margin = $1,264 million / $23,601 million = 0.0536 = 5.4%\n- FY2021 operating margin = $3,648 million / $16,434 million = 0.2220 = 22.2%\n- Change in operating margin = 5.4% - 22.2% = -16.8 percentage points\n\nAssessment:\nAMD\u2019s operating margin declined sharply in FY2022, and the filing points to the same main driver throughout: amortization of acquisition-related intangible assets tied to the Xilinx acquisition. The company also had much higher operating expenses in 2022, especially R&D and marketing/general and administrative expenses, plus $3.5 billion of amortization of acquisition-related intangibles and $452 million of acquisition-related costs in \u201cAll Other\u201d (page 48). Revenue grew strongly, but the added acquisition-related amortization and higher operating costs more than offset that growth, pulling operating margin down materially. Operating margin is a useful metric here because AMD is a product and technology company with multiple segments, and the filing explicitly uses operating income and segment operating income to assess performance and allocate resources (pages 47, 64).\n\nAnswer: AMD\u2019s FY2022 operating margin fell to about 5.4% from 22.2% in FY2021, mainly because of Xilinx-related amortization of intangible assets and higher operating expenses, especially R&D and SG&A.",
+          "retrieved_pages": [
+            47,
+            42,
+            48,
+            66
+          ],
+          "correct": true,
+          "judge_reason": "The candidate correctly identifies that AMD\u2019s FY2022 operating margin decline was primarily driven by amortization of intangible assets from the Xilinx acquisition, which matches the gold answer.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 4,
+          "context_chars": 13793,
+          "latency_ms": 2973.7029999960214,
+          "error": null,
+          "queries": [
+            "What drove operating margin change as of the FY22 for AMD? If operating margin is not a useful metric for a company like this, then please state that and explain why."
+          ],
+          "answer_chars": 2433,
+          "input_tokens": 3403,
+          "output_tokens": 620,
+          "cache_read_tokens": 3200,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 36,
+            "untraceable_numbers": [
+              "0.0536",
+              "5.4%",
+              "0.2220",
+              "22.2%",
+              "5.4%",
+              "22.2%",
+              "16.8 percentage points",
+              "5.4%",
+              "22.2%"
+            ],
+            "cited_pages": [
+              47,
+              42,
+              46,
+              48,
+              64
+            ],
+            "invalid_citations": [
+              46,
+              64
+            ],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": true
+          },
+          "cost_usd": 0.00318225
+        },
+        {
+          "id": "financebench_id_00995",
+          "doc_name": "AMD_2022_10K",
+          "question": "What are the major products and services that AMD sells as of FY22?",
+          "gold_answer": "AMD sells server microprocessors (CPUs) and graphics processing units (GPUs), data processing units (DPUs), Field Programmable Gate Arrays (FPGAs), and Adaptive System-on-Chip (SoC) products for data centers; CPUs, accelerated processing units (APUs) that integrate CPUs and GPUs, and chipsets for desktop and notebook personal computers; discrete GPUs, and semi-custom SoC products and development services; and embedded CPUs, GPUs, APUs, FPGAs, and Adaptive SoC products.",
+          "answer": "Figures:\n- AMD\u2019s strategy is to deliver high-performance and adaptive computing products across data center, embedded, client and gaming markets, and its product portfolio includes CPUs, GPUs, FPGAs, Adaptive SoCs, DPUs and custom silicon/solutions (page 5).\n- Reportable segments/products: Data Center (server CPUs, GPUs, DPUs, FPGAs, Adaptive SoCs), Client (CPUs, APUs, chipsets), Gaming (discrete GPUs, semi-custom SoC products, development services), Embedded (embedded CPUs, GPUs, APUs, FPGAs, Adaptive SoCs) (page 5).\n- Data Center products include AMD EPYC server CPUs; FPGAs/Adaptive SoCs and Alveo accelerator cards; AMD Pensando DPUs; AMD Instinct data center GPUs and Radeon PRO V visual cloud GPUs (pages 6-7).\n- Client products include desktop CPUs (Ryzen, Athlon), notebook CPUs/mobile APUs (Ryzen, Athlon), commercial CPUs (Ryzen PRO, Threadripper PRO, Athlon PRO), and chipsets (page 7).\n- Gaming products include graphics products and semi-custom products, including semi-custom SoCs and a semi-custom APU; the filing also mentions development services in the Gaming segment (pages 5, 64).\n- Embedded products include embedded CPUs, GPUs, APUs, FPGAs and Adaptive SoCs (pages 5, 64).\n\nAssessment:\nAMD\u2019s major products and services as of FY22 span compute, graphics, and semi-custom silicon, with software and developer enablement supporting those offerings. The filing emphasizes that AMD sells not only processors and accelerators, but also platforms and tailored solutions for customers, plus development services in Gaming and IP licensing from time to time (pages 5, 64).\n\nAnswer: AMD\u2019s major FY22 products and services were server, client, gaming, and embedded semiconductor products\u2014specifically CPUs, GPUs, APUs, chipsets, FPGAs, Adaptive SoCs, DPUs, accelerator cards, and semi-custom SoCs/APUs\u2014along with development services for gaming and, from time to time, IP licensing and custom silicon/solutions (pages 5, 6, 7, 64).",
+          "retrieved_pages": [
+            5,
+            6,
+            66,
+            10,
+            7
+          ],
+          "correct": true,
+          "judge_reason": "The candidate accurately covers AMD\u2019s FY22 major product and service categories listed in the gold answer\u2014data center, client, gaming, and embedded products including CPUs, GPUs, DPUs, FPGAs, Adaptive SoCs, APUs, chipsets, semi-custom SoCs, and development services\u2014with only non-contradictory extra detail.",
+          "page_hit": false,
+          "evidence_hit": false,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 21256,
+          "latency_ms": 2458.1650419859216,
+          "error": null,
+          "queries": [
+            "What are the major products and services that AMD sells as of FY22?"
+          ],
+          "answer_chars": 1949,
+          "input_tokens": 4571,
+          "output_tokens": 470,
+          "cache_read_tokens": 4352,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 0,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              5,
+              6,
+              7,
+              64
+            ],
+            "invalid_citations": [
+              64
+            ],
+            "figure_on_cited_page": null,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": true
+          },
+          "cost_usd": 0.00260565
+        },
+        {
+          "id": "financebench_id_01009",
+          "doc_name": "PEPSICO_2022_10K",
+          "question": "What are the geographies that Pepsico primarily operates in as of FY2022?",
+          "gold_answer": "As of FY2022, Pepsico primarily operates in the following geographies: North America, Latin America, Europe, Africa, Middle East, South Asia, Asia Pacific, Australia, New Zealand and China.",
+          "answer": "Figures:\n- PepsiCo is organized into seven reportable segments: Frito-Lay North America, Quaker Foods North America, PepsiCo Beverages North America, Latin America, Europe, Africa, Middle East and South Asia, and Asia Pacific, Australia, New Zealand and China region (pages 3, 4)\n- PepsiCo serves customers and consumers in more than 200 countries and territories, with largest operations in the United States, Mexico, Russia, Canada, China, the United Kingdom and South Africa (page 68)\n\nAssessment:\nThe filing describes PepsiCo\u2019s primary operating geographies through its seven reportable segments, which span North America, Latin America, Europe, Africa/Middle East/South Asia, and Asia Pacific/Australia/New Zealand/China.\n\nAnswer: As of FY2022, PepsiCo primarily operates in North America, Latin America, Europe, Africa, the Middle East and South Asia, and Asia Pacific, Australia and New Zealand and China.",
+          "retrieved_pages": [
+            3,
+            5,
+            4,
+            31,
+            68
+          ],
+          "correct": true,
+          "judge_reason": "The candidate answer matches the gold answer\u2019s operating geographies, with North America encompassing the North America segments and the other regions correctly listed.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 18238,
+          "latency_ms": 1501.1462909751572,
+          "error": null,
+          "queries": [
+            "What are the geographies that Pepsico primarily operates in as of FY2022?"
+          ],
+          "answer_chars": 912,
+          "input_tokens": 4072,
+          "output_tokens": 200,
+          "cache_read_tokens": 3968,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 1,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              3,
+              4,
+              68
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.0012756
+        },
+        {
+          "id": "financebench_id_01028",
+          "doc_name": "AMERICANEXPRESS_2022_10K",
+          "question": "What are the geographies that American Express primarily operates in as of 2022?",
+          "gold_answer": "United States, EMEA, APAC, and LACC",
+          "answer": "Figures:\n- American Express establishes and maintains relationships with third-party banks and other institutions in approximately 103 countries and territories through its card network business (page 5).\n- Jurisdictions that represent a significant portion of billed business outside the United States include the United Kingdom, the European Union, Australia, Japan, Canada and Mexico (page 4).\n- The reportable operating segments distinguish geographic considerations primarily as United States versus outside the United States (page 152).\n\nAssessment:\n- The filing indicates American Express operates globally, with a broad network across approximately 103 countries and territories.\n- It also specifically highlights the main non-U.S. jurisdictions where a significant portion of business is generated: the UK, EU, Australia, Japan, Canada and Mexico.\n- Internally, the company frames its geography mainly as U.S. versus outside the U.S.\n\nAnswer: American Express primarily operates in the United States and outside the United States globally, with significant non-U.S. business in the United Kingdom, the European Union, Australia, Japan, Canada and Mexico, and network relationships spanning about 103 countries and territories (pages 4, 5, 152).",
+          "retrieved_pages": [
+            5,
+            4,
+            3,
+            152,
+            6
+          ],
+          "correct": false,
+          "judge_reason": "The gold answer specifically names the primary geographies as United States, EMEA, APAC, and LACC, while the candidate instead gives U.S. vs. outside-U.S. framing and example countries, omitting the required regional categories.",
+          "page_hit": false,
+          "evidence_hit": false,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 15311,
+          "latency_ms": 1655.9779170202091,
+          "error": null,
+          "queries": [
+            "What are the geographies that American Express primarily operates in as of 2022?"
+          ],
+          "answer_chars": 1253,
+          "input_tokens": 3135,
+          "output_tokens": 241,
+          "cache_read_tokens": 2944,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 3,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              5,
+              4,
+              152
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.00144855
+        },
+        {
+          "id": "financebench_id_01079",
+          "doc_name": "AMCOR_2023_10K",
+          "question": "What are major acquisitions that AMCOR has done in FY2023, FY2022 and FY2021?",
+          "gold_answer": "Amcor completed these acquisitions during FY2023:\n-100% equity interest of a flexibles manufacturing company in the Czech Republic\n- 100% equity interest in a medical device packaging manufacturing site in\nShanghai, China.\n-acquisition of a New Zealand-based leading manufacturer of state-of-the-art, automated protein\npackaging machines.",
+          "answer": "Figures:\n- FY2023 acquisitions: three acquisitions in the Flexibles segment \u2014 a Czech Republic flexible packaging manufacturing plant for $59 million, a medical device packaging manufacturing site in Shanghai, China for $60 million, and a New Zealand automated protein packaging machines manufacturer for $45 million (page 63).\n- FY2023 purchase consideration details: Czech acquisition included a deferred portion of $5 million; Shanghai acquisition included contingent consideration of $20 million; New Zealand acquisition included contingent consideration of $13 million (page 63).\n- FY2023 acquired goodwill: $23 million, $39 million, and $36 million, respectively (page 63).\n- FY2022 acquisitions/disposals context: the filing context provided does not list FY2022 acquisitions, but does mention a FY2022 disposal of non-core assets in the Flexibles segment and the sale of the Russian business in December 2022 (pages 63, 29).\n- FY2021 acquisitions: not found in the provided context.\n\nAssessment:\nThe context identifies three acquisitions completed in FY2023 and describes them as part of the Flexibles segment. It does not provide a list of major acquisitions for FY2022 or FY2021, only a disposal in FY2022 and the Russian business sale in FY2022.\n\nAnswer: The filing context shows three major FY2023 acquisitions: a Czech Republic flexible packaging plant ($59 million), a Shanghai medical device packaging site ($60 million), and a New Zealand automated protein packaging machines manufacturer ($45 million). It does not provide FY2022 or FY2021 acquisitions in the supplied pages, so those are not found in the filing.",
+          "retrieved_pages": [
+            29,
+            31,
+            54,
+            108,
+            63
+          ],
+          "correct": false,
+          "judge_reason": "The candidate correctly lists the three FY2023 acquisitions but fails to answer FY2022 and FY2021, saying they were not found, so it does not fully match the gold answer's scope.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 15740,
+          "latency_ms": 1932.6525409705937,
+          "error": null,
+          "queries": [
+            "What are major acquisitions that AMCOR has done in FY2023, FY2022 and FY2021?"
+          ],
+          "answer_chars": 1630,
+          "input_tokens": 3684,
+          "output_tokens": 335,
+          "cache_read_tokens": 3584,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 12,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              63,
+              29
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.0018513
+        },
+        {
+          "id": "financebench_id_01091",
+          "doc_name": "BOEING_2022_10K",
+          "question": "Has Boeing reported any materially important ongoing legal battles from FY2022?",
+          "gold_answer": "Yes. Multiple lawsuits have been filed against Boeing resulting from a 2018 Lion Air crash and a 2019 Ethiopian Airlines crash.",
+          "answer": "Figures:\n- Boeing says multiple legal actions remain filed from the Lion Air and Ethiopian Airlines accidents, and that it \u201ccannot reasonably estimate a range of loss\u201d for remaining pending lawsuits or other matters related to the accidents and the 737 MAX (page 112).\n- Boeing also says the Embraer dispute is currently in arbitration and that it \u201ccannot reasonably estimate a range of loss, if any,\u201d from that arbitration (page 112).\n- Boeing\u2019s risk disclosure says litigation and government inquiries are unpredictable and an adverse decision could have a material effect on financial position and results of operations (page 15).\n\nAssessment:\n- The filing does identify ongoing legal matters in FY2022, but it does not say they were already material in dollar terms or that a material loss was recorded.\n- The language \u201ccannot reasonably estimate a range of loss\u201d indicates unresolved exposure, but the company also notes it believed, based on current information, that outcomes would not have a material effect in general legal proceedings disclosure (page 112).\n- So the filing shows ongoing legal battles with potential materiality, but not a confirmed materially important legal loss already recognized from FY2022.\n\nAnswer: Yes\u2014Boeing disclosed ongoing legal matters from FY2022, including the 737 MAX-related lawsuits and the Embraer arbitration, but it did not quantify them as already materially impactful losses.",
+          "retrieved_pages": [
+            112,
+            15,
+            28,
+            30,
+            31
+          ],
+          "correct": true,
+          "judge_reason": "The candidate correctly answers yes and identifies the key ongoing lawsuits from the Lion Air and Ethiopian Airlines crashes, with extra details that do not contradict the gold answer.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 17969,
+          "latency_ms": 1910.5054999818094,
+          "error": null,
+          "queries": [
+            "Has Boeing reported any materially important ongoing legal battles from FY2022?"
+          ],
+          "answer_chars": 1425,
+          "input_tokens": 4042,
+          "output_tokens": 282,
+          "cache_read_tokens": 3840,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 2,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              112,
+              15
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.0017085
+        },
+        {
+          "id": "financebench_id_01148",
+          "doc_name": "AMCOR_2023_10K",
+          "question": "What industry does AMCOR primarily operate in?",
+          "gold_answer": "Amcor is a global leader in packaging production for various use cases.",
+          "answer": "Figures:\n- Amcor is a global leader in developing and producing responsible packaging for food, beverage, pharmaceutical, medical, home and personal-care, and other products (page 29).\n- The company develops and produces a broad range of packaging products including flexible packaging, rigid packaging containers, specialty cartons, and closures (page 54).\n\nAssessment:\n- The filing describes Amcor as a packaging company, specifically focused on responsible packaging solutions across multiple end markets.\n\nAnswer: AMCOR primarily operates in the packaging industry.",
+          "retrieved_pages": [
+            29,
+            54,
+            4,
+            5,
+            8
+          ],
+          "correct": true,
+          "judge_reason": "The candidate correctly identifies Amcor as primarily operating in the packaging industry, consistent with the gold answer describing it as a global leader in packaging production.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 16662,
+          "latency_ms": 1355.6716250022873,
+          "error": null,
+          "queries": [
+            "What industry does AMCOR primarily operate in?"
+          ],
+          "answer_chars": 569,
+          "input_tokens": 3478,
+          "output_tokens": 105,
+          "cache_read_tokens": 3328,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 0,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              29,
+              54
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": null,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.0008346
+        },
+        {
+          "id": "financebench_id_01198",
+          "doc_name": "AMD_2022_10K",
+          "question": "What drove revenue change as of the FY22 for AMD?",
+          "gold_answer": "In 2022, AMD reported Higher sales of their EPYC server processors, higher semi-custom product sales, and the inclusion of Xilinx embedded product sales",
+          "answer": "Figures:\n- Total net revenue FY2022: $23,601 million; FY2021: $16,434 million (page 47)\n- Data Center net revenue FY2022: $6,043 million; FY2021: $3,694 million (page 47)\n- Client net revenue FY2022: $6,201 million; FY2021: $6,887 million (page 47)\n- Gaming net revenue FY2022: $6,805 million; FY2021: $5,607 million (page 47)\n- Embedded net revenue FY2022: $4,552 million; FY2021: $246 million (page 47)\n- Management\u2019s discussion of the revenue drivers for 2022 vs. 2021 (page 42)\n\nCalculation:\n- Total net revenue change = $23,601 million - $16,434 million = $7,167 million increase.\n- The filing says this increase was driven by:\n  - Data Center segment revenue up 64% due to higher sales of EPYC server processors.\n  - Gaming segment revenue up 21% due to higher semi-custom product sales.\n  - Embedded segment revenue increased significantly due to inclusion of Xilinx embedded product sales.\n  - Client segment revenue fell 10% due to lower processor shipments from weak PC market conditions and inventory correction, partially offset by a 19% increase in average selling price.\n\nAssessment:\nAMD\u2019s FY22 revenue increase was mainly driven by strong growth in Data Center, Gaming, and especially Embedded after the Xilinx acquisition, which more than offset the decline in Client revenue. The filing specifically attributes the growth to higher EPYC sales, higher semi-custom gaming sales, and Xilinx-related embedded revenue, while Client was hurt by PC market weakness and inventory correction.\n\nAnswer: AMD\u2019s FY22 revenue increased primarily because of higher Data Center revenue from EPYC server processor sales, higher Gaming revenue from semi-custom product sales, and a large Embedded revenue boost from the Xilinx acquisition, which more than offset the decline in Client revenue due to weak PC demand and inventory correction.",
+          "retrieved_pages": [
+            47,
+            42,
+            48,
+            5,
+            43
+          ],
+          "correct": true,
+          "judge_reason": "The candidate matches the gold answer\u2019s stated drivers of AMD\u2019s FY22 revenue increase\u2014higher EPYC server processor sales, higher semi-custom product sales, and inclusion of Xilinx embedded product sales\u2014and the extra segment detail is consistent.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 19718,
+          "latency_ms": 2128.1632920145057,
+          "error": null,
+          "queries": [
+            "What drove revenue change as of the FY22 for AMD?"
+          ],
+          "answer_chars": 1839,
+          "input_tokens": 4615,
+          "output_tokens": 430,
+          "cache_read_tokens": 4480,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 17,
+            "untraceable_numbers": [
+              "$7,167 million"
+            ],
+            "cited_pages": [
+              47,
+              42
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": true
+          },
+          "cost_usd": 0.00237225
+        },
+        {
+          "id": "financebench_id_01279",
+          "doc_name": "AMD_2022_10K",
+          "question": "Among operations, investing, and financing activities, which brought in the most (or lost the least) cash flow for AMD in FY22?",
+          "gold_answer": "In 2022, AMD brought in the most cashflow from Operations",
+          "answer": "Figures:\n- Net cash provided by operating activities FY22: $3,565 million (page 57)\n- Net cash provided by investing activities FY22: $1,999 million (page 57)\n- Net cash used in financing activities FY22: $(3,264) million (page 57)\n\nCalculation:\n- Operating activities: +$3,565 million\n- Investing activities: +$1,999 million\n- Financing activities: -$3,264 million\n\nCompare the three:\n- Highest cash inflow = operating activities at +$3,565 million\n- Least cash outflow = also operating activities, since it is positive and larger than investing activities\n\nAssessment:\nAmong the three activity categories, operating activities brought in the most cash in FY22. Financing activities used the most cash.\n\nAnswer: Operating activities brought in the most cash flow for AMD in FY22, at $3,565 million.",
+          "retrieved_pages": [
+            57,
+            51,
+            58,
+            50,
+            47
+          ],
+          "correct": true,
+          "judge_reason": "The candidate correctly identifies operating activities as the largest cash inflow in FY22, matching the gold answer.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 13208,
+          "latency_ms": 1427.5772919645533,
+          "error": null,
+          "queries": [
+            "Among operations, investing, and financing activities, which brought in the most (or lost the least) cash flow for AMD in FY22?"
+          ],
+          "answer_chars": 799,
+          "input_tokens": 3478,
+          "output_tokens": 196,
+          "cache_read_tokens": 3328,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 8,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              57
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.0012441
+        },
+        {
+          "id": "financebench_id_01290",
+          "doc_name": "BOEING_2022_10K",
+          "question": "Who are the primary customers of Boeing as of FY2022?",
+          "gold_answer": "Boeing's primary customers as of FY2022 are a limited number of commercial airlines and the US government. The US government accounted for 40% of Boeing's total revenues in FY2022.",
+          "answer": "Figures:\n- Revenues by customer location in FY2022: United States $39,218 million; non-U.S. revenues $27,374 million (page 113)\n- Revenues from the U.S. government, including foreign military sales through the U.S. government, represented 40% of consolidated revenues in 2022 (page 113)\n- BDS FY2022 revenues: $23,162 million, or 35% of total company revenues (page 36)\n- Boeing states it is one of the largest defense contractors in the U.S. and that BDS supports customers in defense, intelligence, communications, security, space and services (page 21)\n- Boeing says approximately 70% of Commercial Airplanes\u2019 total backlog is with non-U.S. airlines (page 29)\n\nAssessment:\nThe filing indicates Boeing\u2019s largest customer base in FY2022 was the U.S. government, which accounted for 40% of consolidated revenues, including foreign military sales through the U.S. government. By customer location, the United States was the largest revenue region at $39,218 million. Boeing also serves commercial airline customers globally, with a large portion of Commercial Airplanes backlog tied to non-U.S. airlines.\n\nAnswer: Boeing\u2019s primary customers in FY2022 were the U.S. government and, more broadly, commercial airline customers worldwide, with the United States as the largest customer location and about 40% of revenues tied to the U.S. government.",
+          "retrieved_pages": [
+            113,
+            21,
+            29,
+            36,
+            4
+          ],
+          "correct": true,
+          "judge_reason": "The candidate identifies the same primary customers\u2014commercial airlines and the U.S. government\u2014and correctly states that the U.S. government accounted for about 40% of FY2022 revenues.",
+          "page_hit": false,
+          "evidence_hit": false,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 15657,
+          "latency_ms": 1836.054166953545,
+          "error": null,
+          "queries": [
+            "Who are the primary customers of Boeing as of FY2022?"
+          ],
+          "answer_chars": 1344,
+          "input_tokens": 3423,
+          "output_tokens": 304,
+          "cache_read_tokens": 3200,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 9,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              113,
+              36,
+              21,
+              29
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.00177525
+        },
+        {
+          "id": "financebench_id_01328",
+          "doc_name": "PEPSICO_2022_10K",
+          "question": "What is the quantity of restructuring costs directly outlined in Pepsico's income statements for FY2022? If restructuring costs are not explicitly outlined then state 0.",
+          "gold_answer": "Pepsico's restructuring costs in FY2022 amounted to $411 million .",
+          "answer": "Figures:\n- Restructuring and impairment charges FY2022: $411 million (page 77)\n- Consolidated Statement of Income FY2022 does not include a separate line item for restructuring costs; it shows net revenue, cost of sales, gross profit, SG&A, gain associated with the Juice Transaction, impairment of intangible assets, operating profit, and other items (page 61)\n\nAssessment:\n- The income statement on page 61 does not explicitly outline a standalone restructuring cost line item for FY2022.\n- The restructuring and impairment charges are disclosed in Note 3 on page 77, but not directly as a separate line on the FY2022 income statement.\n\nAnswer: 0",
+          "retrieved_pages": [
+            77,
+            48,
+            63,
+            61,
+            62
+          ],
+          "correct": false,
+          "judge_reason": "The gold answer says PepsiCo's FY2022 restructuring costs were $411 million, but the candidate concludes 0 by focusing on the absence of a separate income statement line item.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 10141,
+          "latency_ms": 1267.8942080237903,
+          "error": null,
+          "queries": [
+            "What is the quantity of restructuring costs directly outlined in Pepsico's income statements for FY2022? If restructuring costs are not explicitly outlined then state 0."
+          ],
+          "answer_chars": 648,
+          "input_tokens": 3042,
+          "output_tokens": 143,
+          "cache_read_tokens": 2944,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 3,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              77,
+              61
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.0009377999999999999
+        },
+        {
+          "id": "financebench_id_01351",
+          "doc_name": "AMERICANEXPRESS_2022_10K",
+          "question": "How much has the effective tax rate of American Express changed between FY2021 and FY2022?",
+          "gold_answer": "The effective tax rate for American Express has changed/dropped from 24.6% in FY 2021 to 21.6% in FY 2022.",
+          "answer": "Figures:\n- Effective tax rate FY2022: 21.6% (page 48)\n- Effective tax rate FY2021: 24.6% (page 48)\n\nCalculation:\n- Change = 21.6% - 24.6% = -3.0 percentage points\n- So, the effective tax rate decreased by 3.0 percentage points year over year.\n\nAnswer: American Express\u2019s effective tax rate decreased by 3.0 percentage points from FY2021 to FY2022.",
+          "retrieved_pages": [
+            48,
+            145,
+            40,
+            0,
+            44
+          ],
+          "correct": true,
+          "judge_reason": "The candidate correctly states that the effective tax rate went from 24.6% in FY2021 to 21.6% in FY2022, a decrease of 3.0 percentage points.",
+          "page_hit": false,
+          "evidence_hit": false,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 15569,
+          "latency_ms": 1226.4978340244852,
+          "error": null,
+          "queries": [
+            "How much has the effective tax rate of American Express changed between FY2021 and FY2022?"
+          ],
+          "answer_chars": 347,
+          "input_tokens": 3974,
+          "output_tokens": 115,
+          "cache_read_tokens": 3840,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 7,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              48
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.000906
+        },
+        {
+          "id": "financebench_id_01964",
+          "doc_name": "AMERICANEXPRESS_2022_10K",
+          "question": "What was the largest liability in American Express's Balance Sheet in 2022?",
+          "gold_answer": "Customer deposits",
+          "answer": "1. Figures:\n- Customer deposits: $110,239 million in 2022 (page 97)\n- Accounts payable: $12,133 million in 2022 (page 97)\n- Short-term borrowings: $1,348 million in 2022 (page 97)\n- Long-term debt: $42,573 million in 2022 (page 97)\n- Other liabilities: $37,350 million in 2022 (page 97)\n\n2. Calculation:\n- Compare the 2022 liability balances listed on the balance sheet:\n  - Customer deposits = $110,239 million\n  - Long-term debt = $42,573 million\n  - Other liabilities = $37,350 million\n  - Accounts payable = $12,133 million\n  - Short-term borrowings = $1,348 million\n- The largest is customer deposits at $110,239 million.\n\nAnswer: The largest liability in American Express\u2019s 2022 balance sheet was customer deposits, at $110,239 million (page 97).",
+          "retrieved_pages": [
+            125,
+            151,
+            126,
+            97,
+            124
+          ],
+          "correct": true,
+          "judge_reason": "The candidate correctly identifies customer deposits as the largest 2022 liability and provides a consistent amount that matches the gold answer.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 12784,
+          "latency_ms": 1676.6225000028498,
+          "error": null,
+          "queries": [
+            "What was the largest liability in American Express's Balance Sheet in 2022?"
+          ],
+          "answer_chars": 752,
+          "input_tokens": 3605,
+          "output_tokens": 224,
+          "cache_read_tokens": 3456,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 12,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              97
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.00137895
+        },
+        {
+          "id": "financebench_id_01981",
+          "doc_name": "AMERICANEXPRESS_2022_10K",
+          "question": "Was American Express able to retain card members during 2022?",
+          "gold_answer": "Yes",
+          "answer": "Figures:\n- Card Member retention remained high in 2022 (page 44)\n- Net card fees increased 17% year over year, with record new card acquisitions in 2022 (page 44)\n\nAssessment:\nThe filing explicitly says Card Member retention remained high in 2022, which indicates American Express was able to retain card members during the year. The increase in net card fees alongside record new card acquisitions is also consistent with strong retention and engagement.\n\nAnswer: Yes, American Express was able to retain card members during 2022, as the filing says Card Member retention remained high (page 44).",
+          "retrieved_pages": [
+            44,
+            5,
+            4,
+            6,
+            88
+          ],
+          "correct": true,
+          "judge_reason": "The candidate matches the gold answer by concluding yes and citing the filing\u2019s statement that card member retention remained high in 2022.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 21623,
+          "latency_ms": 1904.641792003531,
+          "error": null,
+          "queries": [
+            "Was American Express able to retain card members during 2022?"
+          ],
+          "answer_chars": 597,
+          "input_tokens": 4276,
+          "output_tokens": 133,
+          "cache_read_tokens": 4096,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 1,
+            "untraceable_numbers": [],
+            "cited_pages": [
+              44
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": false
+          },
+          "cost_usd": 0.0010407
+        },
+        {
+          "id": "financebench_id_03620",
+          "doc_name": "PEPSICO_2022_10K",
+          "question": "What is the FY2022 unadjusted EBITDA less capex for PepsiCo? Define unadjusted EBITDA as unadjusted operating income + depreciation and amortization [from cash flow statement]. Answer in USD millions. Respond to the question by assuming the perspective of an investment analyst who can only use the details shown within the statement of cash flows and the income statement.",
+          "gold_answer": "$9068.00",
+          "answer": "Figures:\n- Operating profit FY2022: $11,512 million (page 61)\n- Depreciation and amortization FY2022: $2,763 million (page 63)\n- Capital spending FY2022: $5,207 million (page 63)\n\nCalculation:\n- Unadjusted EBITDA = unadjusted operating income + depreciation and amortization\n- Unadjusted EBITDA = $11,512 million + $2,763 million = $14,275 million\n- Unadjusted EBITDA less capex = $14,275 million - $5,207 million = $9,068 million\n\nAnswer: $9,068 million",
+          "retrieved_pages": [
+            63,
+            47,
+            48,
+            61,
+            55
+          ],
+          "correct": true,
+          "judge_reason": "The candidate uses the stated operating profit, depreciation and amortization, and capital spending to compute $9,068 million, which matches the gold answer exactly.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 10855,
+          "latency_ms": 1508.1292500253767,
+          "error": null,
+          "queries": [
+            "What is the FY2022 unadjusted EBITDA less capex for PepsiCo? Define unadjusted EBITDA as unadjusted operating income + depreciation and amortization [from cash flow statement]. Answer in USD millions. Respond to the question by assuming the perspective of an investment analyst who can only use the details shown within the statement of cash flows and the income statement."
+          ],
+          "answer_chars": 454,
+          "input_tokens": 3398,
+          "output_tokens": 143,
+          "cache_read_tokens": 3200,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 10,
+            "untraceable_numbers": [
+              "$14,275 million",
+              "$14,275 million",
+              "$9,068 million",
+              "$9,068 million"
+            ],
+            "cited_pages": [
+              61,
+              63
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": true
+          },
+          "cost_usd": 0.001032
+        },
+        {
+          "id": "financebench_id_04481",
+          "doc_name": "PEPSICO_2022_10K",
+          "question": "What is the FY2022 unadjusted EBITDA % margin for PepsiCo? Calculate unadjusted EBITDA using unadjusted operating income and D&A (from cash flow statement). Give a response to the question by relying on the details shown in the statement of cash flows and the P&L statement.",
+          "gold_answer": "16.5%",
+          "answer": "Figures:\n- FY2022 net revenue: $86,392 million (page 61)\n- FY2022 operating profit (unadjusted operating income): $11,512 million (page 61)\n- FY2022 depreciation and amortization: $2,763 million (page 63)\n\nCalculation:\n- Unadjusted EBITDA = operating profit + depreciation and amortization\n- = $11,512 million + $2,763 million\n- = $14,275 million\n\n- EBITDA margin = unadjusted EBITDA / net revenue\n- = $14,275 million / $86,392 million\n- = 0.1652\n- = 16.5% (rounded at the end)\n\nAnswer: PepsiCo\u2019s FY2022 unadjusted EBITDA margin was 16.5%.",
+          "retrieved_pages": [
+            63,
+            61,
+            39,
+            55,
+            48
+          ],
+          "correct": true,
+          "judge_reason": "The candidate correctly uses FY2022 operating income plus D&A to compute unadjusted EBITDA and divides by net revenue to get 16.5%, matching the gold answer.",
+          "page_hit": true,
+          "evidence_hit": true,
+          "refusal": false,
+          "distinct_pages": 5,
+          "context_chars": 12306,
+          "latency_ms": 1434.0760000050068,
+          "error": null,
+          "queries": [
+            "What is the FY2022 unadjusted EBITDA % margin for PepsiCo? Calculate unadjusted EBITDA using unadjusted operating income and D&A (from cash flow statement). Give a response to the question by relying on the details shown in the statement of cash flows and the P&L statement."
+          ],
+          "answer_chars": 539,
+          "input_tokens": 3524,
+          "output_tokens": 174,
+          "cache_read_tokens": 3328,
+          "tool_calls": null,
+          "steps": null,
+          "llm_usage": null,
+          "timing": null,
+          "checklist": null,
+          "groundedness": {
+            "numbers": 11,
+            "untraceable_numbers": [
+              "$14,275 million",
+              "$14,275 million",
+              "0.1652",
+              "16.5%",
+              "16.5%"
+            ],
+            "cited_pages": [
+              61,
+              63
+            ],
+            "invalid_citations": [],
+            "figure_on_cited_page": true,
+            "tool_claims": 0,
+            "false_tool_claims": [],
+            "flagged": true
+          },
+          "cost_usd": 0.0011795999999999998
+        }
+      ]
+    }
+  ],
+  "question_ci": {
+    "accuracy": {
+      "mean": 0.8,
+      "ci_low": 0.6666666666666666,
+      "ci_high": 0.9333333333333333
+    },
+    "page_hit_rate": {
+      "mean": 0.6666666666666666,
+      "ci_low": 0.5,
+      "ci_high": 0.8333333333333334
+    },
+    "evidence_hit_rate": {
+      "mean": 0.6666666666666666,
+      "ci_low": 0.5,
+      "ci_high": 0.8333333333333334
+    },
+    "refusal_rate": {
+      "mean": 0.03333333333333333,
+      "ci_low": 0.0,
+      "ci_high": 0.1
+    }
+  }
+}

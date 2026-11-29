@@ -1,25 +1,38 @@
 """Run the FinanceBench eval and save the results to results/<name>.json.
 
 Usage:
-    uv run python -m stockdesk.evals.runner --name 001_naive_1000 [--runs 3] [--split dev] [--force]
+    uv run python -m stockdesk.evals.runner --name 001_naive_1000 [--runs 3] [--split dev]
+        [--concurrency 4] [--force]
 
 ANSWER_MODE=agent answers with the LangGraph agent instead of the RAG pipeline; its records also
 hold the tool calls and steps. Page and evidence hit then use every page the agent's searches
 returned.
 
-Questions run sequentially. A failing question is recorded with its error and the run continues.
+Within a run, up to --concurrency questions (default EVAL_CONCURRENCY, 4) are answered and
+judged at once, each in a worker thread; runs follow one another, and records are kept in
+question-id order, so a results file has the same shape and order as a sequential run
+(--concurrency 1). Rate-limit and 5xx errors from the API are retried with exponential backoff
+(honoring Retry-After). A question that still fails is recorded with its error and the run
+continues. Per-question latency is measured per question, so it can rise under concurrency if
+the API or the database is the bottleneck.
 """
 
 import argparse
+import asyncio
 import json
+import logging
 import math
+import random
 import statistics
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+
+import openai
 
 from stockdesk import agent, rag
 from stockdesk.config import get_settings
@@ -38,6 +51,14 @@ from stockdesk.evals.metrics import (
 )
 from stockdesk.evals.stats import question_cis
 from stockdesk.rag import build_context
+from stockdesk.store import get_store
+
+log = logging.getLogger("stockdesk.evals.runner")
+# retried with backoff: the API is busy, not the request wrong
+RETRYABLE = (openai.RateLimitError, openai.InternalServerError)
+RETRY_ATTEMPTS = 6
+RETRY_BASE_S = 2.0
+RETRY_MAX_S = 60.0
 
 RESULTS_DIR = ROOT / "results"
 SUMMARY_METRICS = [
@@ -216,6 +237,39 @@ def retrieved_text(docs: list) -> dict[int, str]:
     return pages
 
 
+def retry_delay(error: Exception, attempt: int, rng: Callable[[], float] = random.random) -> float:
+    """Seconds to wait before retry number attempt+1: exponential with jitter, at least the
+    server's Retry-After, capped at RETRY_MAX_S."""
+    delay = RETRY_BASE_S * 2**attempt * (0.5 + rng())
+    response = getattr(error, "response", None)
+    retry_after = response.headers.get("retry-after") if response is not None else None
+    try:
+        delay = max(delay, float(retry_after)) if retry_after else delay
+    except ValueError:
+        pass
+    return min(delay, RETRY_MAX_S)
+
+
+def call_with_retry[T](
+    fn: Callable[[], T],
+    attempts: int = RETRY_ATTEMPTS,
+    sleep: Callable[[float], None] = time.sleep,
+) -> T:
+    """fn(), retried on RETRYABLE errors; the last error is raised."""
+    for attempt in range(attempts):
+        try:
+            return fn()
+        except RETRYABLE as e:
+            if attempt == attempts - 1:
+                raise
+            delay = retry_delay(e, attempt)
+            log.warning(
+                "%s; retry %d/%d in %.1f s", type(e).__name__, attempt + 1, attempts - 1, delay
+            )
+            sleep(delay)
+    raise AssertionError("unreachable")
+
+
 def evaluate_case(case: EvalCase) -> QuestionRecord:
     """Answer, score and judge one case. Never raises: errors are recorded on the record."""
     record = QuestionRecord(
@@ -235,13 +289,15 @@ def evaluate_case(case: EvalCase) -> QuestionRecord:
         latency_ms=None,
         error=None,
     )
+    answer_fn = agent.answer if get_settings().answer_mode == "agent" else rag.answer
+
+    def timed_answer():
+        start = time.perf_counter()  # latency of the attempt that succeeded
+        out = answer_fn(case.question, case.doc_name)
+        return out, (time.perf_counter() - start) * 1000
+
     try:
-        start = time.perf_counter()
-        if get_settings().answer_mode == "agent":
-            result = agent.answer(case.question, case.doc_name)
-        else:
-            result = rag.answer(case.question, case.doc_name)
-        record.latency_ms = (time.perf_counter() - start) * 1000
+        result, record.latency_ms = call_with_retry(timed_answer)
     except Exception as e:  # noqa: BLE001 - one bad question must not stop the run
         record.error = f"answer: {type(e).__name__}: {e}"
         return record
@@ -276,12 +332,47 @@ def evaluate_case(case: EvalCase) -> QuestionRecord:
     record.groundedness = check_record(asdict(record), retrieved_text(result.docs))
 
     try:
-        verdict = judge(case.question, case.gold_answer, result.answer)
+        verdict = call_with_retry(lambda: judge(case.question, case.gold_answer, result.answer))
         record.correct = verdict.correct
         record.judge_reason = verdict.reason
     except Exception as e:  # noqa: BLE001
         record.error = f"judge: {type(e).__name__}: {e}"
     return record
+
+
+Progress = Callable[[int, EvalCase, QuestionRecord], None]
+
+
+def run_cases(
+    cases: list[EvalCase], concurrency: int = 1, on_done: Progress | None = None
+) -> list[QuestionRecord]:
+    """evaluate_case for every case, at most `concurrency` at a time; records in case order."""
+    if concurrency <= 1:
+        records = []
+        for i, case in enumerate(cases, 1):
+            records.append(evaluate_case(case))
+            if on_done:
+                on_done(i, case, records[-1])
+        return records
+    return asyncio.run(_run_concurrently(cases, concurrency, on_done))
+
+
+async def _run_concurrently(
+    cases: list[EvalCase], concurrency: int, on_done: Progress | None
+) -> list[QuestionRecord]:
+    semaphore = asyncio.Semaphore(concurrency)
+    done = 0
+
+    async def one(case: EvalCase) -> QuestionRecord:
+        nonlocal done
+        async with semaphore:
+            record = await asyncio.to_thread(evaluate_case, case)
+        done += 1
+        if on_done:
+            on_done(done, case, record)
+        return record
+
+    return list(await asyncio.gather(*(one(c) for c in cases)))  # gather keeps case order
 
 
 def git_state() -> dict[str, str | bool | None]:
@@ -317,10 +408,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--split", choices=SPLITS, default="dev", help="dev (tuning, default), test (held out), all"
     )
+    parser.add_argument(
+        "--concurrency", type=int, default=None, help="questions at once (default EVAL_CONCURRENCY)"
+    )
     parser.add_argument("--force", action="store_true", help="overwrite an existing results file")
     args = parser.parse_args(argv)
     if args.runs < 1:
         parser.error("--runs must be >= 1")
+    concurrency = args.concurrency or get_settings().eval_concurrency
+    if concurrency < 1:
+        parser.error("--concurrency must be >= 1")
 
     out_path: Path = RESULTS_DIR / f"{args.name}.json"
     if out_path.exists() and not args.force:
@@ -335,18 +432,20 @@ def main(argv: list[str] | None = None) -> int:
     started = datetime.now(UTC)
     git = git_state()
     cases = load_cases(split=args.split)
-    print(f"split: {args.split} ({len(cases)} questions)")
+    print(f"split: {args.split} ({len(cases)} questions), concurrency {concurrency}")
+    get_store()  # build the store once, before any worker thread needs it
+    wall_start = time.perf_counter()
     runs = []
     for run_idx in range(1, args.runs + 1):
-        records = []
-        for i, case in enumerate(cases, 1):
-            record = evaluate_case(case)
-            records.append(record)
+
+        def progress(i: int, case: EvalCase, record: QuestionRecord, run_idx: int = run_idx):
             status = "ERROR" if record.error else ("correct" if record.correct else "wrong")
             latency = f"{record.latency_ms:.0f}ms" if record.latency_ms is not None else "-"
             print(
                 f"[run {run_idx}/{args.runs}] {i:>2}/{len(cases)} {case.id}  {status:<7} {latency}"
             )
+
+        records = run_cases(cases, concurrency, progress)
         runs.append({"summary": summarize_run(records), "records": [asdict(r) for r in records]})
 
     summaries = [r["summary"] for r in runs]
@@ -380,6 +479,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  {metric:<20} 95% CI over questions {ci['ci_low']:.3f}–{ci['ci_high']:.3f}")
     if git["dirty"]:
         print("  warning: uncommitted changes; results may not match the recorded commit")
+    print(f"  wall clock           {time.perf_counter() - wall_start:.1f} s")
     print(f"wrote {display_path(out_path)}")
     return 0
 

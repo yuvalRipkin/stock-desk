@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     # HTTP service (stockdesk.api); not part of an experiment's config
     api_request_timeout_s: float = Field(default=60.0, gt=0)  # /ask: 504 after this
+    eval_concurrency: int = Field(default=4, ge=1)  # evals.runner: questions answered at once
 
     # Experiment config. Defaults are experiment 012 (RAG) and 016 (agent settings).
     table: str = "naive_1000_large"
@@ -92,7 +93,13 @@ class Settings(BaseSettings):
 
 
 # Infrastructure, secrets and service settings: left out of results files' config.
-SERVICE_SETTINGS = {"database_url", "openai_api_key", "log_level", "api_request_timeout_s"}
+SERVICE_SETTINGS = {
+    "database_url",
+    "openai_api_key",
+    "log_level",
+    "api_request_timeout_s",
+    "eval_concurrency",
+}
 
 
 @cache

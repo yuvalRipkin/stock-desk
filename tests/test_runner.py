@@ -224,3 +224,88 @@ def test_cost_usd_is_none_for_unpriced_models_or_missing_tokens():
 def test_summarize_run_averages_cost():
     records = [record(cost_usd=0.01), record(cost_usd=0.03), record(cost_usd=None)]
     assert summarize_run(records)["avg_cost_usd"] == pytest.approx(0.02)
+
+
+# --- concurrency and retries --------------------------------------------------------------------
+
+import threading  # noqa: E402
+import time  # noqa: E402
+
+import httpx  # noqa: E402
+import openai  # noqa: E402
+
+from stockdesk.evals import runner  # noqa: E402
+from stockdesk.evals.dataset import EvalCase  # noqa: E402
+
+
+def cases(n: int) -> list[EvalCase]:
+    return [EvalCase(f"id_{i:02d}", "DOC", f"q{i}", "g", [1], ["e"]) for i in range(n)]
+
+
+def test_run_cases_keeps_case_order_and_bounds_concurrency(monkeypatch):
+    lock, active, peak = threading.Lock(), [0], [0]
+
+    def fake_evaluate(case: EvalCase) -> QuestionRecord:
+        with lock:
+            active[0] += 1
+            peak[0] = max(peak[0], active[0])
+        time.sleep(0.02 * (int(case.id[-2:]) % 3))  # finish out of order
+        with lock:
+            active[0] -= 1
+        return record(id=case.id)
+
+    monkeypatch.setattr(runner, "evaluate_case", fake_evaluate)
+    done = []
+    records = runner.run_cases(cases(12), concurrency=4, on_done=lambda i, c, r: done.append(i))
+    assert [r.id for r in records] == [c.id for c in cases(12)]
+    assert 1 < peak[0] <= 4
+    assert sorted(done) == list(range(1, 13))
+
+
+def test_run_cases_sequential_matches_concurrent(monkeypatch):
+    monkeypatch.setattr(runner, "evaluate_case", lambda case: record(id=case.id))
+    assert runner.run_cases(cases(5), 1) == runner.run_cases(cases(5), 3)
+
+
+def rate_limit(retry_after: str | None = None) -> openai.RateLimitError:
+    headers = {"retry-after": retry_after} if retry_after else {}
+    request = httpx.Request("POST", "https://api.openai.test/v1/chat/completions")
+    response = httpx.Response(429, headers=headers, request=request)
+    return openai.RateLimitError("rate limited", response=response, body=None)
+
+
+def test_call_with_retry_retries_rate_limits_then_succeeds():
+    calls, sleeps = [], []
+
+    def flaky():
+        calls.append(1)
+        if len(calls) < 3:
+            raise rate_limit()
+        return "ok"
+
+    assert runner.call_with_retry(flaky, attempts=5, sleep=sleeps.append) == "ok"
+    assert len(calls) == 3 and len(sleeps) == 2 and sleeps[1] > 0
+
+
+def test_call_with_retry_gives_up_and_does_not_retry_other_errors():
+    sleeps = []
+    with pytest.raises(openai.RateLimitError):
+        runner.call_with_retry(lambda: (_ for _ in ()).throw(rate_limit()), 3, sleeps.append)
+    assert len(sleeps) == 2
+    calls = []
+
+    def bad():
+        calls.append(1)
+        raise ValueError("not retryable")
+
+    with pytest.raises(ValueError):
+        runner.call_with_retry(bad, 5, sleeps.append)
+    assert len(calls) == 1
+
+
+def test_retry_delay_is_exponential_honors_retry_after_and_is_capped():
+    mid = lambda: 0.5  # noqa: E731 - jitter factor 1.0
+    assert runner.retry_delay(rate_limit(), 0, mid) == runner.RETRY_BASE_S
+    assert runner.retry_delay(rate_limit(), 2, mid) == runner.RETRY_BASE_S * 4
+    assert runner.retry_delay(rate_limit("30"), 0, mid) == 30.0
+    assert runner.retry_delay(rate_limit(), 20, mid) == runner.RETRY_MAX_S

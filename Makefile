@@ -39,12 +39,13 @@ endif
 	uv run python -m stockdesk.ask --doc $(DOC) "$(Q)"
 
 RUNS ?= 3
+CONCURRENCY ?= 4
 
 eval:
 ifndef NAME
 	$(error usage: make eval NAME=001_naive_1000 [RUNS=3] [SPLIT=dev])
 endif
-	uv run python -m stockdesk.evals.runner --name $(NAME) --runs $(RUNS) --split $(SPLIT)
+	uv run python -m stockdesk.evals.runner --name $(NAME) --runs $(RUNS) --split $(SPLIT) --concurrency $(CONCURRENCY)
 
 # groundedness metrics for existing results files (reads the pages table; no RAG, agent or judge)
 grounded:
