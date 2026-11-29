@@ -4,6 +4,7 @@ import re
 from functools import cache
 
 import sqlalchemy as sa
+from langchain_core.embeddings import Embeddings
 from langchain_openai import OpenAIEmbeddings
 from langchain_postgres import Column, PGEngine, PGVectorStore
 
@@ -179,10 +180,28 @@ def list_filings() -> list[dict]:
         return []
 
 
+def ensure_extension(database_url: str) -> None:
+    """Create the pgvector extension if it is missing (db/init.sql does it for docker compose;
+    a bare Postgres, like a CI service container, needs it done here)."""
+    engine = sa.create_engine(database_url)
+    try:
+        with engine.begin() as conn:
+            conn.execute(sa.text("CREATE EXTENSION IF NOT EXISTS vector"))
+    finally:
+        engine.dispose()
+
+
+def embedding_service() -> Embeddings:
+    """The embedding client for EMBEDDING_MODEL (tests replace it with a local fake)."""
+    settings = get_settings()
+    return OpenAIEmbeddings(model=settings.embedding_model, api_key=settings.openai_api_key)
+
+
 @cache
 def get_store() -> PGVectorStore:
     """Return the vector store for the configured table, creating the table if needed."""
     settings = get_settings()
+    ensure_extension(settings.database_url)
     check_dimension(
         settings.table,
         table_dimension(settings.database_url, settings.table),
@@ -203,8 +222,6 @@ def get_store() -> PGVectorStore:
     return PGVectorStore.create_sync(
         engine=engine,
         table_name=settings.table,
-        embedding_service=OpenAIEmbeddings(
-            model=settings.embedding_model, api_key=settings.openai_api_key
-        ),
+        embedding_service=embedding_service(),
         metadata_columns=[c.name for c in metadata_columns()],
     )

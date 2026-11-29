@@ -21,5 +21,37 @@ jobs:
       - name: Lint
         run: make lint
 
-      - name: Test
+      - name: Test (unit; network blocked by tests/conftest.py)
         run: make test
+
+  # pgvector end to end: ingest a fixture filing with a local hashing embedding, then retrieve.
+  # No OpenAI calls.
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: stockdesk
+          POSTGRES_PASSWORD: stockdesk
+          POSTGRES_DB: stockdesk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U stockdesk -d stockdesk"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://stockdesk:stockdesk@localhost:5432/stockdesk
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Integration tests
+        run: make test-integration

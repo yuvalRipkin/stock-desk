@@ -1,7 +1,7 @@
 # dev (the tuning filings), test (held out) or all
 SPLIT ?= dev
 
-.PHONY: install db-up db-down serve fetch ingest pages ask eval grounded compare judge-sample judge-score lint format test
+.PHONY: install db-up db-down serve fetch ingest pages ask eval grounded compare judge-sample judge-score lint format test test-integration
 
 install:
 	uv sync
@@ -79,3 +79,7 @@ format:
 
 test:
 	uv run pytest
+
+# needs DATABASE_URL pointing at a pgvector database it may write to (creates and drops it_chunks)
+test-integration:
+	uv run pytest -m integration
