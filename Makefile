@@ -1,7 +1,7 @@
 # dev (the tuning filings), test (held out) or all
 SPLIT ?= dev
 
-.PHONY: install db-up db-down fetch ingest pages ask eval grounded compare lint format test
+.PHONY: install db-up db-down fetch ingest pages ask eval grounded compare judge-sample judge-score lint format test
 
 install:
 	uv sync
@@ -55,6 +55,14 @@ ifndef FILES
 	$(error usage: make compare FILES="results/012_prompt_v2.json results/016_agent.json" [METRIC=correct])
 endif
 	uv run python -m stockdesk.evals.stats $(FILES) --metric $(or $(METRIC),correct)
+
+# judge validation: write results/judge_validation.csv to label (refuses to overwrite labels),
+# then score the labeled CSV into results/judge_validation.json
+judge-sample:
+	uv run python -m stockdesk.evals.judge_validation sample
+
+judge-score:
+	uv run python -m stockdesk.evals.judge_validation score
 
 lint:
 	uv run ruff check .

@@ -105,6 +105,13 @@ Each run answers every question of the split (30 on dev, 120 on test) with `stoc
   every full-page config (011 on, and the test runs' final config), since the retrieved text is the
   whole page; the tables show evidence hit, with page hit in parentheses where it differs.
 - **Refusal rate:** how often the answer is only "Not found in the filing."
+- **Judge validation** (`evals/judge_validation.py`; labels pending): `make judge-sample` drew
+  80 judge-graded answers from 013 and 016 (seed 0; 40 judged correct, 40 incorrect; refusals
+  excluded, as the judge never sees them) into `results/judge_validation.csv`, with an empty
+  `human_label` column. Once a human has labeled it, `make judge-score` reports agreement,
+  Cohen's kappa, the confusion matrix and each verdict's precision (the sample is 50/50 by
+  verdict, so agreement is not the judge's accuracy on all answers) into
+  `results/judge_validation.json`.
 - **Cost:** the answering model's recorded tokens at list price (`PRICES_PER_1M` in
   `evals/runner.py`; cached input at its own price), per question (`cost_usd`) and averaged.
   Judge, query-rewrite and embedding calls are not included. The per-question costs quoted below
@@ -301,7 +308,8 @@ cited page that was never retrieved. Flags do not predict wrong answers.
   - 020 (done, not adopted): list tools and arithmetic discipline with the full answer format.
   - Next: run 016 once on test.
 - **Phase 4: Eval quality** (in progress): groundedness checks (numbers, citations, `calculate`
-  claims; done), judge validation against human labels, eval in CI.
+  claims; done), judge validation against human labels (sample and scorer done, labels pending),
+  eval in CI.
 - **Phase 5: Observability and UI** (planned): tracing, Gradio UI. Cost per question is recorded
   by the eval runner.
 
