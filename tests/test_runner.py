@@ -198,3 +198,29 @@ def test_summarize_run_calculate_ms_is_none_without_calculate_calls():
 
     assert s["avg_calculate_ms"] is None
     assert s["avg_model_calls"] == 2
+
+
+# --- cost -------------------------------------------------------------------------------------
+
+
+def test_cost_usd_bills_cached_input_at_the_cached_price():
+    from stockdesk.evals.runner import cost_usd
+
+    # 016's averages: 14,626 in / 384 out, no cache reads -> ~$0.0127 (README)
+    assert cost_usd("gpt-5.4-mini", 14_626, 384) == pytest.approx(0.0127, abs=5e-5)
+    # 019's averages with measured cache reads -> ~$0.0069 (README)
+    assert cost_usd("gpt-5.4-mini", 9_408, 252, 1_880) == pytest.approx(0.0069, abs=5e-5)
+    assert cost_usd("gpt-5.4-mini", 1_000_000, 0, 1_000_000) == pytest.approx(0.075)
+
+
+def test_cost_usd_is_none_for_unpriced_models_or_missing_tokens():
+    from stockdesk.evals.runner import cost_usd
+
+    assert cost_usd("some-other-model", 100, 10) is None
+    assert cost_usd(None, 100, 10) is None
+    assert cost_usd("gpt-5.4-mini", None, 10) is None
+
+
+def test_summarize_run_averages_cost():
+    records = [record(cost_usd=0.01), record(cost_usd=0.03), record(cost_usd=None)]
+    assert summarize_run(records)["avg_cost_usd"] == pytest.approx(0.02)

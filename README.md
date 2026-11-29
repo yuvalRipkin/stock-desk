@@ -105,6 +105,10 @@ Each run answers every question of the split (30 on dev, 120 on test) with `stoc
   every full-page config (011 on, and the test runs' final config), since the retrieved text is the
   whole page; the tables show evidence hit, with page hit in parentheses where it differs.
 - **Refusal rate:** how often the answer is only "Not found in the filing."
+- **Cost:** the answering model's recorded tokens at list price (`PRICES_PER_1M` in
+  `evals/runner.py`; cached input at its own price), per question (`cost_usd`) and averaged.
+  Judge, query-rewrite and embedding calls are not included. The per-question costs quoted below
+  are the same formula applied to older files' average tokens.
 - **Groundedness** (`evals/groundedness.py`; does not change the metrics above): every number in
   the answer must be on a retrieved page, in a `calculate` result from the trace, or in the
   question (rounding and million/billion scaling allowed; years, page numbers and list numbering
@@ -271,7 +275,8 @@ cited page that was never retrieved. Flags do not predict wrong answers.
   - Next: run 016 once on test.
 - **Phase 4: Eval quality** (in progress): groundedness checks (numbers, citations, `calculate`
   claims; done), judge validation against human labels, eval in CI.
-- **Phase 5: Observability and UI** (planned): tracing, cost per question, Gradio UI.
+- **Phase 5: Observability and UI** (planned): tracing, Gradio UI. Cost per question is recorded
+  by the eval runner.
 
 ## License
 

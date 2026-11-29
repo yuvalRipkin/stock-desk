@@ -39,6 +39,12 @@ from stockdesk.evals.stats import question_cis
 from stockdesk.rag import build_context
 
 RESULTS_DIR = ROOT / "results"
+# List price in USD per 1M tokens of each answering model: input, cached input, output. These
+# reproduce the costs in the README (016: ~$0.0127 per question). Check them against the
+# provider's price page before adding a model or trusting a new run's cost.
+PRICES_PER_1M = {
+    "gpt-5.4-mini": {"input": 0.75, "cached_input": 0.075, "output": 4.50},
+}
 SUMMARY_METRICS = [
     "accuracy",
     "page_hit_rate",
@@ -54,6 +60,7 @@ SUMMARY_METRICS = [
     "avg_input_tokens",
     "avg_output_tokens",
     "avg_cache_read_tokens",
+    "avg_cost_usd",  # answering model only (no judge, rewrites or embeddings); None if unpriced
 ]
 # ANSWER_MODE=agent timing breakdown (from 017): per question unless the comment says otherwise
 TIMING_METRICS = [
@@ -102,6 +109,28 @@ class QuestionRecord:
     timing: dict | None = None  # agent: graph.timing_summary() breakdown; None pre-017
     checklist: dict | None = None  # AGENT_PREFETCH_PROMPT=v2: agent.checklist.summarize()
     groundedness: dict | None = None  # evals.groundedness.check_record(); None in older files
+    cost_usd: float | None = None  # answering model's tokens at PRICES_PER_1M; None if unknown
+
+
+def cost_usd(
+    model: str | None,
+    input_tokens: int | None,
+    output_tokens: int | None,
+    cache_read_tokens: int | None = None,
+) -> float | None:
+    """List-price cost of a question's LLM calls; None for an unpriced model or missing tokens.
+
+    input_tokens includes cache_read_tokens, which are billed at the cached-input price.
+    """
+    prices = PRICES_PER_1M.get(model or "")
+    if prices is None or input_tokens is None or output_tokens is None:
+        return None
+    cached = cache_read_tokens or 0
+    return (
+        (input_tokens - cached) * prices["input"]
+        + cached * prices["cached_input"]
+        + output_tokens * prices["output"]
+    ) / 1e6
 
 
 # --- aggregation (pure) -----------------------------------------------------------------------
@@ -170,6 +199,7 @@ def summarize_tokens_and_timing(ok: list[QuestionRecord]) -> dict[str, float | i
         "avg_input_tokens": mean_or_none([r.input_tokens for r in ok]),
         "avg_output_tokens": mean_or_none([r.output_tokens for r in ok]),
         "avg_cache_read_tokens": mean_or_none([r.cache_read_tokens for r in ok]),
+        "avg_cost_usd": mean_or_none([r.cost_usd for r in ok]),
     }
     if not timed:
         return result | dict.fromkeys(TIMING_METRICS)
@@ -254,6 +284,12 @@ def evaluate_case(case: EvalCase) -> QuestionRecord:
     record.input_tokens = result.input_tokens
     record.output_tokens = result.output_tokens
     record.cache_read_tokens = result.cache_read_tokens
+    record.cost_usd = cost_usd(
+        get_settings().llm_model,
+        result.input_tokens,
+        result.output_tokens,
+        result.cache_read_tokens,
+    )
     if isinstance(result, agent.AgentResult):
         record.tool_calls = [asdict(call) for call in result.tool_calls]
         record.steps = result.steps
@@ -294,10 +330,10 @@ def display_path(path: Path) -> str:
     return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
 
 
-def format_metric(stats: dict[str, float | None]) -> str:
+def format_metric(stats: dict[str, float | None], digits: int = 3) -> str:
     if stats["mean"] is None:
         return "n/a"
-    return f"{stats['mean']:.3f} ± {stats['std']:.3f}"
+    return f"{stats['mean']:.{digits}f} ± {stats['std']:.{digits}f}"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -364,7 +400,8 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"\n{args.name}: {args.split}, {len(cases)} cases x {args.runs} runs (mean ± run std)")
     for metric in SUMMARY_METRICS:
-        print(f"  {metric:<20} {format_metric(aggregate_stats[metric])}")
+        digits = 5 if metric == "avg_cost_usd" else 3
+        print(f"  {metric:<20} {format_metric(aggregate_stats[metric], digits)}")
     for metric, ci in results["question_ci"].items():
         print(f"  {metric:<20} 95% CI over questions {ci['ci_low']:.3f}–{ci['ci_high']:.3f}")
     if git["dirty"]:
