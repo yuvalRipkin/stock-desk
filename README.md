@@ -123,42 +123,48 @@ answer and the judge's reason. The runner refuses to overwrite an existing file 
 ### Held-out test (120 questions, 79 filings)
 
 Day-1 config (001) vs final config (012), each evaluated on the test split once (one eval of
-3 runs each), with no decisions made on test. Values are means over the 3 runs ± std across them.
+3 runs each), with no decisions made on test. Accuracy: mean over the 3 runs, [95% bootstrap CI
+over the 120 questions], ± run-to-run std. The run-to-run std is the spread across reruns of the
+same questions (model and judge nondeterminism); it is not the score's uncertainty, the CI is.
 
-| Run | Config | Accuracy | Evidence hit (page hit) | Refusal | Context chars |
+| Run | Config | Accuracy [95% CI] ± run std | Evidence hit (page hit) | Refusal | Context chars |
 |---|---|---|---|---|---|
-| [014_test_baseline](results/014_test_baseline.json) | 001: naive, k=5, 3-small, prompt v1 | 38.1% ± 1.3 | 47.5% (53.3%) | 40.0% ± 1.7 | 4.5k |
-| [013_test_final](results/013_test_final.json) | 012: expand, k=10, 5 pages, no exhibits, 3-large, prompt v2 | 71.9% ± 1.7 | 79.2% | 5.0% ± 0.8 | 15.5k |
+| [014_test_baseline](results/014_test_baseline.json) | 001: naive, k=5, 3-small, prompt v1 | 38.1% [29.7–46.4] ± 1.3 | 47.5% (53.3%) | 40.0% ± 1.7 | 4.5k |
+| [013_test_final](results/013_test_final.json) | 012: expand, k=10, 5 pages, no exhibits, 3-large, prompt v2 | 71.9% [64.2–79.4] ± 1.7 | 79.2% | 5.0% ± 0.8 | 15.5k |
 
-+33.8 points on unseen questions, matching the dev gain (+34.4), so the tuning generalizes.
+Paired over the 120 questions, 013 − 014 is +33.9 points [95% CI +25.3 to +42.5]; 51 questions
+up, 2 down; McNemar p < 0.001. The dev gain was +34.4, so the dev-tuned config held up on unseen
+questions.
 Latency is left out: the two runs ran in parallel, which inflated it. Retrieval is filtered to
 the question's filing (single-document setting), so these numbers are not directly comparable
 to FinanceBench results over a shared store of all filings.
 
 ### Experiments (dev: 30 questions, 5 filings)
 
-3 runs. Values are mean ± std across runs.
+3 runs. Accuracy: mean, [95% bootstrap CI over the 30 questions], ± run-to-run std. Evidence hit
+and refusal: mean ± run-to-run std. The CIs are about ±15 points wide: 30 questions cannot
+separate most of these configs.
 
-| Experiment | Retriever | Chunking | k | Accuracy | Evidence hit (page hit) | Refusal | Latency p50 / p95 |
+| Experiment | Retriever | Chunking | k | Accuracy [95% CI] ± run std | Evidence hit (page hit) | Refusal | Latency p50 / p95 |
 |---|---|---|---|---|---|---|---|
-| [001_naive_1000](results/001_naive_1000.json) | naive | 1000 / 200 overlap | 5 | 38.9% ± 5.1 | 40.0% (50.0%) | 34.4% ± 5.1 | 1.38 s / 2.31 s |
-| [002_k10](results/002_k10.json) | naive | 1000 / 200 overlap | 10 | 50.0% ± 3.3 | 50.0% (63.3%) | 21.1% ± 1.9 | 1.43 s / 2.39 s |
-| [003_dedup_k5](results/003_dedup_k5.json) | dedup (1 chunk/page) | 1000 / 200 overlap | 5 | 33.3% ± 3.3 | 40.0% (53.3%) | 35.6% ± 1.9 | 1.33 s / 2.26 s |
-| [004_dedup_k10](results/004_dedup_k10.json) | dedup (1 chunk/page) | 1000 / 200 overlap | 10 | 45.6% ± 5.1 | 50.0% (66.7%) | 26.7% ± 0.0 | 1.48 s / 2.25 s |
-| [005_expand_k10](results/005_expand_k10.json) | expand (full pages, max 5) | 1000 / 200 overlap | 10 | 54.4% ± 5.1 | 56.7% (53.3%) | 20.0% ± 0.0 | 1.55 s / 4.41 s* |
-| [005b_expand_k10_repeat](results/005b_expand_k10_repeat.json) | repeat of 005 (same code and config) | 1000 / 200 overlap | 10 | 48.9% ± 1.9 | 56.7% (53.3%) | 20.0% ± 3.3 | 1.50 s / 4.59 s* |
-| [006_expand_k10_p8](results/006_expand_k10_p8.json) | expand (full pages, max 8) | 1000 / 200 overlap | 10 | 56.7% ± 3.3 | 63.3% | 20.0% ± 3.3 | 1.57 s / 4.23 s* |
-| [007_expand_p5_noexhibits](results/007_expand_p5_noexhibits.json) | expand (full pages, max 5), exhibits excluded | 1000 / 200 overlap | 10 | 55.6% ± 1.9 | 63.3% (60.0%) | 15.6% ± 1.9 | 1.51 s / 4.33 s* |
-| [008_rewrite_multi](results/008_rewrite_multi.json) | 007 + multi-query rewriting (3 rewrites, RRF) | 1000 / 200 overlap | 10 per query | 54.4% ± 13.5 | 64.4% ± 6.9 (63.3%) | 11.1% ± 5.1 | 4.48 s / 8.41 s* |
-| [009_section_header](results/009_section_header.json) | 007 on section-header chunks | 1000 / 200 overlap, `[section]` header | 10 | 48.9% ± 1.9 | 63.3% (60.0%) | 26.7% ± 3.3 | 1.10 s / 3.82 s* |
-| [010_rerank](results/010_rerank.json) | 007 + cross-encoder re-ranking (bge-reranker-base, 30 candidates) | 1000 / 200 overlap | 30 → re-ranked | 45.6% ± 1.9 | 43.3% | 34.4% ± 3.8 | 1.91 s / 5.36 s* |
-| [011_large_embedding](results/011_large_embedding.json) | 007 on `text-embedding-3-large` (3072 dims) | 1000 / 200 overlap | 10 | 67.8% ± 5.1 | 66.7% | 7.8% ± 1.9 | 1.21 s / 3.78 s* |
-| [012_prompt_v2](results/012_prompt_v2.json) | 011 + answer prompt v2 (figures, steps, `Answer:` line) | 1000 / 200 overlap | 10 | 73.3% ± 5.8 | 66.7% | 4.4% ± 1.9 | 1.87 s / 5.07 s* |
-| [015_hybrid_bm25](results/015_hybrid_bm25.json) | 012 + BM25 hybrid (BM25 k=10, fused with RRF) | 1000 / 200 overlap | 10 + 10 BM25 | 61.1% ± 3.8 | 56.7% | 6.7% ± 0.0 | 2.86 s / 7.07 s* |
-| [016_agent](results/016_agent.json) | 012's retrieval as a LangGraph agent tool (`search_filings`, `calculate`, ≤ 6 calls) | 1000 / 200 overlap | 10 per search | 83.3% ± 3.3 | 87.8% ± 3.8 | 0.0% ± 0.0 | 5.52 s / 10.59 s* |
-| [017_agent_prefetch](results/017_agent_prefetch.json) | 016 + prefetch: the question verbatim searched before the first model call | 1000 / 200 overlap | 10 per search | 70.0% ± 3.3 | 76.7% | 0.0% ± 0.0 | 3.28 s / 7.91 s* |
-| [018_agent_checklist](results/018_agent_checklist.json) | 017 + evidence checklist (missing items must be searched) | 1000 / 200 overlap | 10 per search | 70.0% ± 8.8 | 75.6% ± 5.1 | 0.0% ± 0.0 | 4.12 s / 8.99 s* |
-| [019_agent_v2](results/019_agent_v2.json) | 016 + list tools (≤ 3 queries / 10 expressions per call), arithmetic discipline, short answer | 1000 / 200 overlap | 10 per query | 75.6% ± 3.8 | 85.6% ± 1.9 | 1.1% ± 1.9 | 4.57 s / 8.17 s* |
+| [001_naive_1000](results/001_naive_1000.json) | naive | 1000 / 200 overlap | 5 | 38.9% [22.2–55.6] ± 5.1 | 40.0% (50.0%) | 34.4% ± 5.1 | 1.38 s / 2.31 s |
+| [002_k10](results/002_k10.json) | naive | 1000 / 200 overlap | 10 | 50.0% [34.4–65.6] ± 3.3 | 50.0% (63.3%) | 21.1% ± 1.9 | 1.43 s / 2.39 s |
+| [003_dedup_k5](results/003_dedup_k5.json) | dedup (1 chunk/page) | 1000 / 200 overlap | 5 | 33.3% [17.8–50.0] ± 3.3 | 40.0% (53.3%) | 35.6% ± 1.9 | 1.33 s / 2.26 s |
+| [004_dedup_k10](results/004_dedup_k10.json) | dedup (1 chunk/page) | 1000 / 200 overlap | 10 | 45.6% [30.0–61.1] ± 5.1 | 50.0% (66.7%) | 26.7% ± 0.0 | 1.48 s / 2.25 s |
+| [005_expand_k10](results/005_expand_k10.json) | expand (full pages, max 5) | 1000 / 200 overlap | 10 | 54.4% [37.8–71.1] ± 5.1 | 56.7% (53.3%) | 20.0% ± 0.0 | 1.55 s / 4.41 s* |
+| [005b_expand_k10_repeat](results/005b_expand_k10_repeat.json) | repeat of 005 (same code and config) | 1000 / 200 overlap | 10 | 48.9% [33.3–65.6] ± 1.9 | 56.7% (53.3%) | 20.0% ± 3.3 | 1.50 s / 4.59 s* |
+| [006_expand_k10_p8](results/006_expand_k10_p8.json) | expand (full pages, max 8) | 1000 / 200 overlap | 10 | 56.7% [41.1–72.2] ± 3.3 | 63.3% | 20.0% ± 3.3 | 1.57 s / 4.23 s* |
+| [007_expand_p5_noexhibits](results/007_expand_p5_noexhibits.json) | expand (full pages, max 5), exhibits excluded | 1000 / 200 overlap | 10 | 55.6% [38.9–72.2] ± 1.9 | 63.3% (60.0%) | 15.6% ± 1.9 | 1.51 s / 4.33 s* |
+| [008_rewrite_multi](results/008_rewrite_multi.json) | 007 + multi-query rewriting (3 rewrites, RRF) | 1000 / 200 overlap | 10 per query | 54.4% [40.0–68.9] ± 13.5 | 64.4% ± 6.9 (63.3%) | 11.1% ± 5.1 | 4.48 s / 8.41 s* |
+| [009_section_header](results/009_section_header.json) | 007 on section-header chunks | 1000 / 200 overlap, `[section]` header | 10 | 48.9% [33.3–64.4] ± 1.9 | 63.3% (60.0%) | 26.7% ± 3.3 | 1.10 s / 3.82 s* |
+| [010_rerank](results/010_rerank.json) | 007 + cross-encoder re-ranking (bge-reranker-base, 30 candidates) | 1000 / 200 overlap | 30 → re-ranked | 45.6% [28.9–62.2] ± 1.9 | 43.3% | 34.4% ± 3.8 | 1.91 s / 5.36 s* |
+| [011_large_embedding](results/011_large_embedding.json) | 007 on `text-embedding-3-large` (3072 dims) | 1000 / 200 overlap | 10 | 67.8% [52.2–82.2] ± 5.1 | 66.7% | 7.8% ± 1.9 | 1.21 s / 3.78 s* |
+| [012_prompt_v2](results/012_prompt_v2.json) | 011 + answer prompt v2 (figures, steps, `Answer:` line) | 1000 / 200 overlap | 10 | 73.3% [58.9–86.7] ± 5.8 | 66.7% | 4.4% ± 1.9 | 1.87 s / 5.07 s* |
+| [015_hybrid_bm25](results/015_hybrid_bm25.json) | 012 + BM25 hybrid (BM25 k=10, fused with RRF) | 1000 / 200 overlap | 10 + 10 BM25 | 61.1% [44.4–76.7] ± 3.8 | 56.7% | 6.7% ± 0.0 | 2.86 s / 7.07 s* |
+| [016_agent](results/016_agent.json) | 012's retrieval as a LangGraph agent tool (`search_filings`, `calculate`, ≤ 6 calls) | 1000 / 200 overlap | 10 per search | 83.3% [72.2–93.3] ± 3.3 | 87.8% ± 3.8 | 0.0% ± 0.0 | 5.52 s / 10.59 s* |
+| [017_agent_prefetch](results/017_agent_prefetch.json) | 016 + prefetch: the question verbatim searched before the first model call | 1000 / 200 overlap | 10 per search | 70.0% [55.6–83.3] ± 3.3 | 76.7% | 0.0% ± 0.0 | 3.28 s / 7.91 s* |
+| [018_agent_checklist](results/018_agent_checklist.json) | 017 + evidence checklist (missing items must be searched) | 1000 / 200 overlap | 10 per search | 70.0% [55.6–83.3] ± 8.8 | 75.6% ± 5.1 | 0.0% ± 0.0 | 4.12 s / 8.99 s* |
+| [019_agent_v2](results/019_agent_v2.json) | 016 + list tools (≤ 3 queries / 10 expressions per call), arithmetic discipline, short answer | 1000 / 200 overlap | 10 per query | 75.6% [61.1–87.8] ± 3.8 | 85.6% ± 1.9 | 1.1% ± 1.9 | 4.57 s / 8.17 s* |
 
 All experiments answer with `gpt-5.4-mini` and are judged by `gpt-5.4`; 001–010 embed with
 `text-embedding-3-small`, 011 with `text-embedding-3-large`. \*p95 includes a cold start (the
@@ -169,36 +175,57 @@ Hypotheses and example questions: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md).
 "Answer:" line is (v3); hedged answers go to the judge. All results are rescored to v3 (v2 changed
 9 of 720 records, v3 changed 4, all in 012).
 
-- **002 (k=10):** +11 points accuracy, +3 evidence questions over 001. Adopted.
-- **003 / 004 (one chunk per page):** worse; same-page chunks are one split passage. Rejected.
-- **005 (page expansion, 5 pages):** evidence hit 56.7%, best so far, but the cap cuts 3 gold
-  pages. Adopted.
-- **005b (repeat of 005):** same retrieval, accuracy −5.5. Accuracy noise is about ±7 points, so
-  retrieval is judged by evidence hit.
-- **006 (8 pages):** evidence hit 63.3%, at +47% context. Deferred.
-- **007 (exhibits excluded):** 006's evidence hit at 005's context. Adopted; best config.
-- **008 (multi-query rewriting):** no measurable gain; adds retrieval variance and 3x latency.
-  Rejected.
-- **009 (section-header chunking):** same evidence hit, refusals +11 points; headers dilute
-  number-dense statement chunks. Rejected.
-- **010 (cross-encoder re-ranking):** evidence hit 43.3% vs 63.3% (−6 questions); confident on
-  statement tables, near-random on prose questions. Rejected; code removed.
-- **011 (text-embedding-3-large):** accuracy 67.8% vs 55.6% (+12.2, beyond the noise floor),
-  refusals halved, no latency cost. Adopted.
-- **012 (answer prompt v2):** accuracy 73.3% vs 67.8% (+5.5, within noise but consistent: 6
-  questions up, 2 down, identical retrieval); refusals 4.4%. Adopted; now the default config.
-- **015 (BM25 + vector hybrid):** evidence hit 56.7% vs 66.7% (−3 questions), accuracy 61.1% vs
-  73.3% (−12.2, beyond noise); BM25-only pages displace vector's 4th–5th pages. Rejected.
-- **016 (LangGraph agent):** accuracy 83.3% vs 73.3% (+10.0, beyond noise), evidence hit 87.8%;
+**Comparisons** (`make compare FILES="a.json b.json"`, `stockdesk.evals.stats`): B − A paired
+over the same questions, as [95% bootstrap CI] (10,000 resamples of questions), questions up /
+down (mean over runs), and an exact McNemar test on majority-of-runs outcomes. *Significant*: the
+CI excludes 0 and p < 0.05. *Suggestive*: only the CI excludes 0. Accuracy unless stated.
+
+Earlier versions judged changes against a "±7-point noise floor" taken from 005b. That was wrong:
+it came from one rerun, it measured only rerun nondeterminism on the same 30 questions (not how
+much a score depends on which questions are in the split), and it was used as a threshold without
+a test. The comparisons below replace it.
+
+- **002 (k=10) vs 001:** +11.1 [+1.1, +22.2], 7 up / 2 down, p = 0.22: suggestive. Evidence hit
+  +3 questions, none lost. Adopted.
+- **003 / 004 (one chunk per page):** −5.6 [−18.9, +7.8] vs 001 and −4.4 [−15.6, +7.8] vs 002;
+  evidence unchanged. No gain, and same-page chunks are one split passage. Rejected.
+- **005 (page expansion, 5 pages) vs 002:** evidence hit +6.7 [−10.0, +23.3] (4 up / 2 down),
+  accuracy +4.4 [−5.6, +16.7]: not significant. Adopted for the mechanism (a passage split across
+  chunks arrives whole); the cap cuts 3 gold pages.
+- **005b (repeat of 005):** −5.6 [−15.6, +3.3] with identical retrieval: run-to-run variation, not
+  a noise floor (see above).
+- **006 (8 pages) vs 005:** evidence hit +6.7 [0.0, +16.7] (2 up / 0 down), at +47% context.
+  Deferred.
+- **007 (exhibits excluded) vs 005:** evidence hit +6.7 [0.0, +16.7] (2 up / 0 down), 006's
+  evidence hit at 005's context; accuracy +1.1 [−7.8, +10.0]. Adopted.
+- **008 (multi-query rewriting) vs 007:** −1.1 [−10.0, +7.8]; evidence hit +1.1 [−13.3, +15.6].
+  No gain, run-to-run std 13.5, 3x latency. Rejected.
+- **009 (section-header chunking) vs 007:** −6.7 [−17.8, +3.3], same evidence per question,
+  refusals +11 points; headers dilute number-dense statement chunks. Rejected.
+- **010 (cross-encoder re-ranking) vs 007:** evidence hit −20.0 [−36.7, −3.3] (1 up / 7 down,
+  p = 0.07): suggestive; accuracy −10.0 [−26.7, +6.7]. Near-random on prose questions. Rejected;
+  code removed.
+- **011 (text-embedding-3-large) vs 007:** +12.2 [+1.1, +25.6], 7 up / 3 down, p = 0.06:
+  suggestive. Refusals halved, no latency cost. Adopted.
+- **012 (answer prompt v2) vs 011:** +5.6 [−1.1, +13.3], 6 up / 2 down, p = 0.25: not
+  significant; identical retrieval, refusals 4.4%. Adopted; now the default config.
+- **015 (BM25 + vector hybrid) vs 012:** −12.2 [−24.4, −1.1], 3 up / 8 down, p = 0.13:
+  suggestive. Evidence hit −3 questions, none gained; BM25-only pages displace vector's 4th–5th
+  pages. Rejected.
+- **016 (LangGraph agent) vs 012:** +10.0 [−2.2, +23.3], 8 up / 4 down, p = 0.69: promising, not
+  significant. Evidence hit +21.1 [+5.6, +37.8] (p = 0.04, significant), but over all its searches' pages
+  (6.1 distinct pages and 24.6k context chars vs 5.0 and 15.9k), so not at a matched budget.
   ~$0.0127 vs ~$0.0041 per question at list price (3.1x, before prompt caching), p50 5.5 s vs
   1.9 s. No invented figures, but copying errors into `calculate` and cited calls that never ran.
-  Stepping stone, not final.
-- **017 / 018 (prefetch the verbatim question; + evidence checklist):** accuracy 70.0% vs 83.3%
-  (−13.3, beyond noise), evidence hit 76.7% / 75.6% vs 87.8%. The agent's own first query beats
-  the verbatim one. Latency is decided by model calls (~2 s each), not retrieval. Rejected.
-- **019 (agent v2: list tools, arithmetic discipline, short answer):** accuracy 75.6% vs 83.3%
-  (−7.7, at the noise edge); p50 4.6 s vs 5.5 s, ~$0.0069 vs ~$0.0127 per question. No copying
-  errors (vs 3); the short format likely cuts reasoning on judgment questions. Rejected.
+  Stepping stone; not run on test.
+- **017 / 018 (prefetch the verbatim question; + evidence checklist) vs 016:** −13.3 [−23.3, −3.3]
+  (1 up / 10 down, p = 0.13) and −13.3 [−22.2, −4.4] (1 up / 12 down, p = 0.38): suggestive. The
+  agent's own first query beats the verbatim one. Latency is decided by model calls (~2 s each),
+  not retrieval. Rejected.
+- **019 (agent v2: list tools, arithmetic discipline, short answer) vs 016:** −7.8 [−18.9, +2.2],
+  3 up / 7 down, p = 0.38: not significant either way. p50 4.6 s vs 5.5 s, ~$0.0069 vs ~$0.0127
+  per question. No copying errors (vs 3); the short format likely cuts reasoning on judgment
+  questions. Rejected on direction; the data does not rule out no change.
 
 ### Groundedness (dev, pooled over 3 runs; correct / wrong answers)
 
