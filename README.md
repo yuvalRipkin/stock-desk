@@ -5,18 +5,47 @@ well it does against the [FinanceBench](https://github.com/patronus-ai/financebe
 
 What exists today:
 
-- **RAG over 5 filings.** The 10-Ks listed in `data_manifest.txt` are split into 1000-character
-  chunks, embedded with OpenAI `text-embedding-3-large`, and stored in PostgreSQL with pgvector.
-  A question is answered by vector search over one filing (top 10 chunks, attached exhibits
-  excluded), the full text of the first 5 distinct pages, and an LLM prompted to answer only
-  from those pages: list the figures it uses with their pages, show any arithmetic, and end with
-  an "Answer:" line, or reply "Not found in the filing." This is experiment 012 and the default.
-  The agent below (016) is more accurate on the held-out test split (79.4% vs 71.9%, +7.5
+- **RAG.** FinanceBench filings are split into 1000-character chunks, embedded with OpenAI
+  `text-embedding-3-large`, and stored in PostgreSQL with pgvector (5 dev filings in
+  `data_manifest.txt`, 79 held-out ones in `data_manifest_test.txt`). A question is answered by
+  vector search over one filing (top 10 chunks, attached exhibits excluded), the full text of the
+  first 5 distinct pages, and an LLM prompted to answer only from those pages: list the figures it
+  uses with their pages, show any arithmetic, and end with an "Answer:" line, or reply "Not found
+  in the filing." This is experiment 012 and the default (`ANSWER_MODE=rag`).
+- **Agent** (`ANSWER_MODE=agent`, experiment 016). A LangGraph ReAct loop with two tools,
+  `search_filings` (the retrieval above, on the question's filing only) and `calculate` (safe
+  arithmetic). On the held-out test split it is more accurate than RAG (79.4% vs 71.9%, +7.5
   points, significant) at 2.3x the cost per question as measured with prompt caching (3.8x at list
-  price without it); see [Results](#results).
-- **FinanceBench eval.** The 30 FinanceBench questions about those filings are answered by the
-  same code the CLI runs, scored for retrieval (did it find the gold evidence page and text?),
-  and graded by an LLM judge against the gold answer. See [Results](#results).
+  price without it). RAG stays the default until the judge is validated; see [Results](#results).
+- **Eval.** The 150 FinanceBench questions on those filings (30 dev, 120 held-out test) are
+  answered by the same code the CLI and the service run, scored for retrieval, graded by an LLM
+  judge against the gold answer, checked for groundedness, and compared with paired tests.
+- **HTTP service** (FastAPI, Docker), with JSON logs and OpenTelemetry traces; **CI** with unit
+  tests, a pgvector integration test and a gated eval against a committed baseline.
+
+## Architecture
+
+```text
+            ingestion (make ingest)                      query time
+  PDF ──► pages + exhibit cutoff ──► filing_pages, filings ◄───────────┐
+     └──► 1000-char chunks ──► embeddings ──► pgvector table ◄──┐      │
+                                                              search  page text
+  CLI (make ask) ─┐                                             │      │
+  HTTP /ask ──────┼──► rag.answer() ── retrieval.expand ────────┴──────┘
+  eval runner ────┘    agent.answer() ─ search_filings (same retrieval), calculate
+                            │
+                            └──► chat model (gpt-5.4-mini) ──► answer, citations, tokens, cost
+  eval runner ──► judge (gpt-5.4) + retrieval hit + groundedness ──► results/<name>.json
+```
+
+| Module | Role |
+|---|---|
+| `ingestion/` | PDF to pages (with the exhibit cutoff) and chunks; writes pgvector and the pages tables |
+| `retrieval/` | vector search on one filing (`naive`), full-page expansion (`expand`), exhibit filter; BM25 and rewriting (rejected experiments) |
+| `rag.py`, `agent/` | the two answering modes; both take an optional shared chat model |
+| `api/` | FastAPI service: `/ask`, `/health`, `/filings`, one error body |
+| `evals/` | runner (concurrent), metrics, judge, groundedness, paired stats, rescoring, judge validation, CI gate |
+| `observability.py`, `cost.py` | JSON logging and spans; the price table |
 
 ## Quickstart
 
@@ -25,12 +54,12 @@ Requires Python 3.12, [uv](https://docs.astral.sh/uv/), Docker and an OpenAI API
 ```bash
 git clone <this repo> stock-desk && cd stock-desk
 cp .env.example .env   # set OPENAI_API_KEY; LLM_MODEL defaults to gpt-5.4-mini
-make install           # uv sync + pre-commit hooks (ruff check, ruff format)
+make install           # uv sync + pre-commit hooks (ruff check, ruff format, mypy --strict)
 make db-up             # Postgres + pgvector in Docker, waits until healthy
 make fetch             # FinanceBench questions + the 5 PDFs in data_manifest.txt, into data/
 make ingest            # chunk, embed and store the PDFs in naive_1000_large (OpenAI embeddings API),
                        # and write each filing's page text and exhibit cutoff (filing_pages, filings)
-make test
+make test              # unit tests (network blocked); make test-integration needs a pgvector DB
 ```
 
 Then ask a question about one filing:
@@ -57,6 +86,47 @@ numbering FinanceBench uses for its evidence pages.
 Add `ANSWER_MODE=agent` to answer with the LangGraph agent instead (`src/stockdesk/agent/`). It
 calls `search_filings` (the retrieval pipeline above, on `DOC` only) and `calculate` (safe
 arithmetic) up to `MAX_AGENT_STEPS=6` times, and the output also lists its tool calls.
+
+## Run as a service
+
+```bash
+make serve                         # uvicorn on 127.0.0.1:8000 (PORT=8001 to change)
+docker compose up --build api      # or in Docker, next to Postgres (API_PORT if 8000 is taken)
+```
+
+`POST /ask` takes `question`, `doc_name` and an optional `mode` (`rag` or `agent`; default
+`ANSWER_MODE`). `GET /health` checks the database (503 when it is down); `GET /filings` lists the
+ingested filings. OpenAPI docs are at `/docs`.
+
+```bash
+curl -s localhost:8000/ask -H 'Content-Type: application/json' \
+  -d '{"question": "What was total revenue in 2022?", "doc_name": "AMD_2022_10K"}'
+```
+
+```json
+{
+  "request_id": "43d7301c31c84db8bb32df01910af5df",
+  "mode": "rag",
+  "model": "gpt-5.4-mini",
+  "answer": "Figures:\n- Total net revenue 2022: $23,601 million (page 47)\n...",
+  "final_answer": "Total revenue in 2022 was $23,601 million.",
+  "citations": [{"doc_name": "AMD_2022_10K", "page": 47}, {"doc_name": "AMD_2022_10K", "page": 67}],
+  "pages_retrieved": [47, 66, 49, 48, 67],
+  "input_tokens": 3583,
+  "cached_input_tokens": 0,
+  "output_tokens": 71,
+  "cost_usd": 0.00300675,
+  "latency_ms": 5362.7
+}
+```
+
+`citations` are the pages the answer cites that were retrieved (a cited page the model never saw
+is dropped). Errors share one body, `{"error": {"code", "message", "request_id"}}`, and never
+carry a stack trace: 404 unknown `doc_name`, 422 invalid request (without echoing the input), 502
+the OpenAI API failed, 504 timeout (`API_REQUEST_TIMEOUT_S`, default 60), 503 database down. The
+chat model, vector store and embedding client are built once at startup; the synchronous
+answering code runs in a worker thread. The image (`Dockerfile`) is `python:3.12-slim` with uv,
+runs as a non-root user, and holds no data, results or `.env`.
 
 ## Data
 
@@ -114,7 +184,7 @@ Each run answers every question of the split (30 on dev, 120 on test) with `stoc
   verdict, so agreement is not the judge's accuracy on all answers) into
   `results/judge_validation.json`.
 - **Cost:** the answering model's recorded tokens at list price (`PRICES_PER_1M` in
-  `evals/runner.py`; cached input at its own price), per question (`cost_usd`) and averaged.
+  `src/stockdesk/cost.py`; cached input at its own price), per question (`cost_usd`) and averaged.
   Judge, query-rewrite and embedding calls are not included. The per-question costs quoted below
   are the same formula applied to older files' average tokens.
 - **Groundedness** (`evals/groundedness.py`, version 2; does not change the metrics above): a
@@ -144,6 +214,45 @@ pages for all 30 questions and the same accuracy (80.0% both; paired 0.0 [−10.
 Results go to `results/<NAME>.json` with the full config, the git commit, a dirty flag, the
 FinanceBench commit and the questions file's sha256, every answer and the judge's reason. The runner refuses to overwrite an existing file unless you pass
 `--force` (`uv run python -m stockdesk.evals.runner --name ... --force`).
+
+## CI
+
+`.github/workflows/ci.yml`, on every push and pull request:
+
+- **test:** `make lint`, `make typecheck` (mypy `--strict` on `src/`) and `make test`. The unit
+  tests cannot reach the network: `tests/conftest.py` blocks every socket connect and DNS lookup
+  and replaces `OPENAI_API_KEY` with a dummy (psycopg's C client is outside that guard, but no
+  unit test opens a database connection).
+- **integration:** a pgvector service container; `make test-integration` ingests a 5-page
+  fixture filing with a local hashing embedding model and checks retrieval end to end (ranking,
+  exhibit exclusion, page text from the pages table, idempotent re-ingestion). No OpenAI calls.
+
+`.github/workflows/eval.yml`, the **gated eval**, runs only on `workflow_dispatch` or on a pull
+request labeled `run-eval`, with the `OPENAI_API_KEY` secret. It fetches and ingests the 5 dev
+filings, then `make ci-eval` answers a fixed 10-question dev subset once and fails if accuracy is
+more than `max_drop` (0.2) below `ci/eval_baseline.json` (70%, from 012: the questions with the
+same outcome in all 3 runs, 2 per filing). The report is uploaded as an artifact.
+
+Cost per gated run: embedding the 5 dev filings, 842.6k tokens (about $0.11, assuming $0.13 per
+1M for `text-embedding-3-large`, which the price table does not hold); answering, 38.3k input
+and 3.2k output tokens, $0.043 at list price with no cache hits (a local run measured $0.018 with
+cache hits); and 10 judge calls to `gpt-5.4`, about 5.7k input tokens (counted with tiktoken,
+before the structured-output schema), not priced here. About $0.15 plus the judge. A local run
+took 11 s for the eval step and passed (70%).
+
+## Observability
+
+- **Logs:** the service writes one JSON object per line (`stockdesk.observability`), uvicorn's
+  included. Each request logs one `request` line with `request_id`, method, path, status,
+  latency, and for `/ask` the mode, doc_name, tokens, cost and pages retrieved, never the
+  question, prompt, answer or keys. The CLIs log warnings (e.g. rate-limit retries) as plain text.
+- **Traces:** OpenTelemetry spans for the request, each retrieval, each model call (model, input,
+  cached and output tokens, cost) and each tool call. `TRACING=console` (default) prints one JSON
+  span per line; setting `OTEL_EXPORTER_OTLP_ENDPOINT` (or `TRACING=otlp`) exports over OTLP/HTTP;
+  `TRACING=off` disables them. Only the service installs an exporter; the CLI, evals and tests
+  trace nothing.
+- **Request ids:** an `X-Request-ID` header is accepted or generated, returned on every response
+  and in every error body, and attached to logs and the request span.
 
 ## Results
 
@@ -356,11 +465,11 @@ separate correct from wrong answers well enough to replace the judge.
   - 020 (done, not adopted): list tools and arithmetic discipline with the full answer format.
   - 021 (done, rejected): RAG at the agent's context budget (8 pages).
   - 022 (done): 016 on test, 79.4% vs RAG's 71.9% (significant).
-- **Phase 4: Eval quality** (in progress): groundedness checks (numbers, citations, `calculate`
-  claims; done), judge validation against human labels (sample and scorer done, labels pending),
-  eval in CI.
-- **Phase 5: Observability and UI** (planned): tracing, Gradio UI. Cost per question is recorded
-  by the eval runner.
+- **Phase 4: Eval quality** (in progress): groundedness checks (done, version 2), paired
+  significance tests (done), gated eval in CI (done), judge validation against human labels
+  (sample and scorer done, labels pending).
+- **Phase 5: Service, observability and UI** (in progress): FastAPI service in Docker, JSON
+  logs, OpenTelemetry traces and cost per request (done); Gradio UI (planned).
 
 ## License
 
