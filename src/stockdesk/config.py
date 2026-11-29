@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     log_level: str = "INFO"
 
-    # Experiment config. Defaults are the best config so far (experiment 012).
+    # Experiment config. Defaults are experiment 012 (RAG) and 016 (agent settings).
     table: str = "naive_1000_large"
     embedding_model: str = "text-embedding-3-large"
     embedding_dim: int = 3072  # must match embedding_model and the table

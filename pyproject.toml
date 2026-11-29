@@ -1,7 +1,7 @@
 [project]
 name = "stockdesk"
 version = "0.1.0"
-description = "AI research agent for US public companies using SEC filings, price data and technical indicators."
+description = "Question answering over US public companies' SEC filings, evaluated on FinanceBench."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
