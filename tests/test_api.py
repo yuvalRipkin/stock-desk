@@ -85,7 +85,7 @@ def client(monkeypatch: pytest.MonkeyPatch):
         monkeypatch.setattr(api, "read_exhibit_cutoff", check_filing)
         monkeypatch.setattr(rag, "get_retriever", lambda name: fake_retriever)
         monkeypatch.setattr(graph, "get_retriever", lambda name: fake_retriever)
-        c = TestClient(api.create_app(), raise_server_exceptions=False)
+        c = TestClient(api.create_app(observability=False), raise_server_exceptions=False)
         c.__enter__()  # runs the lifespan
         clients.append(c)
         return c
@@ -285,3 +285,111 @@ def test_openapi_documents_the_error_body(client):
     spec = client(FakeChat()).get("/openapi.json").json()
     assert "ErrorResponse" in spec["components"]["schemas"]
     assert set(spec["paths"]) == {"/ask", "/health", "/filings"}
+
+
+# --- observability ----------------------------------------------------------------------------
+
+import json  # noqa: E402
+import logging  # noqa: E402
+
+from opentelemetry.sdk.trace import TracerProvider  # noqa: E402
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor  # noqa: E402
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import (  # noqa: E402
+    InMemorySpanExporter,
+)
+
+from stockdesk import observability as obs  # noqa: E402
+
+SECRET_QUESTION = "What was revenue? zebra-7781"
+
+
+def test_tracing_is_off_in_tests():
+    assert obs._provider is None
+    assert not obs.tracer().start_span("x").is_recording()
+
+
+def test_request_is_logged_as_fields_without_the_question_or_answer(client, caplog):
+    c = client(FakeChat([AIMessage(content=RAG_ANSWER, usage_metadata=usage(4000, 200, 1000))]))
+    with caplog.at_level(logging.INFO, logger="stockdesk.api"):
+        response = c.post("/ask", json={"question": SECRET_QUESTION, "doc_name": "AMD_2022_10K"})
+    [record] = [r for r in caplog.records if r.getMessage() == "request"]
+    fields = record.fields
+    assert fields["status"] == 200 and fields["path"] == "/ask" and fields["mode"] == "rag"
+    assert (fields["input_tokens"], fields["output_tokens"]) == (4000, 200)
+    assert fields["cost_usd"] == response.json()["cost_usd"]
+    assert fields["latency_ms"] >= 0
+    line = obs.JsonFormatter().format(record)
+    assert "zebra-7781" not in line and "23,601" not in line  # no question, no answer
+
+
+def test_error_requests_log_the_error_code(client, caplog):
+    with caplog.at_level(logging.INFO, logger="stockdesk.api"):
+        ask(client(FakeChat()), doc_name="NOPE")
+    [record] = [r for r in caplog.records if r.getMessage() == "request"]
+    assert record.fields["status"] == 404 and record.fields["error"] == "not_found"
+
+
+def test_json_formatter_adds_request_id_and_fields():
+    token = obs.request_id_var.set("rid-1")
+    try:
+        record = logging.LogRecord("x", logging.INFO, __file__, 1, "hello", None, None)
+        record.fields = {"tokens": 5}
+        entry = json.loads(obs.JsonFormatter().format(record))
+    finally:
+        obs.request_id_var.reset(token)
+    assert entry["msg"] == "hello" and entry["request_id"] == "rid-1" and entry["tokens"] == 5
+    assert entry["level"] == "INFO" and "ts" in entry
+
+
+@pytest.fixture
+def spans(monkeypatch):
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    monkeypatch.setattr(obs, "_provider", provider)
+    return exporter
+
+
+def test_rag_request_spans(client, spans):
+    c = client(FakeChat([AIMessage(content=RAG_ANSWER, usage_metadata=usage(4000, 200, 1000))]))
+    ask(c, mode="rag")
+    by_name = {s.name: s for s in spans.get_finished_spans()}
+    assert set(by_name) == {obs.REQUEST_SPAN, obs.RETRIEVAL_SPAN, obs.LLM_SPAN}
+    llm = by_name[obs.LLM_SPAN].attributes
+    assert llm["stockdesk.input_tokens"] == 4000 and llm["stockdesk.cached_input_tokens"] == 1000
+    assert llm["stockdesk.cost_usd"] == pytest.approx(0.003225)
+    request = by_name[obs.REQUEST_SPAN]
+    assert request.attributes["stockdesk.http.status_code"] == 200
+    assert request.attributes["stockdesk.cost_usd"] == pytest.approx(0.003225)
+    # retrieval and the model call are children of the request
+    for name in (obs.RETRIEVAL_SPAN, obs.LLM_SPAN):
+        assert by_name[name].context.trace_id == request.context.trace_id
+
+
+def test_agent_request_spans_cover_model_and_tool_calls(client, spans):
+    replies = [
+        AIMessage(
+            content="",
+            tool_calls=[{"name": "search_filings", "args": {"query": "revenue"}, "id": "c1"}],
+            usage_metadata=usage(500, 20),
+        ),
+        AIMessage(content="Answer: 1", usage_metadata=usage(900, 40)),
+    ]
+    ask(client(FakeChat(replies)), mode="agent")
+    names = [s.name for s in spans.get_finished_spans()]
+    assert names.count(obs.LLM_SPAN) == 2
+    assert names.count(obs.TOOL_SPAN) == 1 and names.count(obs.RETRIEVAL_SPAN) == 1
+    tool = next(s for s in spans.get_finished_spans() if s.name == obs.TOOL_SPAN)
+    assert tool.attributes["stockdesk.tool"] == "search_filings"
+
+
+def test_configure_tracing_modes(monkeypatch):
+    monkeypatch.setattr(obs, "_provider", None)
+    monkeypatch.delenv("TRACING", raising=False)
+    assert obs.configure_tracing("off") == "off" and obs._provider is None
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://127.0.0.1:4318")
+    assert obs.configure_tracing() == "otlp"
+    obs._provider.shutdown()
+    monkeypatch.delenv("OTEL_EXPORTER_OTLP_ENDPOINT")
+    assert obs.configure_tracing() == "console"
+    obs._provider.shutdown()

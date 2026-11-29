@@ -18,6 +18,7 @@ failed, 504 timeout, 503 database unavailable, 500 anything else.
 """
 
 import asyncio
+import logging
 import re
 import time
 import uuid
@@ -35,6 +36,7 @@ from langchain_openai import ChatOpenAI
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from stockdesk import agent, rag
+from stockdesk import observability as obs
 from stockdesk.api.schemas import (
     AskRequest,
     AskResponse,
@@ -57,6 +59,7 @@ from stockdesk.store import (
     read_exhibit_cutoff,
 )
 
+log = logging.getLogger("stockdesk.api")
 REQUEST_ID_HEADER = "X-Request-ID"
 CLIENT_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")  # accepted from the client as-is
 
@@ -91,9 +94,15 @@ def warm_store() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    if app.state.observability:
+        obs.configure_logging(get_settings().log_level)
+        tracing = obs.configure_tracing()
+        log.info("starting", extra={"fields": {"tracing": tracing}})
     app.state.llm = build_llm()
     await run_in_threadpool(warm_store)
     yield
+    if app.state.observability:
+        obs.shutdown_tracing()
 
 
 # --- answering --------------------------------------------------------------------------------
@@ -171,8 +180,10 @@ def error_response(request: Request, status: int, code: str, message: str, detai
     return JSONResponse(status_code=status, content=body, headers=headers)
 
 
-def create_app() -> FastAPI:
+def create_app(observability: bool = True) -> FastAPI:
+    """The app. observability=False skips configuring logging and tracing (tests)."""
     app = FastAPI(title="stock-desk", version="0.1.0", lifespan=lifespan)
+    app.state.observability = observability
     errors: dict[int | str, dict[str, Any]] = {
         code: {"model": ErrorResponse} for code in (404, 422, 500, 502, 503, 504)
     }
@@ -180,15 +191,37 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def request_id(request: Request, call_next):
         client_id = request.headers.get(REQUEST_ID_HEADER, "")
-        request.state.request_id = (
-            client_id if CLIENT_REQUEST_ID.match(client_id) else uuid.uuid4().hex
-        )
-        response = await call_next(request)
-        response.headers[REQUEST_ID_HEADER] = request.state.request_id
-        return response
+        rid = client_id if CLIENT_REQUEST_ID.match(client_id) else uuid.uuid4().hex
+        request.state.request_id = rid
+        request.state.log_fields = {}
+        token = obs.request_id_var.set(rid)
+        start = time.perf_counter()
+        status = 500
+        try:
+            with obs.span(
+                obs.REQUEST_SPAN,
+                request_id=rid,
+                **{"http.method": request.method, "http.route": request.url.path},
+            ) as s:
+                response = await call_next(request)
+                status = response.status_code
+                obs.set_attributes(s, **{"http.status_code": status}, **request.state.log_fields)
+            response.headers[REQUEST_ID_HEADER] = rid
+            return response
+        finally:
+            fields = {
+                "method": request.method,
+                "path": request.url.path,
+                "status": status,
+                "latency_ms": round((time.perf_counter() - start) * 1000, 1),
+                **request.state.log_fields,
+            }
+            log.info("request", extra={"fields": fields})
+            obs.request_id_var.reset(token)
 
     @app.exception_handler(ApiError)
     async def api_error(request: Request, exc: ApiError):
+        request.state.log_fields["error"] = exc.code
         return error_response(request, exc.status, exc.code, exc.message, exc.details)
 
     @app.exception_handler(RequestValidationError)
@@ -206,12 +239,15 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(Exception)
     async def unexpected(request: Request, exc: Exception):
+        # the traceback goes to the server log only, never into the response
+        log.error("unhandled error", exc_info=exc)
         return error_response(request, 500, "internal_error", "internal error")
 
     @app.post("/ask", response_model=AskResponse, responses=errors)
     async def ask(body: AskRequest, request: Request) -> AskResponse:
         settings = get_settings()
         mode = body.mode or settings.answer_mode
+        request.state.log_fields.update(mode=mode, doc_name=body.doc_name)
         start = time.perf_counter()
         llm = request.app.state.llm
         if llm is None:
@@ -220,7 +256,7 @@ def create_app() -> FastAPI:
             lambda: answer_question(body.question, body.doc_name, mode, llm),
             settings.api_request_timeout_s,
         )
-        return AskResponse(
+        response = AskResponse(
             request_id=request.state.request_id,
             mode=mode,
             model=settings.llm_model or "",
@@ -233,6 +269,17 @@ def create_app() -> FastAPI:
             latency_ms=(time.perf_counter() - start) * 1000,
             **fields,
         )
+        # logged and traced: sizes, tokens and cost; never the question or the answer
+        request.state.log_fields.update(
+            model=response.model,
+            input_tokens=response.input_tokens,
+            cached_input_tokens=response.cached_input_tokens,
+            output_tokens=response.output_tokens,
+            cost_usd=response.cost_usd,
+            pages_retrieved=len(response.pages_retrieved),
+            answer_ms=round(response.latency_ms, 1),
+        )
+        return response
 
     @app.get("/health", response_model=Health, responses={503: {"model": Health}})
     async def health() -> JSONResponse:

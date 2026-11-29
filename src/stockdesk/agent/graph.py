@@ -38,6 +38,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 
+from stockdesk import observability as obs
 from stockdesk.agent import checklist
 from stockdesk.agent.calculate import calculate_tool
 from stockdesk.config import get_settings
@@ -208,8 +209,12 @@ def search_filings(query: str, doc_name: str) -> tuple[str, list[Document], list
     Returns (tool reply, pages, queries searched, timing breakdown).
     """
     settings = get_settings()
-    with recording() as timing:
+    with (
+        obs.span(obs.RETRIEVAL_SPAN, retriever=settings.retriever, doc_name=doc_name) as s,
+        recording() as timing,
+    ):
         retrieval = get_retriever(settings.retriever)(query, doc_name, settings.retrieval_k)
+        obs.set_attributes(s, k=settings.retrieval_k, pages=len(retrieval.docs))
     if not retrieval.docs:
         raise FilingNotFound(f"no chunks found for doc '{doc_name}'. Has it been ingested?")
     return build_context(retrieval.docs), retrieval.docs, retrieval.queries, timing
@@ -345,16 +350,23 @@ def calculate_many(expressions: list[Any]) -> str:
 def build_graph(llm: Any, doc_name: str, max_steps: int, version: str = "v1"):
     """The compiled agent graph for one filing. llm is a chat model supporting bind_tools."""
     tools_schema = TOOLS_BY_VERSION[version]
+    model_name = get_settings().llm_model
     with_tools = llm.bind_tools(tools_schema)
     without_tools = llm.bind_tools(tools_schema, tool_choice="none")  # the limit turn: answer only
 
     def agent(state: AgentState) -> dict:
         start = time.perf_counter()
-        if steps_used(state["tool_calls"]) >= max_steps:
-            stop = HumanMessage(AGENT_LIMIT_MESSAGE)
-            reply = without_tools.invoke([*state["messages"], stop])
+        limit = steps_used(state["tool_calls"]) >= max_steps
+        with obs.span(obs.LLM_SPAN, mode="agent", tools_allowed=not limit) as s:
+            if limit:
+                stop = HumanMessage(AGENT_LIMIT_MESSAGE)
+                reply = without_tools.invoke([*state["messages"], stop])
+            else:
+                reply = with_tools.invoke(state["messages"])
+            obs.record_llm_usage(s, model_name, getattr(reply, "usage_metadata", None))
+            obs.set_attributes(s, tool_calls=len(getattr(reply, "tool_calls", None) or []))
+        if limit:
             return {"messages": [stop, reply], "model_ms": [elapsed_ms(start)]}
-        reply = with_tools.invoke(state["messages"])
         return {"messages": [reply], "model_ms": [elapsed_ms(start)]}
 
     def tools(state: AgentState) -> dict:
@@ -364,7 +376,9 @@ def build_graph(llm: Any, doc_name: str, max_steps: int, version: str = "v1"):
             if i >= remaining:  # every tool call still needs a reply
                 reply = LIMIT_REACHED
             else:
-                reply, record, docs, queries = run_tool(call, doc_name, version)
+                with obs.span(obs.TOOL_SPAN, tool=call["name"]) as s:
+                    reply, record, docs, queries = run_tool(call, doc_name, version)
+                    obs.set_attributes(s, pages=len(record.pages), ms=record.ms)
                 update["tool_calls"].append(record)
                 update["docs"].extend(docs)
                 update["queries"].extend(queries)

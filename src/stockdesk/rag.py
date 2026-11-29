@@ -10,6 +10,7 @@ from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 
+from stockdesk import observability as obs
 from stockdesk.config import get_settings
 from stockdesk.prompts import ANSWER_PROMPTS
 from stockdesk.retrieval import get_retriever
@@ -45,19 +46,24 @@ def answer(question: str, doc_name: str, k: int | None = None, llm: Any = None) 
         raise RagError("LLM_MODEL is not set. Add LLM_MODEL=<model name> to .env.")
 
     retrieve = get_retriever(settings.retriever)
-    retrieval = retrieve(question, doc_name, k if k is not None else settings.retrieval_k)
+    k = k if k is not None else settings.retrieval_k
+    with obs.span(obs.RETRIEVAL_SPAN, retriever=settings.retriever, doc_name=doc_name, k=k) as s:
+        retrieval = retrieve(question, doc_name, k)
+        obs.set_attributes(s, pages=len(retrieval.docs))
     docs = retrieval.docs
     if not docs:
         raise FilingNotFound(f"no chunks found for doc '{doc_name}'. Has it been ingested?")
 
     if llm is None:
         llm = ChatOpenAI(model=settings.llm_model, temperature=0, api_key=settings.openai_api_key)
-    response = llm.invoke(
-        [
-            SystemMessage(ANSWER_PROMPTS[settings.answer_prompt]),
-            HumanMessage(f"Context:\n{build_context(docs)}\n\nQuestion: {question}"),
-        ]
-    )
+    with obs.span(obs.LLM_SPAN, mode="rag") as s:
+        response = llm.invoke(
+            [
+                SystemMessage(ANSWER_PROMPTS[settings.answer_prompt]),
+                HumanMessage(f"Context:\n{build_context(docs)}\n\nQuestion: {question}"),
+            ]
+        )
+        obs.record_llm_usage(s, settings.llm_model, response.usage_metadata)
     usage = response.usage_metadata or {}
     return RagResult(
         answer=response.text,

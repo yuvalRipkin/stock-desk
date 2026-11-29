@@ -12,7 +12,7 @@ db-up:
 
 # the HTTP service on :8000 (in Docker instead: docker compose up --build api)
 serve:
-	uv run uvicorn stockdesk.api.app:app --host 127.0.0.1 --port 8000
+	uv run uvicorn stockdesk.api.app:app --host 127.0.0.1 --port $(or $(PORT),8000) --no-access-log
 
 db-down:
 	docker compose down
