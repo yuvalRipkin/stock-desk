@@ -49,3 +49,5 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["integration: needs the pgvector database (loopback network allowed); see tests/integration"]
+addopts = "-m 'not integration'"
