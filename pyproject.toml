@@ -6,6 +6,18 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
+authors = [{ name = "Yuval Ripkin" }]
+keywords = ["rag", "llm", "agents", "evaluation", "financebench", "sec-filings", "pgvector"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
 dependencies = [
     "fastapi>=0.165.0",
     "langchain-core>=1.8.4",
@@ -27,6 +39,17 @@ dependencies = [
     "sqlalchemy>=2.1.9",
     "uvicorn>=0.55.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/yuvalRipkin/stock-desk"
+Repository = "https://github.com/yuvalRipkin/stock-desk"
+Issues = "https://github.com/yuvalRipkin/stock-desk/issues"
+
+[project.scripts]
+stockdesk-ask = "stockdesk.ask:main"
+stockdesk-eval = "stockdesk.evals.runner:main"
+stockdesk-ingest = "stockdesk.ingestion.ingestion:main"
+stockdesk-compare = "stockdesk.evals.stats:main"
 
 [dependency-groups]
 dev = [
