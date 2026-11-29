@@ -187,6 +187,7 @@ separate most of these configs.
 | [018_agent_checklist](results/018_agent_checklist.json) | 017 + evidence checklist (missing items must be searched) | 1000 / 200 overlap | 10 per search | 70.0% [55.6–83.3] ± 8.8 | 75.6% ± 5.1 | 0.0% ± 0.0 | 4.12 s / 8.99 s* |
 | [019_agent_v2](results/019_agent_v2.json) | 016 + list tools (≤ 3 queries / 10 expressions per call), arithmetic discipline, short answer | 1000 / 200 overlap | 10 per query | 75.6% [61.1–87.8] ± 3.8 | 85.6% ± 1.9 | 1.1% ± 1.9 | 4.57 s / 8.17 s* |
 | [020_agent_tools_v2](results/020_agent_tools_v2.json) | 016 + 019's list tools and arithmetic discipline, 016's full answer format | 1000 / 200 overlap | 10 per query | 77.8% [65.6–88.9] ± 5.1 | 83.3% ± 5.8 | 1.1% ± 1.9 | 5.13 s / 8.91 s* |
+| [021_rag_8pages](results/021_rag_8pages.json) | 012 at 8 pages (the agent's context budget) | 1000 / 200 overlap | 10 | 74.4% [60.0–87.8] ± 5.1 | 76.7% | 0.0% ± 0.0 | 1.82 s / 2.98 s |
 
 All experiments answer with `gpt-5.4-mini` and are judged by `gpt-5.4`; 001–010 embed with
 `text-embedding-3-small`, 011 with `text-embedding-3-large`. \*p95 includes a cold start (the
@@ -226,6 +227,10 @@ p < 0.05. *Suggestive*: only the CI excludes 0. Accuracy unless stated.
 | 019 vs 016 | accuracy | −7.8 [−18.9, +2.2] | 1 / 4 | 0.375 | not significant |
 | 020 vs 016 | accuracy | −5.6 [−15.6, +4.4] | 2 / 3 | 1.000 | not significant |
 | 020 vs 019 | accuracy | +2.2 [−7.8, +13.3] | 4 / 2 | 0.688 | not significant |
+| 021 vs 012 | accuracy | +1.1 [−6.7, +11.1] | 1 / 1 | 1.000 | not significant |
+| 021 vs 012 | evidence hit | +10.0 [0.0, +23.3] | 3 / 0 | 0.250 | not significant |
+| 021 vs 016 | accuracy | −8.9 [−20.0, +2.2] | 1 / 3 | 0.625 | not significant |
+| 021 vs 016 | evidence hit | −11.1 [−27.8, +4.4] | 2 / 6 | 0.289 | not significant |
 | 013 vs 014 (test) | accuracy | +33.9 [+25.3, +42.5] | 44 / 2 | < 0.001 | significant |
 
 Earlier versions judged changes against a "±7-point noise floor" taken from 005b. That was wrong:
@@ -263,7 +268,7 @@ a test. The comparisons below replace it.
 - **016 (LangGraph agent) vs 012:** +10.0 [−2.2, +23.3], 4 up / 2 down, p = 0.69: promising, not
   significant. Evidence hit +21.1 [+5.6, +37.8] (8 up / 1 down, p = 0.04, significant), but
   over all its searches' pages (6.1 distinct pages and 24.6k context chars vs 5.0 and 15.9k), so
-  not at a matched budget.
+  not at a matched budget; 021 is the matched baseline.
   ~$0.0127 vs ~$0.0041 per question at list price (3.1x, before prompt caching), p50 5.5 s vs
   1.9 s. No invented figures, but copying errors into `calculate` and cited calls that never ran.
   Stepping stone; not run on test.
@@ -280,6 +285,13 @@ a test. The comparisons below replace it.
   format lost (00222, 00723 0/3 → 2/3). ~$0.0089 per question at list price ($0.0075 with
   measured cache reads) vs ~$0.0127, p50 5.1 s vs 5.5 s; 0.3 `calculate` calls per question vs
   0.78. Not adopted; the agent defaults stay at 016.
+- **021 (012 at 8 pages, the agent's context budget) vs 012:** +1.1 [−6.7, +11.1], 1 up / 1 down,
+  p = 1.0; evidence hit +10.0 [0.0, +23.3] (3 / 0). Vs 016: −8.9 [−20.0, +2.2], 1 / 3, p = 0.63.
+  At 22.4k context chars (agent 24.6k), more pages close about half the agent's evidence-hit gap
+  but about 1 of its 10 accuracy points, so the agent's lead is not mostly extra context. Its
+  wins over 021 are searches for a statement the question doesn't name (00678, Boeing gross
+  margin: income statement, 3/3 vs 0/3; also 01028, 01079). $0.0053 per question at list price,
+  p50 1.8 s. Not adopted: `MAX_PAGES` stays 5 (no accuracy gain for +41% context).
 
 ### Groundedness (dev, pooled over 3 runs; correct / wrong answers)
 

@@ -220,4 +220,16 @@ suggestive = CI only. Entries before the statistics section below were first wri
 | 019 vs 016 | accuracy | −7.8 [−18.9, +2.2] | 1 / 4 | 0.375 | not significant |
 | 020 vs 016 | accuracy | −5.6 [−15.6, +4.4] | 2 / 3 | 1.000 | not significant |
 | 020 vs 019 | accuracy | +2.2 [−7.8, +13.3] | 4 / 2 | 0.688 | not significant |
+| 021 vs 012 | accuracy | +1.1 [−6.7, +11.1] | 1 / 1 | 1.000 | not significant |
+| 021 vs 012 | evidence hit | +10.0 [0.0, +23.3] | 3 / 0 | 0.250 | not significant |
+| 021 vs 016 | accuracy | −8.9 [−20.0, +2.2] | 1 / 3 | 0.625 | not significant |
+| 021 vs 016 | evidence hit | −11.1 [−27.8, +4.4] | 2 / 6 | 0.289 | not significant |
 | 013 vs 014 (test) | accuracy | +33.9 [+25.3, +42.5] | 44 / 2 | < 0.001 | significant |
+
+## 021: RAG at the agent's context budget
+
+- **Hypothesis:** 016's lead over 012 comes mostly from reading more pages (6.1 distinct pages, 24.6k context chars vs 5.0 and 15.9k), not from searching; RAG with 8 pages would close most of the gap.
+- **Change:** `MAX_PAGES=8` on 012's config (22.4k context chars, 7.1 distinct pages). Dev only.
+- **Result:** accuracy 74.4% [60.0–87.8] vs 012 +1.1 [−6.7, +11.1] (1 up / 1 down, p = 1.0) and vs 016 −8.9 [−20.0, +2.2] (1 / 3, p = 0.63); evidence hit 76.7% vs 66.7% (+10.0 [0.0, +23.3], 3 / 0) and 87.8%; refusals 0%. 5.3k in / 287 out tokens, $0.0053 at list price ($0.0018 in runs 2–3, which hit the prompt cache from run 1); p50 1.8 s, p95 3.0 s with page text from the pages table (no PDF cold start).
+- **Decision:** hypothesis rejected: extra pages close about half the evidence-hit gap but about 1 of the agent's 10 accuracy points, so the agent's lead is not mostly context (though 016 vs 012 is itself not significant). `MAX_PAGES` stays 5. 022 (016 on test, n = 120) is the agent's real test.
+- **Example:** 00678 (Boeing gross margin): 0/3 at 8 pages, as at 5; the income statement (page 54) never ranks for the question's wording, while the agent's own query finds it (3/3). 00735 (PepsiCo legal) 0/3 → 3/3 vs 012 from the extra pages.
