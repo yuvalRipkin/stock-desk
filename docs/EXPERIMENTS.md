@@ -6,6 +6,9 @@ Numbers are metrics v3. Comparisons are paired over the same questions (`make co
 suggestive = CI only. Entries before the statistics section below were first written against a
 "±7 noise floor"; their comparisons are restated in place with paired tests.
 
+**Test split use:** the held-out test split has been run three times, for 013, 014 and 022, each
+chosen in advance as a final measurement; no tuning decision has been or will be made on it.
+
 ## 000: error analysis of the naive baseline (2026-11-23)
 
 - **Hypothesis:** before automating evals, find out by hand where naive RAG fails.
