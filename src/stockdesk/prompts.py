@@ -123,8 +123,12 @@ ROUTER_PROMPT = """You read a question about a US public company's SEC filing an
 it says about which filing it needs. Fill each field only from the question; leave it null if
 the question does not say it. Do not guess from general knowledge.
 - company: the company as the question names it (name, short name or ticker).
-- fiscal_year: the four-digit fiscal year, e.g. "FY22" -> 2022, "Q2 of FY2023" -> 2023. If the
-  question spans several years ("FY2021 to FY2022", "3 year average FY2017-FY2019"), the latest.
+- fiscal_year: the four-digit fiscal year of the report that holds the answer, e.g. "FY22" ->
+  2022, "Q2 of FY2023" -> 2023. If the question spans several years ("FY2021 to FY2022", "3 year
+  average FY2017-FY2019"), the latest. If it asks what the company forecasts or expects for a
+  future year, the year before it, which is the report that made the forecast ("What capex does
+  the company expect for FY2025?" -> 2024), unless the question says as of which period the
+  forecast was made; then that period's year.
 - quarter: 1-4 only if the question is about a fiscal quarter (e.g. "Q2", "second quarter").
 - report_type: "10-K" (annual report), "10-Q" (quarterly report), "8-K" (current report) or
   "earnings" (earnings release), only if the question names that kind of document."""

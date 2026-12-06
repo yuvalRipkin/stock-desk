@@ -1,0 +1,579 @@
+{
+  "name": "routing_dev_v2",
+  "timestamp": "2026-12-06T08:41:16.189462+00:00",
+  "llm_model": "gpt-5.4-mini",
+  "git": {
+    "commit": "8389ca92c85de879edfc66ada6e58bf3594e6c42",
+    "dirty": true
+  },
+  "data": {
+    "financebench_commit": "cc39aeb4afdf33909ee1412188bf89035950c2eb",
+    "questions_sha256": "a5a2aa673e573e55675fc3c0f9aa38c1cf59d2abc91edb077534f71f10a71877"
+  },
+  "split": "dev",
+  "n_filings": 84,
+  "summary": {
+    "all": {
+      "n": 30,
+      "correct": 30,
+      "accuracy": 1.0,
+      "wrong_filing": 0,
+      "ambiguous": 0,
+      "unresolved": 0,
+      "error": 0,
+      "ambiguous_with_gold": 0
+    },
+    "dev": {
+      "n": 30,
+      "correct": 30,
+      "accuracy": 1.0,
+      "wrong_filing": 0,
+      "ambiguous": 0,
+      "unresolved": 0,
+      "error": 0,
+      "ambiguous_with_gold": 0
+    }
+  },
+  "records": [
+    {
+      "id": "financebench_id_00222",
+      "split": "dev",
+      "question": "Does AMD have a reasonably healthy liquidity profile based on its quick ratio for FY22? If the quick ratio is not relevant to measure liquidity, please state that and explain why.",
+      "gold": "AMD_2022_10K",
+      "status": "resolved",
+      "routed": "AMD_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "AMD",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_00464",
+      "split": "dev",
+      "question": "Is Boeing's business subject to cyclicality?",
+      "gold": "BOEING_2022_10K",
+      "status": "resolved",
+      "routed": "BOEING_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "Boeing",
+        "fiscal_year": null,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_00476",
+      "split": "dev",
+      "question": "Which debt securities are registered to trade on a national securities exchange under American Express' name as of 2022?",
+      "gold": "AMERICANEXPRESS_2022_10K",
+      "status": "resolved",
+      "routed": "AMERICANEXPRESS_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "American Express",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_00494",
+      "split": "dev",
+      "question": "What production rate changes is Boeing forecasting for FY2023?",
+      "gold": "BOEING_2022_10K",
+      "status": "resolved",
+      "routed": "BOEING_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "Boeing",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_00517",
+      "split": "dev",
+      "question": "Are there any product categories / service categories that represent more than 20% of Boeing's revenue for FY2022?",
+      "gold": "BOEING_2022_10K",
+      "status": "resolved",
+      "routed": "BOEING_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "Boeing",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_00563",
+      "split": "dev",
+      "question": "From FY21 to FY22, excluding Embedded, in which AMD reporting segment did sales proportionally increase the most?",
+      "gold": "AMD_2022_10K",
+      "status": "resolved",
+      "routed": "AMD_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "AMD",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_00585",
+      "split": "dev",
+      "question": "How does Boeing's effective tax rate in FY2022 compare to FY2021?",
+      "gold": "BOEING_2022_10K",
+      "status": "resolved",
+      "routed": "BOEING_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "Boeing",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_00678",
+      "split": "dev",
+      "question": "Does Boeing have an improving gross margin profile as of FY2022? If gross margin is not a useful metric for a company like this, then state that and explain why.",
+      "gold": "BOEING_2022_10K",
+      "status": "resolved",
+      "routed": "BOEING_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "Boeing",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_00684",
+      "split": "dev",
+      "question": "Does AMCOR have an improving gross margin profile as of FY2023? If gross margin is not a useful metric for a company like this, then state that and explain why.",
+      "gold": "AMCOR_2023_10K",
+      "status": "resolved",
+      "routed": "AMCOR_2023_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "AMCOR",
+        "fiscal_year": 2023,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_00720",
+      "split": "dev",
+      "question": "What drove gross margin change as of the FY2022 for American Express? If gross margin is not a useful metric for a company like this, then please state that and explain why.",
+      "gold": "AMERICANEXPRESS_2022_10K",
+      "status": "resolved",
+      "routed": "AMERICANEXPRESS_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "American Express",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_00723",
+      "split": "dev",
+      "question": "Does AMEX have an improving operating margin profile as of 2022? If operating margin is not a useful metric for a company like this, then state that and explain why.",
+      "gold": "AMERICANEXPRESS_2022_10K",
+      "status": "resolved",
+      "routed": "AMERICANEXPRESS_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "AMEX",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_00735",
+      "split": "dev",
+      "question": "Has Pepsico reported any materially important ongoing legal battles from FY2022 and FY2021?",
+      "gold": "PEPSICO_2022_10K",
+      "status": "resolved",
+      "routed": "PEPSICO_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "Pepsico",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_00757",
+      "split": "dev",
+      "question": "Did AMD report customer concentration in FY22?",
+      "gold": "AMD_2022_10K",
+      "status": "resolved",
+      "routed": "AMD_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "AMD",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_00799",
+      "split": "dev",
+      "question": "Has AMCOR's quick ratio improved or declined between FY2023 and FY2022? If the quick ratio is not something that a financial analyst would ask about a company like this, then state that and explain why.",
+      "gold": "AMCOR_2023_10K",
+      "status": "resolved",
+      "routed": "AMCOR_2023_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "AMCOR",
+        "fiscal_year": 2023,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_00917",
+      "split": "dev",
+      "question": "What drove operating margin change as of the FY22 for AMD? If operating margin is not a useful metric for a company like this, then please state that and explain why.",
+      "gold": "AMD_2022_10K",
+      "status": "resolved",
+      "routed": "AMD_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "AMD",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_00995",
+      "split": "dev",
+      "question": "What are the major products and services that AMD sells as of FY22?",
+      "gold": "AMD_2022_10K",
+      "status": "resolved",
+      "routed": "AMD_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "AMD",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_01009",
+      "split": "dev",
+      "question": "What are the geographies that Pepsico primarily operates in as of FY2022?",
+      "gold": "PEPSICO_2022_10K",
+      "status": "resolved",
+      "routed": "PEPSICO_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "Pepsico",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_01028",
+      "split": "dev",
+      "question": "What are the geographies that American Express primarily operates in as of 2022?",
+      "gold": "AMERICANEXPRESS_2022_10K",
+      "status": "resolved",
+      "routed": "AMERICANEXPRESS_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "American Express",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_01079",
+      "split": "dev",
+      "question": "What are major acquisitions that AMCOR has done in FY2023, FY2022 and FY2021?",
+      "gold": "AMCOR_2023_10K",
+      "status": "resolved",
+      "routed": "AMCOR_2023_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "AMCOR",
+        "fiscal_year": 2023,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_01091",
+      "split": "dev",
+      "question": "Has Boeing reported any materially important ongoing legal battles from FY2022?",
+      "gold": "BOEING_2022_10K",
+      "status": "resolved",
+      "routed": "BOEING_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "Boeing",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_01148",
+      "split": "dev",
+      "question": "What industry does AMCOR primarily operate in?",
+      "gold": "AMCOR_2023_10K",
+      "status": "resolved",
+      "routed": "AMCOR_2023_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "AMCOR",
+        "fiscal_year": null,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_01198",
+      "split": "dev",
+      "question": "What drove revenue change as of the FY22 for AMD?",
+      "gold": "AMD_2022_10K",
+      "status": "resolved",
+      "routed": "AMD_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "AMD",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_01279",
+      "split": "dev",
+      "question": "Among operations, investing, and financing activities, which brought in the most (or lost the least) cash flow for AMD in FY22?",
+      "gold": "AMD_2022_10K",
+      "status": "resolved",
+      "routed": "AMD_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "AMD",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_01290",
+      "split": "dev",
+      "question": "Who are the primary customers of Boeing as of FY2022?",
+      "gold": "BOEING_2022_10K",
+      "status": "resolved",
+      "routed": "BOEING_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "Boeing",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_01328",
+      "split": "dev",
+      "question": "What is the quantity of restructuring costs directly outlined in Pepsico's income statements for FY2022? If restructuring costs are not explicitly outlined then state 0.",
+      "gold": "PEPSICO_2022_10K",
+      "status": "resolved",
+      "routed": "PEPSICO_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "Pepsico",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_01351",
+      "split": "dev",
+      "question": "How much has the effective tax rate of American Express changed between FY2021 and FY2022?",
+      "gold": "AMERICANEXPRESS_2022_10K",
+      "status": "resolved",
+      "routed": "AMERICANEXPRESS_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "American Express",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_01964",
+      "split": "dev",
+      "question": "What was the largest liability in American Express's Balance Sheet in 2022?",
+      "gold": "AMERICANEXPRESS_2022_10K",
+      "status": "resolved",
+      "routed": "AMERICANEXPRESS_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "American Express",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_01981",
+      "split": "dev",
+      "question": "Was American Express able to retain card members during 2022?",
+      "gold": "AMERICANEXPRESS_2022_10K",
+      "status": "resolved",
+      "routed": "AMERICANEXPRESS_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "American Express",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_03620",
+      "split": "dev",
+      "question": "What is the FY2022 unadjusted EBITDA less capex for PepsiCo? Define unadjusted EBITDA as unadjusted operating income + depreciation and amortization [from cash flow statement]. Answer in USD millions. Respond to the question by assuming the perspective of an investment analyst who can only use the details shown within the statement of cash flows and the income statement.",
+      "gold": "PEPSICO_2022_10K",
+      "status": "resolved",
+      "routed": "PEPSICO_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "PepsiCo",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    },
+    {
+      "id": "financebench_id_04481",
+      "split": "dev",
+      "question": "What is the FY2022 unadjusted EBITDA % margin for PepsiCo? Calculate unadjusted EBITDA using unadjusted operating income and D&A (from cash flow statement). Give a response to the question by relying on the details shown in the statement of cash flows and the P&L statement.",
+      "gold": "PEPSICO_2022_10K",
+      "status": "resolved",
+      "routed": "PEPSICO_2022_10K",
+      "candidates": [],
+      "extracted": {
+        "company": "PepsiCo",
+        "fiscal_year": 2022,
+        "quarter": null,
+        "report_type": null
+      },
+      "correct": true,
+      "gold_in_candidates": false,
+      "error": null
+    }
+  ]
+}
