@@ -1,7 +1,7 @@
 # dev (the tuning filings), test (held out) or all
 SPLIT ?= dev
 
-.PHONY: install db-up db-down serve fetch ingest ask eval ci-eval grounded compare judge-sample judge-score lint typecheck format test test-integration
+.PHONY: install db-up db-down serve fetch ingest ask eval routing ci-eval grounded compare judge-sample judge-score lint typecheck format test test-integration
 
 install:
 	uv sync
@@ -39,6 +39,13 @@ ifndef NAME
 	$(error usage: make eval NAME=001_naive_1000 [RUNS=3] [SPLIT=dev] [CONCURRENCY=4])
 endif
 	uv run python -m stockdesk.evals.runner --name $(NAME) --runs $(RUNS) --split $(SPLIT) $(if $(CONCURRENCY),--concurrency $(CONCURRENCY))
+
+# routing accuracy: each question routed without its doc_name (one LLM call each), vs gold
+routing:
+ifndef NAME
+	$(error usage: make routing NAME=routing_v1 [SPLIT=dev|test|all])
+endif
+	uv run python -m stockdesk.evals.routing_eval --name $(NAME) --split $(SPLIT)
 
 # the gated CI eval: 10 dev questions, one run, vs ci/eval_baseline.json (real API calls)
 ci-eval:
