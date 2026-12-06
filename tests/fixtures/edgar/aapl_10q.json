@@ -1,0 +1,81 @@
+{
+ "company": "Apple Inc.",
+ "cik": 320193,
+ "form": "10-Q",
+ "accession_no": "0000320193-26-000020",
+ "filing_date": "2026-07-31",
+ "period_of_report": "2026-06-27",
+ "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000020/aapl-20260627.htm",
+ "entity_info": {
+  "fiscal_year": "2026",
+  "fiscal_period": "Q3"
+ },
+ "sections": [
+  {
+   "name": "part_i_item_1",
+   "title": "part_i_item_1",
+   "start_offset": 0,
+   "text": "Item 1.\u00a0\u00a0\u00a0\u00a0Financial Statements\n\nApple Inc.\n\nCONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS (Unaudited)\n\n(In millions, except number of shares, which are reflected in thousands, and per-share amounts)\n\nThree Months Ended  Nine Months Ended\nJune 27,  June 28,  June 27,  June 28,\n2026  2025  2026  2025\nNet sales:\nProducts  $  78,678  $  66,613  $  272,629  $  233,287\nServices  30,739  27,423  91,728  80,408\nTotal net sales  109,417  94,036  364,357  313,695\nCost of sales:\nProducts  47,153  43,620  163,810  147,097\nServices  7,494  6,698  21,765  19,738\nTotal cost of sales  54,647  50,318  185,575  166,835\nGross margin  54,770  43,718  178,782  146,860\nOperating expenses:\nResearch and development  11,729  8,866  34,035  25,684\nSelling, general and administrative  7,346  6,650  22,315  20,553\nTotal operating expenses  19,075  15,516  56,350  46,237\nOperating income  35,695  28,202  122,432  100,623\nOther income/(expense), net  572  (171)  670  (698)\nIncome before provision for income taxes  36,267  28,031  123,102  99,925\nProvision for income taxes  6,478  4,597  21,638  15,381\nNet income  $  29,789  $  23,434  $  101,464  $  84,544\nEarnings per share:\nBasic  $  2.03  $  1.57  $  6.91  $  5.64\nDiluted  $  2.02  $  1.57  $  6.88  $  5.62\nShares used in computing earnings per share:\nBasic  14,656,110  14,902,886  14,692,515  14,992,898\nDiluted  14,714,676  14,948,179  14,750,302  15,051,726\n\nSee accompanying Notes to Condensed Consolidated Financial Statements.\n\nApple Inc. | Q3 20"
+  },
+  {
+   "name": "part_i_item_2",
+   "title": "part_i_item_2",
+   "start_offset": 0,
+   "text": "Item 2.\u00a0\u00a0\u00a0\u00a0Management\u2019s Discussion and Analysis of Financial Condition and Results of Operations\n\nThis Item and other sections of this Quarterly Report on Form 10-Q (\u201cForm 10-Q\u201d) contain forward-looking statements, within the meaning of the Private Securities Litigation Reform Act of 1995, that involve risks and uncertainties. Forward-looking statements provide current expectations of future events based on certain assumptions and include any statement that does not directly relate to any historical or current fact. For example, statements in this Form 10-Q regarding the potential future impact of macroeconomic conditions and tariffs and other measures on the Company\u2019s business and results of operations are forward-looking statements. Forward-looking statements can also be identified by words such as \u201cfuture,\u201d \u201canticipates,\u201d \u201cbelieves,\u201d \u201cestimates,\u201d \u201cexpects,\u201d \u201cintends,\u201d \u201cplans,\u201d \u201cpredicts,\u201d \u201cwill,\u201d \u201cwould,\u201d \u201ccould,\u201d \u201ccan,\u201d \u201cmay,\u201d and similar terms. Forward-looking statements are not guarantees of future performance and the Company\u2019s actual results may differ significantly from the results discussed in the forward-looking statements. Factors that might cause such differences include, but are not limited to, those discussed in Part I, Item 1A of the 2025 Form 10-K and Part II, Item 1A of this Form 10-Q, in each case under the heading \u201cRisk Factors.\u201d The Company assumes no obligation to revise or update any forward-looking statements for any reason, except as required by law.\n\n"
+  },
+  {
+   "name": "part_i_item_3",
+   "title": "part_i_item_3",
+   "start_offset": 0,
+   "text": "Item 3.\u00a0\u00a0\u00a0\u00a0Quantitative and Qualitative Disclosures About Market Risk\n\nThere have been no material changes to the Company\u2019s market risk during the first nine months of 2026. For a discussion of the Company\u2019s exposure to market risk, refer to the Company\u2019s market risk disclosures set forth in Part II, Item 7A, \u201cQuantitative and Qualitative Disclosures About Market Risk\u201d of the 2025 Form 10-K."
+  },
+  {
+   "name": "part_i_item_4",
+   "title": "part_i_item_4",
+   "start_offset": 0,
+   "text": "Item 4.\u00a0\u00a0\u00a0\u00a0Controls and Procedures\n\nEvaluation of Disclosure Controls and Procedures\n\nBased on an evaluation under the supervision and with the participation of the Company\u2019s management, the Company\u2019s principal executive officer and principal financial officer have concluded that the Company\u2019s disclosure controls and procedures as defined in Rules 13a-15(e) and 15d-15(e) under the Exchange Act were effective as of June\u00a027, 2026 to provide reasonable assurance that information required to be disclosed by the Company in reports that it files or submits under the Exchange Act is (i)\u00a0recorded, processed, summarized and reported within the time periods specified in the SEC rules and forms and (ii)\u00a0accumulated and communicated to the Company\u2019s management, including its principal executive officer and principal financial officer, as appropriate to allow timely decisions regarding required disclosure.\n\nChanges in Internal Control over Financial Reporting\n\nThere were no changes in the Company\u2019s internal control over financial reporting during the third quarter of 2026, which were identified in connection with management\u2019s evaluation required by paragraph (d) of Rules 13a-15 and 15d-15 under the Exchange Act, that have materially affected, or are reasonably likely to materially affect, the Company\u2019s internal control over financial reporting."
+  },
+  {
+   "name": "part_ii_item_1",
+   "title": "part_ii_item_1",
+   "start_offset": 0,
+   "text": "Item 1.\u00a0\u00a0\u00a0\u00a0Legal Proceedings\n\nDigital Markets Act Investigations\n\nOn March 25, 2024, the European Commission (\u201cCommission\u201d) announced that it had opened a formal noncompliance investigation against the Company under Article 5(4) of the EU Digital Markets Act (\u201cDMA\u201d) (\u201cArticle 5(4) Investigation\u201d). The Article 5(4) Investigation relates to how developers may communicate and promote offers to end users for apps distributed through the App Store\u00ae, as well as how developers may conclude contracts with those end users. On June 24, 2024, the Commission announced that it had opened an additional formal investigation against the Company regarding whether the Company\u2019s new contractual requirements for third-party app developers and app marketplaces may violate the DMA (\u201cArticle 6(4) Investigation\u201d). On April 23, 2025, the Commission fined the Company \u20ac500 million in the Article 5(4) Investigation and issued a cease and desist order requiring the Company to remove technical and commercial restrictions that prevent developers from steering users to alternative distribution channels outside the App Store. The Company has appealed the Commission\u2019s Article 5(4) decision. Also on April 23, 2025, the Commission issued preliminary findings in the Article 6(4) Investigation. If the Commission makes a final determination in the Article 6(4) Investigation that there has been a violation, it can issue a cease and desist order and may impose fines up to 10% of the Company\u2019s annual worldwide net sa"
+  },
+  {
+   "name": "part_ii_item_1a",
+   "title": "part_ii_item_1a",
+   "start_offset": 0,
+   "text": "Item 1A.\u00a0\u00a0\u00a0\u00a0Risk Factors\n\nThe Company\u2019s business, reputation, results of operations, financial condition and stock price can be materially and adversely affected by a number of factors, whether currently known or unknown, including those described in Part I, Item 1A of the 2025 Form 10-K and Part II, Item 1A of the Form 10-Q for the quarter ended March 28, 2026 (the \u201csecond quarter 2026 Form 10-Q\u201d), in each case under the heading \u201cRisk Factors.\u201d Except for the risk factors set forth below and those disclosed in Part II, Item 1A of the second quarter 2026 Form 10-Q, which are incorporated by reference herein, there have been no material changes to the Company\u2019s risk factors since the 2025 Form 10-K.\n\nFuture operating results depend upon the Company\u2019s ability to obtain components and computing resources in sufficient quantities and on commercially reasonable terms.\n\nThe Company currently obtains certain components from single or limited sources, which exposes it to significant supply and pricing risks. In addition, many components, including those that are available from multiple sources, are at times subject to industry-wide shortages and significant commodity pricing fluctuations that can materially adversely affect the Company\u2019s business, results of operations, financial condition and stock price. For example, the Company is experiencing a period of supply constraints and increasing costs for components driven by factors such as industry supply-demand imbalances for componen"
+  },
+  {
+   "name": "part_ii_item_2",
+   "title": "part_ii_item_2",
+   "start_offset": 0,
+   "text": "Item 2.\u00a0\u00a0\u00a0\u00a0Unregistered Sales of Equity Securities and Use of Proceeds\n\nPurchases of Equity Securities by the Issuer and Affiliated Purchasers\n\nShare repurchase activity during the three months ended June\u00a027, 2026, was as follows (in millions, except number of shares, which are reflected in thousands, and per-share amounts):\n\nPeriods  Total Number  Average Price  Total Number of Shares  Approximate Dollar Value of\nShares That May Yet Be Purchased\nUnder the Plans or Programs (1)\nof Shares Purchased  Paid Per Share  Purchased as Part of Publicly\nAnnounced Plans or Programs\nMarch 29, 2026 to May 2, 2026:\nOpen market and privately negotiated purchases  \u2014  $  \u2014  \u2014\nMay 3, 2026 to May 30, 2026:\nMay 2026 ASRs  26,468  (2)  (2)  26,468  (2)\nOpen market and privately negotiated purchases  26,920  $  297.18  26,920\nMay 31, 2026 to June 27, 2026:\nOpen market and privately negotiated purchases  26,223  $  296.18  26,223\nTotal  79,611  $138,004\n\n(1)On May 1, 2025, the Company announced a program to repurchase up to $100 billion of the Company\u2019s common stock. As of June\u00a027, 2026, remaining availability under the May 2025 program was $38.0 billion. On April 30, 2026, the Company announced an additional program to repurchase up to $100 billion of the Company\u2019s common stock. The programs do not obligate the Company to acquire a minimum amount of shares. Under the programs, shares may be repurchased in privately negotiated or open market transactions, including under plans complying with Rule 1"
+  },
+  {
+   "name": "part_ii_item_3",
+   "title": "part_ii_item_3",
+   "start_offset": 0,
+   "text": "Item 3.\u00a0\u00a0\u00a0\u00a0Defaults Upon Senior Securities\n\nNone."
+  },
+  {
+   "name": "part_ii_item_4",
+   "title": "part_ii_item_4",
+   "start_offset": 0,
+   "text": "Item 4.\u00a0\u00a0\u00a0\u00a0Mine Safety Disclosures\n\nNot applicable."
+  },
+  {
+   "name": "part_ii_item_5",
+   "title": "part_ii_item_5",
+   "start_offset": 0,
+   "text": "Item 5.\u00a0\u00a0\u00a0\u00a0Other Information\n\nInsider Trading Arrangements\n\nOn May 5, 2026, Jennifer Newstead, the Company\u2019s Senior Vice President and General Counsel, entered into a trading plan intended to satisfy the affirmative defense conditions of Rule 10b5-1(c) under the Exchange Act. The plan provides for the sale, subject to certain price limits, of up to 24,912 shares of common stock, as well as up to 90% of shares vesting between June 15, 2026 and March 15, 2027, pursuant to certain equity awards granted to Ms. Newstead, excluding any shares withheld by the Company to satisfy income tax withholding and remittance obligations. Ms. Newstead\u2019s plan will expire on May 6, 2027, subject to early termination in accordance with the terms of the plan.\n\nOn May 28, 2026, Tim Cook, the Company\u2019s Chief Executive Officer, entered into a trading plan intended to satisfy the affirmative defense conditions of Rule 10b5-1(c) under the Exchange Act. The plan provides for the sale, subject to certain price limits, of up to 16,250 shares of common stock, as well as shares vesting during the duration of the plan pursuant to certain equity awards granted to Mr. Cook, excluding any shares withheld by the Company to satisfy income tax withholding and remittance obligations, and for the gifting of up to 37,104 shares. Mr. Cook\u2019s plan will expire on October 30, 2026, subject to early termination in accordance with the terms of the plan."
+  },
+  {
+   "name": "part_ii_item_6",
+   "title": "part_ii_item_6",
+   "start_offset": 0,
+   "text": "Item 6.\u00a0\u00a0\u00a0\u00a0Exhibits\n\nIncorporated by Reference\nExhibit  Exhibit Description  Form  Exhibit  Filing Date/\nNumber\nPeriod End Date\n31.1*  Rule 13a-14(a) / 15d-14(a) Certification of Chief Executive Officer.\n31.2*  Rule 13a-14(a) / 15d-14(a) Certification of Chief Financial Officer.\n32.1**  Section 1350 Certifications of Chief Executive Officer and Chief Financial Officer.\n101*  Inline XBRL Document Set for the condensed consolidated financial statements and accompanying notes in Part I, Item 1, \u201cFinancial Statements\u201d of this Quarterly Report on Form 10-Q.\n104*  Inline XBRL for the cover page of this Quarterly Report on Form 10-Q, included in the Exhibit 101 Inline XBRL Document Set.\n\n*\u00a0\u00a0\u00a0\u00a0Filed herewith.\n\n**\u00a0\u00a0\u00a0\u00a0Furnished herewith."
+  }
+ ]
+}

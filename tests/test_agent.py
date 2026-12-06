@@ -445,6 +445,7 @@ def test_search_timing_breaks_down_embedding_db_and_pages(monkeypatch):
         monkeypatch.setattr(module, "get_settings", lambda: settings)
     monkeypatch.setattr(naive, "get_store", lambda: store)
     monkeypatch.setattr(pages_module, "read_pages", lambda name, pages=None: {4: "full page"})
+    monkeypatch.setattr(pages_module, "read_sections", lambda name, pages: {})
 
     context, docs, timing = graph.search_filings("q", "DOC")
 
@@ -526,3 +527,22 @@ def test_runner_records_the_agent_trace_and_scores_all_searched_pages(monkeypatc
     assert record.timing == TIMING
     assert record.context_chars == 123
     assert record.queries == ["revenue", "costs"]
+
+
+# --- the given-filing setting is frozen -------------------------------------------------------
+
+# sha256 of the agent prompt and tool schemas every FinanceBench agent result (016-022) ran with,
+# taken from commit 52ef969. New tools and prompt text belong to the open setting only.
+GIVEN_PROMPT_SHA256 = "82d57efc5406db6e3e4a32175b13662e4463686be82f0d86a82c5fa139cc82d0"
+GIVEN_TOOLS_SHA256 = "aae08cd1fc25b0d6483b52190b326b87cb3ac2c440c6f6428419190457207637"
+
+
+def test_given_setting_prompt_and_tools_are_byte_identical_to_016():
+    import hashlib
+    import json
+
+    def sha(text: str) -> str:
+        return hashlib.sha256(text.encode()).hexdigest()
+
+    assert sha(AGENT_PROMPT) == GIVEN_PROMPT_SHA256
+    assert sha(json.dumps(graph.TOOLS, sort_keys=True)) == GIVEN_TOOLS_SHA256

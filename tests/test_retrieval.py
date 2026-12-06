@@ -77,6 +77,7 @@ def mock_expand(monkeypatch: pytest.MonkeyPatch):
 
     monkeypatch.setattr(expand.naive, "retrieve", lambda q, doc, k: hits[:k])
     monkeypatch.setattr(pages_module, "read_pages", fake_read_pages)
+    monkeypatch.setattr(pages_module, "read_sections", lambda name, pages: {})
     yield hits, page_reads
 
 
@@ -151,6 +152,7 @@ def test_expand_searches_the_question_once_scoped_to_the_filing(monkeypatch):
     store = FakeStore({"q": [chunk(7, "a"), chunk(3, "b"), chunk(7, "c")]})
     monkeypatch.setattr(naive, "get_store", lambda: store)
     monkeypatch.setattr(pages_module, "read_pages", lambda name, pages=None: {})
+    monkeypatch.setattr(pages_module, "read_sections", lambda name, pages: {})
 
     docs = expand.retrieve("q", "DOC", k=4)
 

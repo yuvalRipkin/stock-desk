@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     # HTTP service (stockdesk.api); not part of an experiment's config
     api_request_timeout_s: float = Field(default=60.0, gt=0)  # /ask: 504; per OpenAI call
     eval_concurrency: int = Field(default=4, ge=1)  # evals.runner: questions answered at once
+    # SEC EDGAR (stockdesk.edgar_source): "Name email", sent as the User-Agent the SEC requires
+    edgar_identity: str | None = None
+    edgar_data_dir: str | None = None  # edgartools' HTTP cache; default ~/.edgar
     # tracing (stockdesk.observability): console | otlp | off; default otlp with an endpoint
     tracing: str | None = None
     otel_exporter_otlp_endpoint: str | None = None  # base URL, e.g. Phoenix: http://localhost:6006
@@ -93,6 +96,8 @@ SERVICE_SETTINGS = {
     "api_request_timeout_s",
     "eval_concurrency",
     "phoenix_url",
+    "edgar_identity",
+    "edgar_data_dir",
     "tracing",
     "otel_exporter_otlp_endpoint",
     "trace_content",

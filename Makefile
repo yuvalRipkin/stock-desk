@@ -1,7 +1,7 @@
 # dev (the tuning filings), test (held out) or all
 SPLIT ?= dev
 
-.PHONY: install db-up phoenix-up db-down serve fetch ingest ask eval routing ci-eval grounded compare judge-sample judge-score lint typecheck format test test-integration
+.PHONY: install db-up phoenix-up db-down serve fetch ingest init-db fetch-edgar ask eval routing ci-eval grounded compare judge-sample judge-score lint typecheck format test test-integration
 
 install:
 	uv sync
@@ -29,6 +29,18 @@ ingest:
 
 # ANSWER_MODE=agent answers with the LangGraph agent and prints its tool calls (make passes
 # command-line variables to the recipe's environment, where the settings read it)
+# create or update the schema (tables, and columns added since) without ingesting anything
+init-db:
+	uv run python -c "from stockdesk.store import init_db; init_db()"
+
+# one live SEC filing from EDGAR, ahead of time (needs EDGAR_IDENTITY):
+# make fetch-edgar TICKER=AAPL FORM=10-Q [YEAR=2026] [PERIOD=Q3]; FORM=8-K [DATE=2026-07-31]
+fetch-edgar:
+ifndef TICKER
+	$(error usage: make fetch-edgar TICKER=AAPL FORM=10-Q [YEAR=2026] [PERIOD=Q3] [DATE=YYYY-MM-DD] [FORCE=1])
+endif
+	uv run python -m stockdesk.ingestion.edgar --ticker $(TICKER) --form $(or $(FORM),10-K) $(if $(YEAR),--year $(YEAR)) $(if $(PERIOD),--period $(PERIOD)) $(if $(DATE),--date $(DATE)) $(if $(FORCE),--force)
+
 # without DOC, the question is routed to a filing first
 ask:
 ifndef Q

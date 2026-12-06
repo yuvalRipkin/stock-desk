@@ -81,6 +81,32 @@ PAGES_DDL = [
     " doc_name TEXT NOT NULL REFERENCES filings (doc_name) ON DELETE CASCADE,"
     " page INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY (doc_name, page))",
 ]
+# Live EDGAR filings (stockdesk.ingestion.edgar) share these tables. A filing's metadata comes
+# from the filing itself (its dei fiscal year and period, period of report); a "page" of an
+# EDGAR filing is a part of one section, with the section's name and order. Added to existing
+# databases by init_db; FinanceBench rows keep source 'financebench' and NULLs.
+FILING_COLUMNS = {
+    "source": "TEXT NOT NULL DEFAULT 'financebench'",
+    "ticker": "TEXT",
+    "company": "TEXT",
+    "form": "TEXT",
+    "fiscal_year": "INTEGER",
+    "fiscal_period": "TEXT",  # FY, Q1, Q2, Q3 (dei:DocumentFiscalPeriodFocus)
+    "period_of_report": "TEXT",  # YYYY-MM-DD
+    "filing_date": "TEXT",
+    "accession": "TEXT",
+    "url": "TEXT",
+}
+PAGE_COLUMNS = {"section": "TEXT", "section_order": "INTEGER"}
+SCHEMA_COLUMNS = {"filings": FILING_COLUMNS, "filing_pages": PAGE_COLUMNS}
+
+
+def add_columns_sql() -> list[str]:
+    return [
+        f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} {ddl}"
+        for table, columns in SCHEMA_COLUMNS.items()
+        for name, ddl in columns.items()
+    ]
 
 
 def write_filing(doc_name: str, pages: dict[int, str], exhibit_cutoff: int | None) -> None:
@@ -152,6 +178,21 @@ def replace_filing_chunks(
     """
     if not TABLE_NAME.match(table):
         raise ValueError(f"invalid TABLE name {table!r}")
+    with engine().begin() as conn:
+        conn.execute(sa.text(f'DELETE FROM "{table}" WHERE doc_name = :doc'), {"doc": doc_name})
+        if chunks:
+            _insert_chunks(conn, table, chunks, ids, vectors)
+
+
+def _insert_chunks(
+    conn: sa.Connection,
+    table: str,
+    chunks: list[Document],
+    ids: list[str],
+    vectors: list[list[float]],
+) -> None:
+    """Insert chunk rows the way PGVectorStore writes them: metadata columns, plus any other
+    metadata as JSON."""
     columns = [c.name for c in METADATA_COLUMNS]
     names = ", ".join(f'"{c}"' for c in ["langchain_id", "content", "embedding", *columns])
     params = ", ".join(
@@ -172,10 +213,68 @@ def replace_filing_chunks(
                 "extra": json.dumps(extra),
             }
         )
+    conn.execute(insert, rows)
+
+
+def write_edgar_filing(
+    table: str,
+    meta: dict[str, Any],
+    pages: list[tuple[str, int, str]],
+    chunks: list[Document],
+    ids: list[str],
+    vectors: list[list[float]],
+) -> None:
+    """Replace one EDGAR filing everywhere, in one transaction: its filings row (meta: the
+    FILING_COLUMNS values and doc_name), its pages (section, section_order, text; page = list
+    index) and its chunks. Re-ingesting the same filing leaves exactly one copy."""
+    if not TABLE_NAME.match(table):
+        raise ValueError(f"invalid TABLE name {table!r}")
+    doc = meta["doc_name"]
+    names = ["doc_name", *FILING_COLUMNS]
+    row = {**{c: meta.get(c) for c in FILING_COLUMNS}, "doc_name": doc, "source": "edgar"}
+    insert_filing = sa.text(
+        f"INSERT INTO filings ({', '.join(names)}, exhibit_cutoff, page_count) "
+        f"VALUES ({', '.join(':' + c for c in names)}, NULL, :page_count)"
+    )
+    insert_page = sa.text(
+        "INSERT INTO filing_pages (doc_name, page, text, section, section_order) "
+        "VALUES (:doc, :page, :text, :section, :order)"
+    )
     with engine().begin() as conn:
-        conn.execute(sa.text(f'DELETE FROM "{table}" WHERE doc_name = :doc'), {"doc": doc_name})
-        if rows:
-            conn.execute(insert, rows)
+        conn.execute(sa.text(f'DELETE FROM "{table}" WHERE doc_name = :doc'), {"doc": doc})
+        conn.execute(sa.text("DELETE FROM filings WHERE doc_name = :doc"), {"doc": doc})
+        conn.execute(insert_filing, {**row, "page_count": len(pages)})
+        if pages:
+            conn.execute(
+                insert_page,
+                [
+                    {"doc": doc, "page": i, "text": text, "section": section, "order": order}
+                    for i, (section, order, text) in enumerate(pages)
+                ],
+            )
+        if chunks:
+            _insert_chunks(conn, table, chunks, ids, vectors)
+
+
+def read_sections(doc_name: str, pages: list[int]) -> dict[int, str]:
+    """The section name of each listed page that has one (EDGAR filings; FinanceBench: none)."""
+    query = sa.text(
+        "SELECT page, section FROM filing_pages "
+        "WHERE doc_name = :doc AND page = ANY(:pages) AND section IS NOT NULL"
+    )
+    with engine().connect() as conn:
+        return {p: sec for p, sec in conn.execute(query, {"doc": doc_name, "pages": list(pages)})}
+
+
+def read_filing(doc_name: str) -> dict[str, Any] | None:
+    """A filing's row (all columns), or None if it was never ingested."""
+    with engine().connect() as conn:
+        row = (
+            conn.execute(sa.text("SELECT * FROM filings WHERE doc_name = :doc"), {"doc": doc_name})
+            .mappings()
+            .first()
+        )
+    return dict(row) if row else None
 
 
 def database_ok() -> bool:
@@ -189,14 +288,14 @@ def database_ok() -> bool:
 
 
 def list_filings() -> list[dict[str, Any]]:
-    """Every ingested filing: doc_name, page_count, exhibit_cutoff, by doc_name. Empty if the
-    filings table does not exist yet."""
+    """Every ingested filing, by doc_name: doc_name, page_count, exhibit_cutoff and the
+    FILING_COLUMNS (source, ticker, fiscal year and period, ...). Empty if the filings table
+    does not exist yet."""
+    columns = ", ".join(["doc_name", "page_count", "exhibit_cutoff", *FILING_COLUMNS])
     try:
         with engine().connect() as conn:
             rows = conn.execute(
-                sa.text(
-                    "SELECT doc_name, page_count, exhibit_cutoff FROM filings ORDER BY doc_name"
-                )
+                sa.text(f"SELECT {columns} FROM filings ORDER BY doc_name")
             ).mappings()
             return [dict(r) for r in rows]
     except sa.exc.ProgrammingError:
@@ -218,7 +317,7 @@ def pg_engine() -> PGEngine:
 
 
 class SchemaNotReady(AnswerError):
-    """The database lacks a table ingestion creates: run `make ingest` first."""
+    """The database lacks a table or column ingestion creates: run `make ingest` first."""
 
 
 def init_db() -> None:
@@ -228,7 +327,7 @@ def init_db() -> None:
     settings = get_settings()
     with engine().begin() as conn:
         conn.execute(sa.text("CREATE EXTENSION IF NOT EXISTS vector"))
-        for ddl in PAGES_DDL:
+        for ddl in [*PAGES_DDL, *add_columns_sql()]:
             conn.execute(sa.text(ddl))
     table_dim = table_dimension(settings.table)
     check_dimension(settings.table, table_dim, settings.embedding_model, settings.embedding_dim)
@@ -256,6 +355,22 @@ def check_schema() -> None:
             for t in ("filings", "filing_pages")
             if conn.execute(sa.text("SELECT to_regclass(:t)"), {"t": t}).scalar() is None
         ]
+        if not missing:  # tables from before live filings lack their columns
+            present = {
+                (t, c)
+                for t, c in conn.execute(
+                    sa.text(
+                        "SELECT table_name, column_name FROM information_schema.columns "
+                        "WHERE table_name IN ('filings', 'filing_pages')"
+                    )
+                )
+            }
+            missing += [
+                f"{t}.{c}"
+                for t, cols in SCHEMA_COLUMNS.items()
+                for c in cols
+                if (t, c) not in present
+            ]
     table_dim = table_dimension(settings.table)
     if table_dim is None:
         missing.append(settings.table)

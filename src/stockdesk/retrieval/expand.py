@@ -9,7 +9,7 @@ from langchain_core.documents import Document
 
 from stockdesk.config import get_settings
 from stockdesk.retrieval import naive
-from stockdesk.retrieval.pages import dedup_by_page, page_texts
+from stockdesk.retrieval.pages import dedup_by_page, page_sections, page_texts
 from stockdesk.timing import timed
 
 
@@ -21,11 +21,18 @@ def retrieve(question: str, doc_name: str, k: int | None = None) -> list[Documen
     hits = naive.retrieve(question, doc_name, k)
     with timed("pages_ms"):
         kept = dedup_by_page(hits, settings.max_pages)
-        texts = page_texts(doc_name, [h.metadata["page"] for h in kept]) if kept else {}
+        pages = [h.metadata["page"] for h in kept]
+        texts = page_texts(doc_name, pages) if kept else {}
+        sections = page_sections(doc_name, pages) if kept else {}  # live EDGAR filings only
         return [
             Document(
                 page_content=texts.get(h.metadata["page"], h.page_content),
-                metadata={"doc_name": doc_name, "page": h.metadata["page"]},
+                metadata={"doc_name": doc_name, "page": h.metadata["page"]}
+                | (
+                    {"section": sections[h.metadata["page"]]}
+                    if h.metadata["page"] in sections
+                    else {}
+                ),
             )
             for h in kept
         ]

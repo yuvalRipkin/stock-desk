@@ -19,6 +19,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
+    "edgartools>=6.5.0",
     "fastapi>=0.165.0",
     "langchain-core>=1.8.4",
     "langchain-openai>=1.8.5",

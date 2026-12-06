@@ -1,0 +1,105 @@
+{
+ "revenue": {
+  "period": "2026-Q3",
+  "tag_used": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+  "facts": [
+   {
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+    "label": "Revenue from Contract with Customer, Excluding Assessed Tax",
+    "numeric_value": 313695000000.0,
+    "unit": "USD",
+    "fiscal_year": 2026,
+    "fiscal_period": "Q3",
+    "period_start": "2024-09-29",
+    "period_end": "2025-06-28",
+    "form_type": "10-Q",
+    "accession": "0000320193-26-000020",
+    "filing_date": "2026-07-31"
+   },
+   {
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+    "label": "Revenue from Contract with Customer, Excluding Assessed Tax",
+    "numeric_value": 94036000000.0,
+    "unit": "USD",
+    "fiscal_year": 2026,
+    "fiscal_period": "Q3",
+    "period_start": "2025-03-30",
+    "period_end": "2025-06-28",
+    "form_type": "10-Q",
+    "accession": "0000320193-26-000020",
+    "filing_date": "2026-07-31"
+   },
+   {
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+    "label": "Revenue from Contract with Customer, Excluding Assessed Tax",
+    "numeric_value": 364357000000.0,
+    "unit": "USD",
+    "fiscal_year": 2026,
+    "fiscal_period": "Q3",
+    "period_start": "2025-09-28",
+    "period_end": "2026-06-27",
+    "form_type": "10-Q",
+    "accession": "0000320193-26-000020",
+    "filing_date": "2026-07-31"
+   },
+   {
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+    "label": "Revenue from Contract with Customer, Excluding Assessed Tax",
+    "numeric_value": 109417000000.0,
+    "unit": "USD",
+    "fiscal_year": 2026,
+    "fiscal_period": "Q3",
+    "period_start": "2026-03-29",
+    "period_end": "2026-06-27",
+    "form_type": "10-Q",
+    "accession": "0000320193-26-000020",
+    "filing_date": "2026-07-31"
+   }
+  ]
+ },
+ "net_income": {
+  "period": "2024-FY",
+  "tag_used": "us-gaap:NetIncomeLoss",
+  "facts": [
+   {
+    "concept": "us-gaap:NetIncomeLoss",
+    "label": "Net Income (Loss) Attributable to Parent",
+    "numeric_value": 99803000000.0,
+    "unit": "USD",
+    "fiscal_year": 2024,
+    "fiscal_period": "FY",
+    "period_start": "2021-09-26",
+    "period_end": "2022-09-24",
+    "form_type": "10-K",
+    "accession": "0000320193-24-000123",
+    "filing_date": "2024-11-01"
+   },
+   {
+    "concept": "us-gaap:NetIncomeLoss",
+    "label": "Net Income (Loss) Attributable to Parent",
+    "numeric_value": 96995000000.0,
+    "unit": "USD",
+    "fiscal_year": 2024,
+    "fiscal_period": "FY",
+    "period_start": "2022-09-25",
+    "period_end": "2023-09-30",
+    "form_type": "10-K",
+    "accession": "0000320193-24-000123",
+    "filing_date": "2024-11-01"
+   },
+   {
+    "concept": "us-gaap:NetIncomeLoss",
+    "label": "Net Income (Loss) Attributable to Parent",
+    "numeric_value": 93736000000.0,
+    "unit": "USD",
+    "fiscal_year": 2024,
+    "fiscal_period": "FY",
+    "period_start": "2023-10-01",
+    "period_end": "2024-09-28",
+    "form_type": "10-K",
+    "accession": "0000320193-24-000123",
+    "filing_date": "2024-11-01"
+   }
+  ]
+ }
+}

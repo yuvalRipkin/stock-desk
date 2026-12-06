@@ -2,7 +2,7 @@
 
 from langchain_core.documents import Document
 
-from stockdesk.store import read_pages
+from stockdesk.store import read_pages, read_sections
 
 
 def page_texts(doc_name: str, pages: list[int] | None = None) -> dict[int, str]:
@@ -12,6 +12,11 @@ def page_texts(doc_name: str, pages: list[int] | None = None) -> dict[int, str]:
     PDF parsing and no per-process cache at query time.
     """
     return read_pages(doc_name, pages)
+
+
+def page_sections(doc_name: str, pages: list[int]) -> dict[int, str]:
+    """Section name of each listed page of a live EDGAR filing; empty for FinanceBench."""
+    return read_sections(doc_name, pages)
 
 
 def dedup_by_page(docs: list[Document], k: int) -> list[Document]:

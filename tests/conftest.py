@@ -4,7 +4,8 @@ by accident.
 - Every inet socket connect and DNS lookup raises NetworkBlocked. Tests marked `integration`
   may reach loopback only (the CI Postgres service).
 - OPENAI_API_KEY is replaced with a dummy before any settings are read (environment variables
-  beat .env), so even a call that got through could not authenticate.
+  beat .env), so even a call that got through could not authenticate. EDGAR_IDENTITY and
+  ALPHA_VANTAGE_API_KEY are blanked, so live EDGAR and market data are off.
 - TRACING=off: the service never installs an exporter in tests.
 """
 
@@ -14,6 +15,9 @@ import socket
 import pytest
 
 os.environ["OPENAI_API_KEY"] = "sk-test-network-blocked"
+# live data sources off unless a test turns them on with fakes (environment beats .env)
+os.environ["EDGAR_IDENTITY"] = ""
+os.environ["ALPHA_VANTAGE_API_KEY"] = ""
 os.environ["TRACING"] = "off"
 
 LOOPBACK = {"localhost", "127.0.0.1", "::1"}
@@ -57,3 +61,6 @@ def block_network(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(socket.socket, "connect", connect)
     monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
     monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+
+
+from edgar_fakes import edgar  # noqa: E402, F401 - the recorded-EDGAR fixture, for every test

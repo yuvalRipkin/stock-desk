@@ -176,3 +176,76 @@ def test_reingesting_replaces_the_filings_chunks(ingested):
     assert chunk_count(ingested) == before + 1
     ingestion.main(["--split", "dev"])
     assert chunk_count(ingested) == before > 0
+
+
+EDGAR_DOC_SECTIONS = [
+    ("Part I, Item 1 - Financial Statements", "Net sales 109,417. Cost of sales 57,000. " * 40),
+    (
+        "Part I, Item 2 - Management's Discussion and Analysis",
+        "Services revenue grew on App Store.",
+    ),
+]
+
+
+def edgar_filing(accession: str = "0000000000-26-000001"):
+    from stockdesk.edgar_source import EdgarFiling, FilingRef, SectionText
+
+    ref = FilingRef(
+        "ITX",
+        "Integration Test Inc.",
+        1,
+        "10-Q",
+        accession,
+        "2026-07-31",
+        "2026-06-27",
+        2026,
+        "Q3",
+        "https://www.sec.gov/x.htm",
+    )
+    return EdgarFiling(ref, [SectionText(n, t) for n, t in EDGAR_DOC_SECTIONS])
+
+
+def test_edgar_ingestion_is_idempotent_and_atomic(ingested, monkeypatch):
+    from stockdesk.ingestion import edgar as edgar_ingest
+
+    filing = edgar_filing()
+    doc = filing.ref.doc_name
+    try:
+        monkeypatch.setattr(edgar_ingest, "PART_CHARS", 1000)  # several parts per section
+        edgar_ingest.ingest(filing)
+        first = chunk_count_of(ingested, doc)
+        edgar_ingest.ingest(filing)  # again: one copy, not two
+        assert chunk_count_of(ingested, doc) == first > 0
+        row = store.read_filing(doc)
+        assert row is not None and row["source"] == "edgar" and row["fiscal_period"] == "Q3"
+        sections = store.read_sections(doc, list(range(row["page_count"])))
+        assert set(sections.values()) == {name for name, _ in EDGAR_DOC_SECTIONS}
+
+        # retrieval returns whole parts, tagged with their section
+        docs = expand.retrieve("App Store services revenue", doc)
+        assert docs[0].metadata["section"].startswith("Part I, Item 2")
+
+        # a write that fails part way leaves the previous copy intact
+        def bad_vectors(texts):
+            return [[0.0] * (DIM + 1) for _ in texts]  # the wrong dimension: the insert fails
+
+        monkeypatch.setattr(store.get_store().embeddings, "embed_documents", bad_vectors)
+        with pytest.raises(sa.exc.SQLAlchemyError):
+            edgar_ingest.ingest(filing)
+        assert chunk_count_of(ingested, doc) == first
+        assert store.read_filing(doc) is not None
+    finally:
+        engine = sa.create_engine(ingested)
+        with engine.begin() as conn:
+            conn.execute(sa.text("DELETE FROM filings WHERE doc_name = :d"), {"d": doc})
+            conn.execute(sa.text(f'DELETE FROM "{TABLE}" WHERE doc_name = :d'), {"d": doc})
+        engine.dispose()
+
+
+def chunk_count_of(database_url: str, doc: str) -> int:
+    engine = sa.create_engine(database_url)
+    with engine.connect() as conn:
+        n = conn.execute(sa.text(f'SELECT count(*) FROM "{TABLE}" WHERE doc_name = :d'), {"d": doc})
+        count = n.scalar()
+    engine.dispose()
+    return count
