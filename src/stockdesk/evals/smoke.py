@@ -12,6 +12,7 @@ Writes results/<name>.json.
 """
 
 import argparse
+import faulthandler
 import json
 import sys
 import time
@@ -23,6 +24,8 @@ from stockdesk.config import get_settings
 from stockdesk.cost import cost_usd
 from stockdesk.evals.runner import RESULTS_DIR, display_path, git_state
 from stockdesk.observability import configure_cli_logging
+
+STALL_DUMP_S = 300
 
 
 def ask(question: str, mode: str, llm: Any) -> dict[str, Any]:
@@ -89,7 +92,15 @@ def main(argv: list[str] | None = None) -> int:
     questions = [json.loads(line) for line in args.file.read_text().splitlines() if line.strip()]
     records = []
     for q in questions:
-        record = {**q, "result": ask(q["question"], args.mode, llm)}
+        print(f"asking {q['id']} ...", flush=True)
+        # a question that takes longer than this dumps every thread's stack to stderr (and
+        # again every STALL_DUMP_S), so a stall shows where it waits
+        faulthandler.dump_traceback_later(STALL_DUMP_S, repeat=True)
+        try:
+            result = ask(q["question"], args.mode, llm)
+        finally:
+            faulthandler.cancel_dump_traceback_later()
+        record = {**q, "result": result}
         records.append(record)
         print("\n".join(summary_lines(record)) + "\n", flush=True)
     results = {

@@ -99,6 +99,9 @@ def _edgar() -> Any:
         )
     if settings.edgar_data_dir:  # read by edgartools when it builds its HTTP cache
         os.environ.setdefault("EDGAR_LOCAL_DATA_DIR", settings.edgar_data_dir)
+    # edgartools prompts on stdin for an identity it cannot find in the environment
+    # (edgar.settings.get_identity); set it before the first import so it never can.
+    os.environ["EDGAR_IDENTITY"] = settings.edgar_identity
     import edgar
 
     edgar.set_identity(settings.edgar_identity)
