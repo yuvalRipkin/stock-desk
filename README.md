@@ -17,6 +17,11 @@ What exists today:
   arithmetic). On the held-out test split it is more accurate than RAG (79.4% vs 71.9%, +7.5
   points, significant) at 2.3x the cost per question as measured with prompt caching (3.8x at list
   price without it). RAG stays the default until the judge is validated; see [Results](#results).
+- **Routing** (`routing.py`). A question may come without a filing: one structured-output LLM
+  call extracts the company, fiscal year, quarter and report type, which are matched against the
+  ingested filings (normalized names, ticker aliases, fuzzy matching; latest year if none is
+  named, the 10-K if no report type is). Ambiguous questions get the candidate filings back
+  instead of a guess. The agent can also find and search other filings itself (`find_filings`).
 - **Eval.** The 150 FinanceBench questions on those filings (30 dev, 120 held-out test) are
   answered by the same code the CLI and the service run, scored for retrieval, graded by an LLM
   judge against the gold answer, checked for groundedness, and compared with paired tests.
@@ -43,9 +48,10 @@ What exists today:
 | `ingestion/` | PDF to pages (with the exhibit cutoff) and chunks; writes pgvector and the pages tables |
 | `retrieval/` | vector search on one filing (`naive`), full-page expansion (`expand`), exhibit filter |
 | `rag.py`, `agent/` | the two answering modes; both take an optional shared chat model |
+| `routing.py` | routes a question without a `doc_name` to a filing (LLM extraction + deterministic matching) |
 | `api/` | FastAPI service: `/ask`, `/health`, `/filings`, one error body |
 | `answer_format.py` | reads the final "Answer:" line, refusals and page citations; shared by the service and the evals |
-| `evals/` | runner (concurrent), metrics, judge, groundedness, paired stats, judge validation, CI gate |
+| `evals/` | runner (concurrent; given filing or open), routing accuracy, metrics, judge, groundedness, paired stats, judge validation, CI gate |
 | `observability.py`, `cost.py` | JSON logging and spans; the price table |
 
 ## Quickstart
@@ -83,11 +89,19 @@ Retrieved pages (AMD_2022_10K): 47, 66, 49, 48, 67
 ```
 
 `DOC` is any `doc_name` in `data_manifest.txt`. Pages are zero-based PDF page indexes, the same
-numbering FinanceBench uses for its evidence pages.
+numbering FinanceBench uses for its evidence pages. Leave `DOC` out to have the question routed
+to a filing first (it must then name the company, and the year unless the latest filing is meant):
+
+```bash
+make ask Q="What drove AMD's revenue change in FY22?"   # prints "Routed to AMD_2022_10K: ..." first
+```
 
 Add `ANSWER_MODE=agent` to answer with the LangGraph agent instead (`src/stockdesk/agent/`). It
 calls `search_filings` (the retrieval pipeline above, on `DOC` only) and `calculate` (safe
-arithmetic) up to `MAX_AGENT_STEPS=6` times, and the output also lists its tool calls.
+arithmetic) up to `MAX_AGENT_STEPS=6` times, and the output also lists its tool calls. Without a
+filing (the open setting) it also has `find_filings(company, year)`, and `search_filings` takes a
+`doc_name`, so it can search several filings; the routed filing is its default. With a filing
+given, its tools and prompt are experiment 016's, unchanged.
 
 ## Run as a service
 
@@ -96,8 +110,13 @@ make serve                         # uvicorn on 127.0.0.1:8000 (PORT=8001 to cha
 docker compose up --build api      # or in Docker, next to Postgres (API_PORT if 8000 is taken)
 ```
 
-`POST /ask` takes `question`, `doc_name` and an optional `mode` (`rag` or `agent`; default
-`ANSWER_MODE`). `GET /health` checks the database (503 when it is down); `GET /filings` lists the
+`POST /ask` takes `question`, an optional `doc_name` and an optional `mode` (`rag` or `agent`;
+default `ANSWER_MODE`). Without `doc_name`, the question is routed first: the response's
+`doc_name` and `resolved_filing` (`company`, `fiscal_year`, `quarter`, `report_type`, `date`) say
+which filing answered it, and its tokens and cost include the routing call. A question that
+matches several filings is a 422 `ambiguous_filing` whose `details` list the candidates; one that
+names no ingested company is a 422 `unresolved_filing`. `filings_searched` lists every filing
+the agent searched; `pages_retrieved` and `citations` are `doc_name`'s. `GET /health` checks the database (503 when it is down); `GET /filings` lists the
 ingested filings. OpenAPI docs are at `/docs`.
 
 ```bash
@@ -110,10 +129,13 @@ curl -s localhost:8000/ask -H 'Content-Type: application/json' \
   "request_id": "43d7301c31c84db8bb32df01910af5df",
   "mode": "rag",
   "model": "gpt-5.4-mini",
+  "doc_name": "AMD_2022_10K",
+  "resolved_filing": null,
   "answer": "Figures:\n- Total net revenue 2022: $23,601 million (page 47)\n...",
   "final_answer": "Total revenue in 2022 was $23,601 million.",
   "citations": [{"doc_name": "AMD_2022_10K", "page": 47}, {"doc_name": "AMD_2022_10K", "page": 67}],
   "pages_retrieved": [47, 66, 49, 48, 67],
+  "filings_searched": ["AMD_2022_10K"],
   "input_tokens": 3583,
   "cached_input_tokens": 0,
   "output_tokens": 71,
@@ -124,7 +146,8 @@ curl -s localhost:8000/ask -H 'Content-Type: application/json' \
 
 `citations` are the pages the answer cites that were retrieved (a cited page the model never saw
 is dropped). Errors share one body, `{"error": {"code", "message", "request_id"}}`, and never
-carry a stack trace: 404 unknown `doc_name`, 422 invalid request (without echoing the input), 502
+carry a stack trace: 404 unknown `doc_name`, 422 invalid request (without echoing the input) or no
+single filing to route to, 502
 the OpenAI API failed, 504 timeout (`API_REQUEST_TIMEOUT_S`, default 60), 503 database down. The
 chat model, vector store and embedding client are built once at startup; the synchronous
 answering code runs in a worker thread. A 504 does not cancel that thread, but every OpenAI call
@@ -172,6 +195,20 @@ check. The split is recorded in each results file.
 make fetch SPLIT=test && make ingest SPLIT=test   # ~10,800 pages, ~50,000 chunks
 make eval NAME=013_test_final SPLIT=test
 ```
+
+**Settings: given filing vs open.** FinanceBench pairs each question with its filing. In the
+*given-filing* setting (default; every result before 023) the `doc_name` is passed, and
+retrieval is filtered to that filing. In the *open* setting (`make eval OPEN=1`) it is
+withheld: each question is routed first (`routing.resolve`, the same call `/ask` makes without
+a `doc_name`), then answered from the routed filing; the agent starts there and may search
+others. A question routed to no single filing is recorded with a `routing: ...` error and counts
+as wrong. Page hit counts only pages of the gold filing; latency, tokens and cost include the
+routing call. Results files record `setting` and, per question, the `routing` outcome.
+
+**Routing accuracy** (`make routing NAME=... SPLIT=all`, `evals/routing_eval.py`): each
+question's routing call alone (no retrieval, answer or judge), scored against its gold
+`doc_name` over all 84 ingested filings. An ambiguous result is a miss even when the gold filing
+is among the candidates (counted separately). Prints every miss.
 
 Each run answers every question of the split (30 on dev, 120 on test) with `stockdesk.rag.answer`
 (or the agent, with `ANSWER_MODE=agent`), then:
@@ -302,6 +339,44 @@ ingestion and read with one indexed query per search. Retrieval is filtered to
 the question's filing (single-document setting), so these numbers are not directly comparable
 to FinanceBench results over a shared store of all filings.
 
+### Given filing vs open
+
+Every result above and below is in the *given-filing* setting (FinanceBench's: the question's
+`doc_name` is passed). In the *open* setting it is withheld and each question is routed first
+(see [Evaluation](#evaluation)). Routing was tuned on dev only (one prompt change, for a
+forecast question); the 150-question run below was made once, after tuning stopped.
+
+| Routing ([routing_all](results/routing_all.json), 84 filings) | Correct | Wrong filing | Ambiguous (gold among candidates) | Unresolved |
+|---|---|---|---|---|
+| dev (30) | 30 / 30 (100%) | 0 | 0 | 0 |
+| test (120) | 101 / 120 (84.2%) | 11 | 5 (5) | 3 |
+| all (150) | 131 / 150 (87.3%) | 11 | 5 (5) | 3 |
+
+The 19 misses, all on test: 9 questions on an earnings release that name only the fiscal year
+(MGM, Ulta, J&J, Amcor) go to that year's 10-K; 2 with no year go to the latest 10-K instead of a
+later 10-Q (Pfizer 00283, 3M 01858); 4 are ambiguous between two same-year 8-Ks (PepsiCo, Foot
+Locker), which the extraction has no date field to separate; 3 do not name the company (00288,
+00601, 00822); 1 asks about 2019, which only the 2021 10-K covers (Pfizer 00702, ambiguous). Not
+tuned on: the test split is held out.
+
+| Dev (30 questions, 3 runs) | Given filing | Open | Open − given [95% CI] | Routing correct |
+|---|---|---|---|---|
+| RAG (012 / [023](results/023_open_rag.json)) | 73.3% [58.9–86.7] | 68.9% [53.3–83.3] | −4.4 [−11.1, +2.2] (0 up / 2 down, p = 0.50) | 98.9% |
+| Agent (016 / [025](results/025_open_agent_queries.json)) | 83.3% [72.2–93.3] | 78.9% [66.7–90.0] | −4.4 [−11.1, +2.2] (1 up / 1 down, p = 1.0) | 98.9% |
+
+Neither drop is significant at n = 30. RAG's evidence hit is −1.1 [−3.3, 0.0]: routing picks the
+gold filing 89 of 90 times (00494, the Boeing forecast question, is ambiguous in one run), so
+the rest is run-to-run variation. The open agent first lost 14.4 points
+([024](results/024_open_agent.json): −14.4 [−27.8, −2.2], evidence hit −18.9) with routing 100%
+right: given a `doc_name` argument, it often dropped the company and period from its queries
+("customer concentration"; 10.6 words on average vs 12.8), and retrieval ranks on the query
+alone. 025 tells it to write full
+queries; it still searches less than 016 (1.2 vs 1.8 per question; evidence hit 80.0% vs 87.8%,
+−7.8 [−16.7, 0.0]). Routing adds ~0.9 s p50 and ~$0.0005 per question (one call, ~540 input /
+30 output tokens). The agent rarely leaves the routed filing on dev (`find_filings` 2 calls,
+other-filing searches 3 in 90 answers), as expected for single-filing questions. The test split
+has not been run in the open setting.
+
 ### Experiments (dev: 30 questions, 5 filings)
 
 3 runs. Accuracy: mean, [95% bootstrap CI over the 30 questions], ± run-to-run std. Evidence hit
@@ -329,6 +404,9 @@ separate most of these configs.
 | [018_agent_checklist](results/018_agent_checklist.json) | 017 + evidence checklist (missing items must be searched) | 1000 / 200 overlap | 10 per search | 70.0% [55.6–83.3] ± 8.8 | 75.6% ± 5.1 | 0.0% ± 0.0 | 4.12 s / 8.99 s* |
 | [019_agent_v2](results/019_agent_v2.json) | 016 + list tools (≤ 3 queries / 10 expressions per call), arithmetic discipline, short answer | 1000 / 200 overlap | 10 per query | 75.6% [61.1–87.8] ± 3.8 | 85.6% ± 1.9 | 1.1% ± 1.9 | 4.57 s / 8.17 s* |
 | [020_agent_tools_v2](results/020_agent_tools_v2.json) | 016 + 019's list tools and arithmetic discipline, 016's full answer format | 1000 / 200 overlap | 10 per query | 77.8% [65.6–88.9] ± 5.1 | 83.3% ± 5.8 | 1.1% ± 1.9 | 5.13 s / 8.91 s* |
+| [023_open_rag](results/023_open_rag.json) | 012, open setting (routed; 98.9% to the gold filing) | 1000 / 200 overlap | 10 | 68.9% [53.3–83.3] ± 3.8 | 65.6% ± 1.9 | 3.3% ± 0.0 | 3.11 s / 4.86 s |
+| [024_open_agent](results/024_open_agent.json) | 016, open setting (`find_filings`, `search_filings(query, doc_name)`) | 1000 / 200 overlap | 10 per search | 68.9% [54.4–82.2] ± 10.2 | 68.9% ± 1.9 | 0.0% ± 0.0 | 5.24 s / 8.17 s |
+| [025_open_agent_queries](results/025_open_agent_queries.json) | 024 + full search queries (company, period, line items) | 1000 / 200 overlap | 10 per search | 78.9% [66.7–90.0] ± 5.1 | 80.0% ± 8.8 | 0.0% ± 0.0 | 5.22 s / 8.20 s |
 | [021_rag_8pages](results/021_rag_8pages.json) | 012 at 8 pages (the agent's context budget) | 1000 / 200 overlap | 10 | 74.4% [60.0–87.8] ± 5.1 | 76.7% | 0.0% ± 0.0 | 1.82 s / 2.98 s |
 
 All experiments answer with `gpt-5.4-mini` and are judged by `gpt-5.4`; 001–010 embed with
@@ -375,6 +453,10 @@ p < 0.05. *Suggestive*: only the CI excludes 0. Accuracy unless stated.
 | 021 vs 012 | evidence hit | +10.0 [0.0, +23.3] | 3 / 0 | 0.250 | not significant |
 | 021 vs 016 | accuracy | −8.9 [−20.0, +2.2] | 1 / 3 | 0.625 | not significant |
 | 021 vs 016 | evidence hit | −11.1 [−27.8, +4.4] | 2 / 6 | 0.289 | not significant |
+| 023 vs 012 (open vs given) | accuracy | −4.4 [−11.1, +2.2] | 0 / 2 | 0.500 | not significant |
+| 024 vs 016 (open vs given) | accuracy | −14.4 [−27.8, −2.2] | 2 / 5 | 0.453 | suggestive |
+| 025 vs 024 | accuracy | +10.0 [−2.2, +23.3] | 4 / 1 | 0.375 | not significant |
+| 025 vs 016 (open vs given) | accuracy | −4.4 [−11.1, +2.2] | 1 / 1 | 1.000 | not significant |
 | 013 vs 014 (test) | accuracy | +33.9 [+25.3, +42.5] | 44 / 2 | < 0.001 | significant |
 | 022 vs 013 (test) | accuracy | +7.5 [+1.9, +13.3] | 13 / 3 | 0.021 | significant |
 | 022 vs 013 (test) | evidence hit | +11.1 [+5.3, +17.5] | 17 / 2 | 0.001 | significant |
@@ -438,6 +520,12 @@ a test. The comparisons below replace it.
   wins over 021 are searches for a statement the question doesn't name (00678, Boeing gross
   margin: income statement, 3/3 vs 0/3; also 01028, 01079). $0.0053 per question at list price,
   p50 1.8 s. Not adopted: `MAX_PAGES` stays 5 (no accuracy gain for +41% context).
+- **023 (RAG, open setting) vs 012:** −4.4 [−11.1, +2.2], 0 up / 2 down, p = 0.50; routed to the
+  gold filing 89 / 90 times and evidence hit −1.1, so most of the gap is run-to-run variation
+  on dev's 10-K questions (routing is weakest on earnings releases and 8-Ks, which dev lacks).
+- **024 / 025 (agent, open setting) vs 016:** 024 −14.4 [−27.8, −2.2] (suggestive) with routing
+  100% right: terse queries once the filing is an argument. 025 (full queries) −4.4 [−11.1,
+  +2.2], not significant; +10.0 vs 024. 025's prompt adopted for the open setting.
 
 ### Groundedness (pooled over 3 runs; correct / wrong answers)
 
@@ -476,6 +564,9 @@ separate correct from wrong answers well enough to replace the judge.
   - 020 (done, not adopted): list tools and arithmetic discipline with the full answer format.
   - 021 (done, rejected): RAG at the agent's context budget (8 pages).
   - 022 (done): 016 on test, 79.4% vs RAG's 71.9% (significant).
+- **Document routing** (done on dev): `/ask`, the CLI and the agent take questions without a
+  `doc_name`; routing accuracy 87.3% on all 150 questions; open setting on dev 023 (RAG) and 025
+  (agent). Open setting on test: not run yet.
 - **Phase 4: Eval quality** (in progress): groundedness checks (done, version 2), paired
   significance tests (done), gated eval in CI (done), judge validation against human labels
   (sample and scorer done, labels pending).

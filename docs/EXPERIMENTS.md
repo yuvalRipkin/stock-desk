@@ -246,3 +246,27 @@ chosen in advance as a final measurement; no tuning decision has been or will be
 - **Result:** accuracy 79.4% [72.8–85.6] vs 71.9%: +7.5 [+1.9, +13.3], 13 up / 3 down, McNemar p = 0.021, significant. Evidence hit 90.3% vs 79.2% (+11.1 [+5.3, +17.5], 17 / 2, p = 0.001); refusals 0.3% vs 5.0%. 2.84 tool calls per question, step limit in 31/360; 6.2 distinct pages, 27.3k context chars; 19.0k in / 321 out tokens, $0.0094 measured (49% cache reads), $0.0157 at list price without caching, vs ~$0.0041 for RAG (012, dev); p50 3.5 s, p95 5.8 s, no errors.
 - **Decision:** the agent is the more accurate config on unseen questions, at 2.3x the cost as measured (3.8x at list price without caching; 012's $0.0041 had no cache reads recorded). `ANSWER_MODE` stays `rag` by default until that trade-off is decided and the judge is validated (the gain is measured by the same judge). Reproduce from `ab4d4e6`.
 - **Example:** gains are mostly multi-input calculations: 04103 (General Mills cash conversion cycle) and 06655 (Amazon DPO) 0/3 → 3/3, 06741 (Walmart 3-year EBITDA margin) 0/3 → 3/3; losses 10136 (General Mills metric) 3/3 → 0/3, 00215 (Verizon capital intensity) and 02024 2/3 → 1/3.
+
+## 023: RAG in the open setting (routed, no doc_name)
+
+- **Hypothesis:** with routing right on all 30 dev questions (routing_dev_v2), withholding `doc_name` costs RAG little.
+- **Change:** `make eval NAME=023_open_rag OPEN=1` on 012's config: each question routed first (`routing.resolve`: one structured-output call extracts company / fiscal year / quarter / report type, then deterministic matching over all 84 ingested filings), then answered from the routed filing. Routing tuned on dev only: one prompt rule (a forecast for year N is in year N−1's report), dev routing 29/30 → 30/30; then one run on all 150, 131/150 (87.3%; test 101/120).
+- **Result:** accuracy 68.9% [53.3–83.3] vs 73.3%: −4.4 [−11.1, +2.2], 0 up / 2 down, p = 0.50. Routed to the gold filing 89/90 (00494 ambiguous in one run); evidence hit 65.6% vs 66.7% (−1.1). Routing adds ~0.9 s p50 and ~$0.0005 (≈540 in / 30 out tokens).
+- **Decision:** routing is adopted as the path for questions without a `doc_name` (`/ask`, CLI). The given-filing setting stays the benchmark default; open is reported alongside. Test not run in the open setting.
+- **Example:** routing misses on test (not tuned on): earnings-release questions that name only the year go to the 10-K (MGM 00382, Amcor 01928); same-year 8-Ks are ambiguous (PepsiCo 00705); questions without a company are unresolved (00288).
+
+## 024: the agent in the open setting
+
+- **Hypothesis:** the agent, starting from the routed filing with `find_filings` and `search_filings(query, doc_name)`, matches 016 on dev (routing is right on dev).
+- **Change:** `ANSWER_MODE=agent make eval OPEN=1`. Open setting only: three tools, `search_filings` defaults to the routed filing, prompt names it. With a `doc_name` given, the tools and prompt are 016's, byte for byte.
+- **Result:** accuracy 68.9% [54.4–82.2] ± 10.2 vs 83.3%: −14.4 [−27.8, −2.2], 2 up / 5 down, p = 0.45 (suggestive); evidence hit 68.9% vs 87.8% (−18.9); routing 100%. 1.4 searches per question vs 1.8.
+- **Decision:** rejected; the drop is the agent, not routing. With the filing as an argument it often wrote bare queries (10.6 words on average vs 12.8), and retrieval ranks on the query alone.
+- **Example:** 00757 (AMD customer concentration) 3/3 → 0/3: query "customer concentration" vs 016's "customer concentration FY2022 major customer net sales 10% or more AMD annual report"; same for 00585, 00995, 01290.
+
+## 025: open-setting agent with full search queries
+
+- **Hypothesis:** telling the open-setting agent to put the company, period and line items in every query recovers 024's loss.
+- **Change:** one prompt bullet (open setting only): write queries in full, e.g. "AMD FY2022 net revenue by segment"; `doc_name` only picks the filing.
+- **Result:** accuracy 78.9% [66.7–90.0] ± 5.1: vs 016 −4.4 [−11.1, +2.2], 1 up / 1 down, p = 1.0; vs 024 +10.0 [−2.2, +23.3], 4 / 1. Evidence hit 80.0% vs 87.8% (−7.8 [−16.7, 0.0]); 1.2 searches per question; routing 98.9%; $0.0079 per question at list price, p50 5.2 s. `find_filings` called twice, other filings searched 3 times in 90 answers.
+- **Decision:** adopted for the open setting. The remaining gap is not significant; it searches less than 016. Measuring the open setting on test is the user's call.
+- **Example:** 00757 0/3 → 3/3 (13.0 words per query on average), query "AMD FY2022 customer concentration disclosure significant customers revenue concentration".
