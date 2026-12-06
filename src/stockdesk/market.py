@@ -127,26 +127,31 @@ BACKENDS: dict[str, Callable[[str, date, date], History]] = {
 
 # --- cache --------------------------------------------------------------------------------------
 
-_cache: dict[tuple[str, str, date, date], tuple[float, History]] = {}
+# one entry per (backend, ticker, end date), covering at least LOOKBACK_DAYS before it: any
+# window inside is served from it, so a question costs one request per ticker
+_cache: dict[tuple[str, str, date], tuple[float, date, History]] = {}
 _lock = threading.Lock()
 
 
-def history(ticker: str, start: date, end: date, today: date | None = None) -> History:
-    """Daily closes from start to end from the configured backend, cached for the TTL."""
+def history(ticker: str, start: date, end: date) -> History:
+    """Daily closes covering start to end from the configured backend, cached for the TTL. The
+    request covers at least LOOKBACK_DAYS, so later windows and indicators reuse it (Alpha
+    Vantage's free tier returns its last 100 days whatever the window)."""
     settings = get_settings()
     backend = settings.market_data
-    key = (backend, ticker.upper(), start, end)
+    key = (backend, ticker.upper(), end)
+    first = min(start, end - timedelta(days=LOOKBACK_DAYS))
     now = time.monotonic()
     with _lock:
         hit = _cache.get(key)
-        if hit is not None and now - hit[0] < settings.market_cache_ttl_s:
-            return hit[1]
+        if hit is not None and now - hit[0] < settings.market_cache_ttl_s and hit[1] <= start:
+            return hit[2]
     with obs.span(obs.MARKET_SPAN, backend=backend, ticker=ticker.upper()) as s:
         s.set_attribute("tool.name", f"market.{backend}")
-        result = BACKENDS[backend](ticker, start, end)
-        obs.set_attributes(s, points=len(result.closes))
+        result = BACKENDS[backend](ticker, first, end)
+        obs.set_attributes(s, points=len(result.closes), cache_hit=False)
     with _lock:
-        _cache[key] = (now, result)
+        _cache[key] = (now, first, result)
     return result
 
 

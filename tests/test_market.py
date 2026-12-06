@@ -212,3 +212,12 @@ def test_market_figures_are_credited_to_market_data():
         ("34.63", "market_data"),
         ("$138.81", "market_data"),
     }
+
+
+def test_one_request_serves_every_window_and_indicator_of_a_ticker(backend):
+    market.price_history("NVDA", "3mo", None, None, today=TODAY)
+    market.technical_indicators("NVDA", ["rsi_14", "sma_200"], None, today=TODAY)
+    market.price_history("NVDA", "1mo", None, None, today=TODAY)
+    assert len(backend) == 1
+    market.price_history("NVDA", "2y", None, None, today=TODAY)  # reaches past the lookback
+    assert len(backend) == 2
