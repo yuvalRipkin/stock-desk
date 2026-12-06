@@ -76,6 +76,8 @@ class AskResponse(BaseModel):
     output_tokens: int | None
     cost_usd: float | None  # list price (stockdesk.cost); None for an unpriced model
     latency_ms: float
+    trace_id: str | None  # the request's trace (32 hex); None when tracing is off
+    trace_url: str | None  # the trace in Phoenix (PHOENIX_URL); None without one
 
 
 class ErrorDetail(BaseModel):

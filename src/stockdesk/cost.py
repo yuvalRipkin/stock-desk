@@ -27,3 +27,17 @@ def cost_usd(
         + cached * prices["cached_input"]
         + output_tokens * prices["output"]
     ) / 1e6
+
+
+def cost_parts(
+    model: str | None,
+    input_tokens: int | None,
+    output_tokens: int | None,
+    cache_read_tokens: int | None = None,
+) -> tuple[float, float] | None:
+    """cost_usd split into (input incl. cached input, output); None when cost_usd is None."""
+    total = cost_usd(model, input_tokens, output_tokens, cache_read_tokens)
+    if total is None or output_tokens is None:
+        return None
+    output = output_tokens * PRICES_PER_1M[model or ""]["output"] / 1e6
+    return total - output, output

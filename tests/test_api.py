@@ -493,6 +493,7 @@ def test_agent_request_spans_cover_model_and_tool_calls(client, spans):
 
 def test_configure_tracing_modes(monkeypatch):
     monkeypatch.setattr(obs, "_provider", None)
+    monkeypatch.setattr(obs, "_content", True)  # restored after the content=False call below
     monkeypatch.delenv("TRACING", raising=False)
     assert obs.configure_tracing("off") == "off" and obs._provider is None
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://127.0.0.1:4318")
@@ -500,6 +501,11 @@ def test_configure_tracing_modes(monkeypatch):
     obs._provider.shutdown()
     monkeypatch.delenv("OTEL_EXPORTER_OTLP_ENDPOINT")
     assert obs.configure_tracing() == "console"
+    obs._provider.shutdown()
+    # explicit arguments (the settings) beat the environment; the endpoint gets /v1/traces
+    assert obs.configure_tracing(None, "http://127.0.0.1:6006/", content=False) == "otlp"
+    exporter = obs._provider._active_span_processor._span_processors[0].span_exporter
+    assert exporter._endpoint == "http://127.0.0.1:6006/v1/traces" and obs._content is False
     obs._provider.shutdown()
 
 
@@ -535,3 +541,81 @@ def test_ask_returns_tool_calls_and_figure_sources(client):
     assert [(f.figure, f.source) for f in body.figure_sources] == [("94", "calculation")]
     rag_body = ask(client(FakeChat([AIMessage(content=RAG_ANSWER, usage_metadata=usage(1, 1))])))
     assert rag_body.json()["tool_calls"] == []
+
+
+# --- Phoenix: OpenInference attributes, one trace per request, trace links --------------------
+
+
+def test_one_trace_per_request_with_openinference_attributes(client, spans):
+    replies = [
+        AIMessage(
+            content="",
+            tool_calls=[{"name": "search_filings", "args": {"query": "revenue"}, "id": "c1"}],
+            usage_metadata=usage(500, 20),
+        ),
+        AIMessage(content="Answer: 1", usage_metadata=usage(900, 40, 100)),
+    ]
+    route = FilingQuery(company="AMD", fiscal_year=2022, quarter=None, report_type=None)
+    c = client(FakeChat(replies, route=route), phoenix_url="http://localhost:6006/")
+    body = c.post("/ask", json={"question": "AMD FY2022 revenue?", "mode": "agent"}).json()
+
+    finished = spans.get_finished_spans()
+    kinds = [s.attributes.get("openinference.span.kind") for s in finished]
+    assert sorted(kinds) == sorted(["LLM", "RETRIEVER", "TOOL", "LLM", "LLM", "AGENT", "CHAIN"])
+    assert len({s.context.trace_id for s in finished}) == 1  # routing, agent, tools: one trace
+    request = next(s for s in finished if s.name == obs.REQUEST_SPAN)
+    assert body["trace_id"] == format(request.context.trace_id, "032x")
+    assert body["trace_url"] == f"http://localhost:6006/redirects/traces/{body['trace_id']}"
+    assert request.attributes["input.value"] == "AMD FY2022 revenue?"
+    assert request.attributes["output.value"] == "Answer: 1"
+
+    final = [s for s in finished if s.name == obs.LLM_SPAN][-1].attributes
+    assert final["llm.model_name"] == "gpt-5.4-mini"
+    assert (final["llm.token_count.prompt"], final["llm.token_count.completion"]) == (900, 40)
+    assert final["llm.token_count.total"] == 940
+    assert final["llm.token_count.prompt_details.cache_read"] == 100
+    assert final["llm.cost.total"] == pytest.approx((800 * 0.75 + 100 * 0.075 + 40 * 4.5) / 1e6)
+    assert final["llm.cost.prompt"] + final["llm.cost.completion"] == pytest.approx(
+        final["llm.cost.total"]
+    )
+    assert final["llm.input_messages.0.message.role"] == "system"
+    assert final["llm.output_messages.0.message.content"] == "Answer: 1"
+    first = [s for s in finished if s.name == obs.LLM_SPAN][0].attributes
+    assert first["llm.output_messages.0.message.tool_calls.0.tool_call.function.name"] == (
+        "search_filings"
+    )
+    routing_span = next(s for s in finished if s.name == obs.ROUTING_SPAN).attributes
+    assert routing_span["llm.input_messages.1.message.content"] == "AMD FY2022 revenue?"
+    tool = next(s for s in finished if s.name == obs.TOOL_SPAN).attributes
+    assert tool["tool.name"] == "search_filings" and "revenue" in tool["tool.parameters"]
+    retrieval = next(s for s in finished if s.name == obs.RETRIEVAL_SPAN).attributes
+    assert retrieval["retrieval.documents.0.document.id"] == "AMD_2022_10K:47"
+    assert retrieval["retrieval.documents.0.document.content"] == "page 47 text"
+
+
+def test_trace_content_off_keeps_counts_and_drops_content(client, spans, monkeypatch):
+    monkeypatch.setattr(obs, "_content", False)
+    c = client(FakeChat([AIMessage(content=RAG_ANSWER, usage_metadata=usage(10, 2))]))
+    ask(c, mode="rag")
+    for s in spans.get_finished_spans():
+        keys = set(s.attributes)
+        assert not any(k.endswith(".content") or k in ("input.value", "output.value") for k in keys)
+    llm = next(s for s in spans.get_finished_spans() if s.name == obs.LLM_SPAN).attributes
+    assert llm["llm.token_count.prompt"] == 10 and llm["llm.model_name"] == "gpt-5.4-mini"
+
+
+def test_no_trace_id_when_tracing_is_off(client):
+    c = client(
+        FakeChat([AIMessage(content="Answer: 1", usage_metadata=usage(1, 1))]),
+        phoenix_url="http://localhost:6006",
+    )
+    body = ask(c).json()
+    assert body["trace_id"] is None and body["trace_url"] is None
+
+
+def test_long_content_is_truncated(spans):
+    with obs.span(obs.TOOL_SPAN) as s:
+        obs.record_tool(s, "calculate", {"expression": "1"}, "x" * (obs.MAX_CONTENT_CHARS + 50))
+    [finished] = spans.get_finished_spans()
+    assert finished.attributes["output.value"].endswith(" [truncated]")
+    assert finished.attributes["openinference.span.kind"] == "TOOL"

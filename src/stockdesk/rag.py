@@ -38,6 +38,7 @@ def answer(question: str, doc_name: str, k: int | None = None, llm: Any = None) 
     with obs.span(obs.RETRIEVAL_SPAN, retriever=settings.retriever, doc_name=doc_name, k=k) as s:
         docs = retrieve(question, doc_name, k)
         obs.set_attributes(s, pages=len(docs))
+        obs.record_documents(s, question, docs)
     if not docs:
         raise FilingNotFound(f"no chunks found for doc '{doc_name}'. Has it been ingested?")
 
@@ -45,14 +46,14 @@ def answer(question: str, doc_name: str, k: int | None = None, llm: Any = None) 
         llm = ChatOpenAI(
             model=settings.llm_model, temperature=0, **settings.openai_client_options()
         )
+    messages = [
+        SystemMessage(ANSWER_PROMPTS[settings.answer_prompt]),
+        HumanMessage(f"Context:\n{build_context(docs)}\n\nQuestion: {question}"),
+    ]
     with obs.span(obs.LLM_SPAN, mode="rag") as s:
-        response = llm.invoke(
-            [
-                SystemMessage(ANSWER_PROMPTS[settings.answer_prompt]),
-                HumanMessage(f"Context:\n{build_context(docs)}\n\nQuestion: {question}"),
-            ]
-        )
+        response = llm.invoke(messages)
         obs.record_llm_usage(s, settings.llm_model, response.usage_metadata)
+        obs.record_llm_io(s, messages, response)
     usage = response.usage_metadata or {}
     return RagResult(
         answer=response.text,

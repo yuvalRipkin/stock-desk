@@ -33,6 +33,13 @@ class Settings(BaseSettings):
     # HTTP service (stockdesk.api); not part of an experiment's config
     api_request_timeout_s: float = Field(default=60.0, gt=0)  # /ask: 504; per OpenAI call
     eval_concurrency: int = Field(default=4, ge=1)  # evals.runner: questions answered at once
+    # tracing (stockdesk.observability): console | otlp | off; default otlp with an endpoint
+    tracing: str | None = None
+    otel_exporter_otlp_endpoint: str | None = None  # base URL, e.g. Phoenix: http://localhost:6006
+    trace_content: bool = True  # prompts, replies and tool I/O on spans (never in logs)
+    phoenix_project_name: str = "stockdesk"
+    # the trace viewer's base URL, for /ask's trace_url (e.g. http://localhost:6006); None: no link
+    phoenix_url: str | None = None
 
     # Experiment config. Defaults are experiment 012 (RAG) and 016 (agent settings).
     table: str = "naive_1000_large"
@@ -85,6 +92,11 @@ SERVICE_SETTINGS = {
     "log_level",
     "api_request_timeout_s",
     "eval_concurrency",
+    "phoenix_url",
+    "tracing",
+    "otel_exporter_otlp_endpoint",
+    "trace_content",
+    "phoenix_project_name",
 }
 
 

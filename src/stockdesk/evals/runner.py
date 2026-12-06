@@ -53,7 +53,7 @@ from stockdesk.evals.groundedness import summarize as summarize_groundedness
 from stockdesk.evals.judge import judge
 from stockdesk.evals.metrics import METRICS_VERSION, distinct_pages, evidence_hit, page_hit
 from stockdesk.evals.stats import question_cis
-from stockdesk.observability import configure_cli_logging
+from stockdesk.observability import configure_cli_logging, configure_tracing, shutdown_tracing
 from stockdesk.store import get_store
 
 log = logging.getLogger("stockdesk.evals.runner")
@@ -473,6 +473,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     setting = "open" if args.open else "given"
     configure_cli_logging(get_settings().log_level)  # retries and warnings, with timestamps
+    settings = get_settings()
+    if (settings.tracing or "off").lower() != "off":  # off unless TRACING is set explicitly
+        configure_tracing(
+            settings.tracing,
+            settings.otel_exporter_otlp_endpoint,
+            settings.trace_content,
+            settings.phoenix_project_name,
+        )
     if args.runs < 1:
         parser.error("--runs must be >= 1")
     concurrency = args.concurrency or get_settings().eval_concurrency
@@ -550,6 +558,7 @@ def main(argv: list[str] | None = None) -> int:
         print("  warning: uncommitted changes; results may not match the recorded commit")
     print(f"  wall clock           {time.perf_counter() - wall_start:.1f} s")
     print(f"wrote {display_path(out_path)}")
+    shutdown_tracing()  # flushes any spans
     return 0
 
 

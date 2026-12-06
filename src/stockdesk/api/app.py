@@ -39,6 +39,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from langchain_openai import ChatOpenAI
+from opentelemetry import trace
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from stockdesk import agent, rag, routing
@@ -113,8 +114,14 @@ def warm_store() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if app.state.observability:
-        obs.configure_logging(get_settings().log_level)
-        tracing = obs.configure_tracing()
+        settings = get_settings()
+        obs.configure_logging(settings.log_level)
+        tracing = obs.configure_tracing(
+            settings.tracing,
+            settings.otel_exporter_otlp_endpoint,
+            settings.trace_content,
+            settings.phoenix_project_name,
+        )
         log.info("starting", extra={"fields": {"tracing": tracing}})
     app.state.llm = build_llm()
     await run_in_threadpool(warm_store)
@@ -194,6 +201,13 @@ def answer_question(question: str, doc_name: str | None, mode: str, llm: Any) ->
     }
 
 
+def trace_url(phoenix_url: str | None, trace_id: str | None) -> str | None:
+    """The trace's page in Phoenix (its /redirects/traces route finds the project)."""
+    if not phoenix_url or not trace_id:
+        return None
+    return f"{phoenix_url.rstrip('/')}/redirects/traces/{trace_id}"
+
+
 async def run_with_timeout(fn: Callable[[], Any], timeout_s: float) -> Any:
     try:
         return await asyncio.wait_for(run_in_threadpool(fn), timeout_s)
@@ -245,6 +259,7 @@ def create_app(observability: bool = True) -> FastAPI:
                 request_id=rid,
                 **{"http.method": request.method, "http.route": request.url.path},
             ) as s:
+                request.state.trace_id = obs.trace_id(s)
                 response = await call_next(request)
                 status = response.status_code
                 obs.set_attributes(s, **{"http.status_code": status}, **request.state.log_fields)
@@ -309,8 +324,12 @@ def create_app(observability: bool = True) -> FastAPI:
                 fields["cached_input_tokens"],
             ),
             latency_ms=(time.perf_counter() - start) * 1000,
+            trace_id=request.state.trace_id,
+            trace_url=trace_url(settings.phoenix_url, request.state.trace_id),
             **fields,
         )
+        # the request span's input and output in Phoenix (TRACE_CONTENT); never in the logs
+        obs.record_io(trace.get_current_span(), body.question, response.answer)
         # logged and traced: sizes, tokens and cost; never the question or the answer
         request.state.log_fields.update(
             doc_name=response.doc_name,

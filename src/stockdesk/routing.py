@@ -262,10 +262,12 @@ def route(q: FilingQuery, filings: list[FilingInfo]) -> Resolution:
 def extract(question: str, llm: Any) -> tuple[FilingQuery, dict[str, int]]:
     """One structured-output call: what the question says about its filing, and token usage."""
     structured = llm.with_structured_output(FilingQuery, include_raw=True)
+    messages = [SystemMessage(ROUTER_PROMPT), HumanMessage(question)]
     with obs.span(obs.ROUTING_SPAN) as s:
-        out = structured.invoke([SystemMessage(ROUTER_PROMPT), HumanMessage(question)])
+        out = structured.invoke(messages)
         usage_meta = getattr(out["raw"], "usage_metadata", None)
         obs.record_llm_usage(s, get_settings().llm_model, usage_meta)
+        obs.record_llm_io(s, messages, out["raw"])
     if out.get("parsing_error") is not None or out.get("parsed") is None:
         raise AnswerError(f"could not read the router's reply: {out.get('parsing_error')}")
     usage: dict[str, Any] = dict(usage_meta or {})

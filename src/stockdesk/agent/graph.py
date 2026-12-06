@@ -188,6 +188,7 @@ def search_filings(query: str, doc_name: str) -> tuple[str, list[Document], dict
     ):
         docs = get_retriever(settings.retriever)(query, doc_name, settings.retrieval_k)
         obs.set_attributes(s, k=settings.retrieval_k, pages=len(docs))
+        obs.record_documents(s, query, docs)
     if not docs:
         raise FilingNotFound(f"no chunks found for doc '{doc_name}'. Has it been ingested?")
     return build_context(docs), docs, timing
@@ -291,10 +292,13 @@ def build_graph(llm: Any, doc_name: str | None, max_steps: int, open_setting: bo
         with obs.span(obs.LLM_SPAN, mode="agent", tools_allowed=not limit) as s:
             if limit:
                 stop = HumanMessage(AGENT_LIMIT_MESSAGE)
-                reply = without_tools.invoke([*state["messages"], stop])
+                sent = [*state["messages"], stop]
+                reply = without_tools.invoke(sent)
             else:
-                reply = with_tools.invoke(state["messages"])
+                sent = state["messages"]
+                reply = with_tools.invoke(sent)
             obs.record_llm_usage(s, model_name, getattr(reply, "usage_metadata", None))
+            obs.record_llm_io(s, sent, reply)
             obs.set_attributes(s, tool_calls=len(getattr(reply, "tool_calls", None) or []))
         if limit:
             return {"messages": [stop, reply], "model_ms": [elapsed_ms(start)]}
@@ -312,6 +316,7 @@ def build_graph(llm: Any, doc_name: str | None, max_steps: int, open_setting: bo
                 with obs.span(obs.TOOL_SPAN, tool=call["name"]) as s:
                     reply, record, docs, queries = run_tool(call, doc_name, open_setting)
                     obs.set_attributes(s, pages=len(record.pages), ms=record.ms)
+                    obs.record_tool(s, call["name"], call.get("args") or {}, reply)
                 update["tool_calls"].append(record)
                 update["docs"].extend(docs)
                 update["queries"].extend(queries)
@@ -410,11 +415,15 @@ def answer(
         graph = build_graph(llm, doc_name, max_steps)
         prompt = AGENT_PROMPT
     messages = [SystemMessage(prompt), HumanMessage(f"Question: {question}")]
-    state = graph.invoke(
-        {"messages": messages, "tool_calls": [], "docs": [], "queries": [], "model_ms": []},
-        # each step is an agent turn then a tools turn; plus the final answer and some slack
-        {"recursion_limit": 2 * max_steps + 5},
-    )
+    with obs.span(obs.AGENT_SPAN, open_setting=open_setting, max_steps=max_steps) as s:
+        state = graph.invoke(
+            {"messages": messages, "tool_calls": [], "docs": [], "queries": [], "model_ms": []},
+            # each step is an agent turn then a tools turn; plus the final answer and some slack
+            {"recursion_limit": 2 * max_steps + 5},
+        )
+        final = [m for m in state["messages"] if isinstance(m, AIMessage)][-1]
+        obs.record_io(s, question, final.text)
+        obs.set_attributes(s, steps=len(state["tool_calls"]))
 
     messages = state["messages"]
     replies = [m for m in messages if isinstance(m, AIMessage)]
