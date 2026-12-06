@@ -94,6 +94,11 @@ _AGENT_OPEN_FIND = """\
   the question names a quarter or another report; the latest one if it names no year). If it
   needs more than one filing, search each.
 """
+_AGENT_OPEN_QUERY = """\
+- Write each search query in full: the company, the fiscal period and the line items or topic,
+  e.g. "AMD FY2022 net revenue by segment", not "revenue". doc_name only picks the filing; the
+  query alone decides which of its pages rank.
+"""
 _AGENT_OPEN_CITE = """
 When you used more than one filing, name the filing in each citation, e.g.
 (AMD_2022_10K, page 12)."""
@@ -106,6 +111,7 @@ def agent_open_prompt(routed: str | None) -> str:
     return (
         _AGENT_OPEN_INTRO
         + where
+        + _AGENT_OPEN_QUERY
         + _AGENT_SEARCH
         + _AGENT_CALCULATE
         + _AGENT_FORMAT
