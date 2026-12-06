@@ -85,12 +85,16 @@ class Settings(BaseSettings):
         return EMBEDDING_DIMS[self.embedding_model]
 
     def openai_client_options(self) -> dict[str, Any]:
-        """Key, per-attempt timeout and retry bound shared by every OpenAI chat and embedding
-        client, so a request the service gave up on (504) stops instead of running on."""
+        """Key, per-attempt timeout, retry bound and HTTP client shared by every OpenAI chat and
+        embedding client. The HTTP client holds each call to the request's deadline, if one is
+        set (stockdesk.deadline), so a request the service gave up on (504) stops."""
+        from stockdesk.deadline import deadline_http_client
+
         return {
             "api_key": self.openai_api_key,
             "timeout": self.api_request_timeout_s,
             "max_retries": OPENAI_MAX_RETRIES,
+            "http_client": deadline_http_client(self.api_request_timeout_s),
         }
 
     def experiment_config(self) -> dict[str, object]:

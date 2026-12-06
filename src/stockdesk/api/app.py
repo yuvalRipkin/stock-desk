@@ -62,6 +62,7 @@ from stockdesk.api.schemas import (
 )
 from stockdesk.config import get_settings
 from stockdesk.cost import cost_usd
+from stockdesk.deadline import DeadlineExceeded, check, remaining, request_deadline
 from stockdesk.store import (
     database_ok,
     get_store,
@@ -154,7 +155,18 @@ def resolve_filing(question: str, llm: Any) -> routing.Resolution:
 
 def answer_question(question: str, doc_name: str | None, mode: str, llm: Any) -> dict[str, Any]:
     """Answer with the chosen mode (sync; run in a worker thread), routing the question to a
-    filing first if doc_name is None. Raises ApiError."""
+    filing first if doc_name is None, within API_REQUEST_TIMEOUT_S in total. Raises ApiError."""
+    limit = get_settings().api_request_timeout_s
+    with request_deadline(limit):
+        try:
+            fields = _answer_question(question, doc_name, mode, llm)
+            check("returning the answer")  # finished, but too late: the client was told 504
+            return fields
+        except DeadlineExceeded:
+            raise ApiError(504, "timeout", f"no answer within {limit:g} s") from None
+
+
+def _answer_question(question: str, doc_name: str | None, mode: str, llm: Any) -> dict[str, Any]:
     result: agent.AgentResult | rag.RagResult
     resolution: routing.Resolution | None = None
     try:
@@ -174,6 +186,8 @@ def answer_question(question: str, doc_name: str | None, mode: str, llm: Any) ->
             404, "not_found", f"unknown doc_name {doc_name!r}; see GET /filings"
         ) from None
     except openai.APITimeoutError:
+        if (remaining() or 1.0) <= 0:  # the request's deadline, not one slow call
+            raise ApiError(504, "timeout", "no answer within the request deadline") from None
         raise ApiError(504, "timeout", "the LLM API timed out") from None
     except openai.OpenAIError as e:
         raise ApiError(502, "upstream_error", f"the LLM API failed: {type(e).__name__}") from None
@@ -221,9 +235,13 @@ def trace_url(phoenix_url: str | None, trace_id: str | None) -> str | None:
     return f"{phoenix_url.rstrip('/')}/redirects/traces/{trace_id}"
 
 
+# the work holds itself to the deadline (answer_question); this only bounds a call that does not
+DEADLINE_GRACE_S = 5.0
+
+
 async def run_with_timeout(fn: Callable[[], Any], timeout_s: float) -> Any:
     try:
-        return await asyncio.wait_for(run_in_threadpool(fn), timeout_s)
+        return await asyncio.wait_for(run_in_threadpool(fn), timeout_s + DEADLINE_GRACE_S)
     except TimeoutError:
         raise ApiError(504, "timeout", f"no answer within {timeout_s:g} s") from None
 

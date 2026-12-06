@@ -222,9 +222,14 @@ carry a stack trace: 404 unknown `doc_name`, 422 invalid request (without echoin
 single filing to route to, 502
 the OpenAI API failed, 504 timeout (`API_REQUEST_TIMEOUT_S`, default 60), 503 database down. The
 chat model, vector store and embedding client are built once at startup; the synchronous
-answering code runs in a worker thread. A 504 does not cancel that thread, but every OpenAI call
-in it is bounded by the same timeout with one retry, so it cannot hang (the agent may still finish
-its remaining steps, at most `MAX_AGENT_STEPS` + 1 model calls).
+answering code runs in a worker thread. `API_REQUEST_TIMEOUT_S` is a total deadline for the
+request's work, not only a per-read timeout (`stockdesk.deadline`): every OpenAI chat and
+embedding call goes through an HTTP transport that refuses to start one after the deadline and
+cuts the timeouts of one in flight (and a body still trickling in) to the time left, and the
+agent checks it before each tool call. A request past its deadline gets a 504, and its worker
+thread fails its current call and starts no new one instead of running on (tested against a
+stalling fake server). The CLIs (evals, re-judge, smoke sets) bound each answer and judge call
+the same way (`CLI_CALL_DEADLINE_S`, default 300 s).
 The service only checks the schema at startup; `make ingest` creates it. The image (`Dockerfile`) is `python:3.12-slim` with uv,
 runs as a non-root user, and holds no data, results or `.env`.
 

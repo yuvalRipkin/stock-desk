@@ -35,7 +35,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 
-from stockdesk import live, market, routing
+from stockdesk import deadline, live, market, routing
 from stockdesk import observability as obs
 from stockdesk.agent.calculate import calculate_tool
 from stockdesk.answering import AnswerError, FilingNotFound, build_context
@@ -384,6 +384,7 @@ def run_tool(
     None if there is none). Bad arguments, unknown tools and, in the open setting, unknown
     filings become an "Error: ..." reply, so the model can retry.
     """
+    deadline.check(f"tool {call['name']}")  # a request past its deadline starts no new work
     start = time.perf_counter()
     reply, record, docs, queries = _run_tool(call, doc_name, open_setting, xbrl)
     record.ms = elapsed_ms(start)
