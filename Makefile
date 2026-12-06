@@ -1,7 +1,7 @@
 # dev (the tuning filings), test (held out) or all
 SPLIT ?= dev
 
-.PHONY: install db-up db-down serve fetch ingest ask eval routing ci-eval grounded compare judge-sample judge-score lint typecheck format test test-integration
+.PHONY: install db-up phoenix-up db-down serve fetch ingest ask eval routing ci-eval grounded compare judge-sample judge-score lint typecheck format test test-integration
 
 install:
 	uv sync
@@ -9,6 +9,10 @@ install:
 
 db-up:
 	docker compose up -d --wait postgres
+
+# Arize Phoenix trace viewer on :6006 (set OTEL_EXPORTER_OTLP_ENDPOINT/PHOENIX_URL, see .env.example)
+phoenix-up:
+	docker compose up -d phoenix
 
 # the HTTP service on :8000 (in Docker instead: docker compose up --build api)
 serve:

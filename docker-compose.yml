@@ -25,6 +25,8 @@ services:
         required: false
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      # spans to Phoenix over OTLP/HTTP; the UI's "view trace" links open PHOENIX_URL
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://phoenix:6006
     ports:
       - "${API_PORT:-8000}:8000"  # host port: API_PORT=8001 if 8000 is taken
     volumes:
@@ -34,5 +36,21 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # trace viewer (Arize Phoenix): UI and OTLP/HTTP on :6006 (docker compose up -d phoenix)
+  phoenix:
+    image: arizephoenix/phoenix:version-22.1.0
+    restart: unless-stopped
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+      # a local viewer: no login, reachable from this machine only (the port is bound to
+      # 127.0.0.1); set PHOENIX_ENABLE_AUTH=true and send an API key before exposing it
+      PHOENIX_ENABLE_AUTH: "false"
+      PHOENIX_TELEMETRY_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${PHOENIX_PORT:-6006}:6006"
+    volumes:
+      - phoenixdata:/mnt/data
+
 volumes:
   pgdata:
+  phoenixdata:
