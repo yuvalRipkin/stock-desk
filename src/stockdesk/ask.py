@@ -2,6 +2,9 @@
 
 Usage:
     uv run python -m stockdesk.ask --doc AMD_2022_10K "What was total revenue in 2022?"
+    uv run python -m stockdesk.ask "What was AMD's total revenue in FY2022?"   # routed
+
+Without --doc, the question is routed to a filing first (stockdesk.routing).
 
 With ANSWER_MODE=agent, the LangGraph agent answers and its tool calls are printed too.
 """
@@ -9,7 +12,7 @@ With ANSWER_MODE=agent, the LangGraph agent answers and its tool calls are print
 import argparse
 import sys
 
-from stockdesk import agent, rag
+from stockdesk import agent, rag, routing
 from stockdesk.answering import AnswerError
 from stockdesk.config import get_settings
 
@@ -29,7 +32,11 @@ def main(argv: list[str] | None = None) -> int:
     """Answer one question from the command line; return 1 on a setup error."""
     parser = argparse.ArgumentParser(description="Ask a question about one SEC filing.")
     parser.add_argument("question", help="the question to ask")
-    parser.add_argument("--doc", required=True, help="doc_name, e.g. AMD_2022_10K")
+    parser.add_argument(
+        "--doc",
+        default=None,
+        help="doc_name, e.g. AMD_2022_10K (default: routed from the question)",
+    )
     parser.add_argument(
         "-k", type=int, default=None, help="chunks to retrieve (default: RETRIEVAL_K setting)"
     )
@@ -39,18 +46,28 @@ def main(argv: list[str] | None = None) -> int:
     if mode == "agent" and args.k is not None:
         parser.error("-k is not used with ANSWER_MODE=agent; set RETRIEVAL_K instead")
     result: agent.AgentResult | rag.RagResult
+    doc = args.doc
     try:
+        if doc is None:
+            resolution = routing.resolve(args.question)
+            if resolution.filing is None:
+                print(f"error: {resolution.message}", file=sys.stderr)
+                for c in resolution.candidates:
+                    print(f"  {c.describe()}", file=sys.stderr)
+                return 1
+            doc = resolution.filing.doc_name
+            print(f"Routed to {resolution.filing.describe()}\n")
         if mode == "agent":
-            result = agent.answer(args.question, args.doc)
+            result = agent.answer(args.question, doc)
         else:
-            result = rag.answer(args.question, args.doc, args.k)
+            result = rag.answer(args.question, doc, args.k)
     except AnswerError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
 
     print(result.answer)
     pages = list(dict.fromkeys(d.metadata["page"] for d in result.docs))
-    print(f"\nRetrieved pages ({args.doc}): {', '.join(map(str, pages))}")
+    print(f"\nRetrieved pages ({doc}): {', '.join(map(str, pages))}")
     if isinstance(result, agent.AgentResult):
         print(f"\nTool calls ({result.steps}):")
         for i, call in enumerate(result.tool_calls, 1):

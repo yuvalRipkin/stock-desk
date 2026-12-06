@@ -11,11 +11,12 @@ from fastapi.testclient import TestClient
 from langchain_core.documents import Document
 from langchain_core.messages import AIMessage
 
-from stockdesk import rag
+from stockdesk import rag, routing
 from stockdesk.agent import graph
 from stockdesk.answering import FilingNotFound
 from stockdesk.api import app as api
 from stockdesk.api.schemas import AskResponse, ErrorResponse
+from stockdesk.routing import FilingQuery
 
 RAG_ANSWER = "Figures:\n- Revenue: $23,601 million (page 47; page 99)\n\nAnswer: $23,601 million."
 
@@ -30,11 +31,30 @@ def usage(i: int, o: int, cached: int = 0) -> dict:
 
 
 class FakeChat:
-    """A chat model: invoke() returns the scripted replies (or raises / sleeps)."""
+    """A chat model: invoke() returns the scripted replies (or raises / sleeps); its structured
+    output (the router) returns `route`."""
 
-    def __init__(self, replies=None, error: Exception | None = None, sleep: float = 0.0):
+    def __init__(
+        self,
+        replies=None,
+        error: Exception | None = None,
+        sleep: float = 0.0,
+        route: FilingQuery | None = None,
+    ):
         self.replies = list(replies or [])
-        self.error, self.sleep = error, sleep
+        self.error, self.sleep, self.route = error, sleep, route
+
+    def with_structured_output(self, schema, include_raw=False):
+        chat = self
+
+        class Router:
+            def invoke(self, messages):
+                if chat.error:
+                    raise chat.error
+                raw = AIMessage(content="{}", usage_metadata=usage(100, 10))
+                return {"raw": raw, "parsed": chat.route, "parsing_error": None}
+
+        return Router()
 
     def invoke(self, messages):
         if self.sleep:
@@ -53,6 +73,10 @@ def fake_retriever(question: str, doc_name: str, k: int | None) -> list[Document
         for p in (47, 66)
     ]
     return docs
+
+
+FILINGS = ["AMD_2015_10K", "AMD_2022_10K", "PEPSICO_2023_8K_dated-2023-05-05",
+           "PEPSICO_2023_8K_dated-2023-05-30"]  # fmt: skip
 
 
 def check_filing(doc_name: str) -> int | None:
@@ -81,6 +105,7 @@ def client(monkeypatch: pytest.MonkeyPatch):
         monkeypatch.setattr(api, "build_llm", lambda: llm)
         monkeypatch.setattr(api, "warm_store", lambda: None)
         monkeypatch.setattr(api, "read_exhibit_cutoff", check_filing)
+        monkeypatch.setattr(routing, "list_filings", lambda: [{"doc_name": d} for d in FILINGS])
         monkeypatch.setattr(rag, "get_retriever", lambda name: fake_retriever)
         monkeypatch.setattr(graph, "get_retriever", lambda name: fake_retriever)
         c = TestClient(api.create_app(observability=False), raise_server_exceptions=False)
@@ -156,6 +181,62 @@ def test_ask_agent(client):
     assert (body.input_tokens, body.output_tokens) == (1400, 60)
 
 
+def test_ask_without_doc_name_routes_the_question(client):
+    reply = AIMessage(content=RAG_ANSWER, usage_metadata=usage(4000, 200, 1000))
+    c = client(
+        FakeChat(
+            [reply],
+            route=FilingQuery(company="AMD", fiscal_year=2022, quarter=None, report_type=None),
+        )
+    )
+
+    response = c.post("/ask", json={"question": "What was AMD's FY2022 revenue?"})
+
+    assert response.status_code == 200, response.text
+    body = AskResponse.model_validate(response.json())
+    assert body.doc_name == "AMD_2022_10K"
+    assert body.resolved_filing is not None
+    assert body.resolved_filing.model_dump() == {
+        "doc_name": "AMD_2022_10K",
+        "company": "AMD",
+        "fiscal_year": 2022,
+        "quarter": None,
+        "report_type": "10-K",
+        "date": None,
+    }
+    assert [(x.doc_name, x.page) for x in body.citations] == [("AMD_2022_10K", 47)]
+    # the routing call's tokens are included
+    assert (body.input_tokens, body.cached_input_tokens, body.output_tokens) == (4100, 1000, 210)
+
+
+def test_ask_with_doc_name_does_not_route(client):
+    reply = AIMessage(content="Answer: 1", usage_metadata=usage(1, 1))
+    body = ask(client(FakeChat([reply]))).json()  # FakeChat has no route: routing would fail
+    assert body["doc_name"] == "AMD_2022_10K" and body["resolved_filing"] is None
+
+
+def test_ambiguous_question_is_422_with_candidates(client):
+    llm = FakeChat(
+        route=FilingQuery(company="PepsiCo", fiscal_year=2023, quarter=None, report_type="8-K")
+    )
+    response = client(llm).post("/ask", json={"question": "What did PepsiCo's 8-K say?"})
+    error = assert_error(response, 422, "ambiguous_filing")
+    assert [d["doc_name"] for d in error["details"]] == [
+        "PEPSICO_2023_8K_dated-2023-05-05",
+        "PEPSICO_2023_8K_dated-2023-05-30",
+    ]
+    assert error["details"][0]["company"] == "PepsiCo"
+
+
+def test_unresolved_question_is_422(client):
+    llm = FakeChat(
+        route=FilingQuery(company="Initech", fiscal_year=2022, quarter=None, report_type=None)
+    )
+    response = client(llm).post("/ask", json={"question": "What was Initech's revenue?"})
+    error = assert_error(response, 422, "unresolved_filing")
+    assert error["details"] == [] and "Initech" in error["message"]
+
+
 def test_refusal_is_the_final_answer(client):
     c = client(
         FakeChat([AIMessage(content="Not found in the filing.", usage_metadata=usage(1, 1))])
@@ -196,6 +277,7 @@ def test_unknown_route_is_404_with_the_common_body(client):
     "body",
     [
         {"doc_name": "AMD_2022_10K"},  # no question
+        {"question": "q", "doc_name": ""},  # omit doc_name to route; empty is invalid
         {"question": "", "doc_name": "AMD_2022_10K"},
         {"question": "q", "doc_name": "AMD_2022_10K", "mode": "turbo"},
         {"question": "q", "doc_name": "../etc/passwd"},

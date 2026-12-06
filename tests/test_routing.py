@@ -192,3 +192,36 @@ def test_catalog_skips_unparseable_doc_names(monkeypatch):
     rows = [{"doc_name": "AMD_2022_10K"}, {"doc_name": "custom_upload"}]
     monkeypatch.setattr(routing, "list_filings", lambda: rows)
     assert [f.doc_name for f in routing.catalog()] == ["AMD_2022_10K"]
+
+
+def test_cli_routes_without_doc(monkeypatch, capsys):
+    from stockdesk import ask, rag
+
+    filing = parse_doc_name("AMD_2022_10K")
+    monkeypatch.setattr(
+        routing, "resolve", lambda q: routing.Resolution("resolved", None, filing=filing)
+    )
+    seen = []
+
+    def fake_answer(question, doc_name, k):
+        seen.append(doc_name)
+        return rag.RagResult(answer="Answer: 1", docs=[])
+
+    monkeypatch.setattr(rag, "answer", fake_answer)
+    assert ask.main(["What was AMD's FY2022 revenue?"]) == 0
+    assert seen == ["AMD_2022_10K"]
+    assert "Routed to AMD_2022_10K: AMD, 10-K, fiscal 2022" in capsys.readouterr().out
+
+
+def test_cli_lists_candidates_when_ambiguous(monkeypatch, capsys):
+    from stockdesk import ask
+
+    candidates = [f for f in FILINGS if f.company == "PEPSICO"]
+    monkeypatch.setattr(
+        routing,
+        "resolve",
+        lambda q: routing.Resolution("ambiguous", None, candidates=candidates),
+    )
+    assert ask.main(["What did PepsiCo's 8-K say?"]) == 1
+    err = capsys.readouterr().err
+    assert "PEPSICO_2023_8K_dated-2023-05-05" in err and "PEPSICO_2023_8K_dated-2023-05-30" in err

@@ -11,8 +11,13 @@ class AskRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     question: str = Field(min_length=1, max_length=2000)
-    doc_name: str = Field(
-        min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.-]+$", examples=["AMD_2022_10K"]
+    doc_name: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=128,
+        pattern=r"^[A-Za-z0-9_.-]+$",
+        examples=["AMD_2022_10K"],
+        description="the filing to answer from; omitted: routed from the question",
     )
     mode: Mode | None = Field(default=None, description="rag or agent; default ANSWER_MODE")
 
@@ -22,15 +27,28 @@ class Citation(BaseModel):
     page: int  # zero-based PDF page, as in FinanceBench
 
 
+class ResolvedFiling(BaseModel):
+    """The filing a question without a doc_name was routed to (or a candidate, on a 422)."""
+
+    doc_name: str
+    company: str
+    fiscal_year: int
+    quarter: int | None
+    report_type: Literal["10-K", "10-Q", "8-K", "earnings"]
+    date: str | None  # 8-Ks: the filing date, YYYY-MM-DD
+
+
 class AskResponse(BaseModel):
     request_id: str
     mode: Mode
     model: str
+    doc_name: str  # the filing answered from: the request's, or the one routed to
+    resolved_filing: ResolvedFiling | None  # set when the request had no doc_name
     answer: str  # the model's full reply
     final_answer: str | None  # the "Answer:" line's text, or the refusal; None if neither
     citations: list[Citation]  # pages the answer cites that were retrieved, in citation order
     pages_retrieved: list[int]  # in retrieval order (the agent: every search, first seen)
-    input_tokens: int | None  # includes cached_input_tokens
+    input_tokens: int | None  # includes cached_input_tokens; and the routing call, if any
     cached_input_tokens: int | None
     output_tokens: int | None
     cost_usd: float | None  # list price (stockdesk.cost); None for an unpriced model
@@ -38,10 +56,13 @@ class AskResponse(BaseModel):
 
 
 class ErrorDetail(BaseModel):
-    code: str  # not_found, validation_error, upstream_error, timeout, unavailable, internal_error
+    # not_found, validation_error, ambiguous_filing, unresolved_filing, upstream_error, timeout,
+    # unavailable, internal_error
+    code: str
     message: str
     request_id: str
-    details: list[dict[str, Any]] | None = None  # validation errors: [{loc, msg}]
+    # validation errors: [{loc, msg}]; ambiguous_filing: the candidate filings (ResolvedFiling)
+    details: list[dict[str, Any]] | None = None
 
 
 class ErrorResponse(BaseModel):

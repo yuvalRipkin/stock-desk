@@ -25,14 +25,12 @@ ingest:
 
 # ANSWER_MODE=agent answers with the LangGraph agent and prints its tool calls (make passes
 # command-line variables to the recipe's environment, where the settings read it)
+# without DOC, the question is routed to a filing first
 ask:
-ifndef DOC
-	$(error usage: make ask DOC=AMD_2022_10K Q="What was total revenue in 2022?" [ANSWER_MODE=agent])
-endif
 ifndef Q
-	$(error usage: make ask DOC=AMD_2022_10K Q="What was total revenue in 2022?" [ANSWER_MODE=agent])
+	$(error usage: make ask Q="What was AMD's total revenue in FY2022?" [DOC=AMD_2022_10K] [ANSWER_MODE=agent])
 endif
-	uv run python -m stockdesk.ask --doc $(DOC) "$(Q)"
+	uv run python -m stockdesk.ask $(if $(DOC),--doc $(DOC)) "$(Q)"
 
 RUNS ?= 3
 

@@ -2,18 +2,22 @@
 
 Run with `make serve` (uvicorn on :8000) or `docker compose up api`.
 
-    POST /ask      {question, doc_name, mode?} -> AskResponse
+    POST /ask      {question, doc_name?, mode?} -> AskResponse
     GET  /health   database check; 503 when the database is down
     GET  /filings  the ingested filings
 
-/ask reuses rag.answer() and agent.answer() unchanged: the same code the CLI and the evals run.
+Without a doc_name, /ask first routes the question to a filing (stockdesk.routing) and returns
+the filing it chose; a question that matches several filings, or none, is a 422 listing the
+candidates. /ask reuses rag.answer() and agent.answer() unchanged: the same code the CLI and
+the evals run.
 The chat model and the vector store (with its embedding client) are built once at startup and
 shared by all requests. The answering code is synchronous, so the endpoint runs it in a worker
 thread and gives up after API_REQUEST_TIMEOUT_S with a 504 (the worker thread finishes in the
 background; its result is discarded).
 
 Every error has the same body, {"error": {code, message, request_id, details?}}, and never a
-stack trace: 404 unknown filing or route, 422 invalid request, 502 the LLM or embedding API
+stack trace: 404 unknown filing or route, 422 invalid request or no single filing to route
+to, 502 the LLM or embedding API
 failed, 504 timeout, 503 database unavailable, 500 anything else.
 """
 
@@ -35,7 +39,7 @@ from fastapi.responses import JSONResponse, Response
 from langchain_openai import ChatOpenAI
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from stockdesk import agent, rag
+from stockdesk import agent, rag, routing
 from stockdesk import observability as obs
 from stockdesk.answer_format import cited_pages, final_answer
 from stockdesk.answering import AnswerError, FilingNotFound
@@ -47,6 +51,7 @@ from stockdesk.api.schemas import (
     Filing,
     FilingsResponse,
     Health,
+    ResolvedFiling,
 )
 from stockdesk.config import get_settings
 from stockdesk.cost import cost_usd
@@ -115,11 +120,29 @@ def citations(answer: str, doc_name: str, retrieved: list[int]) -> list[Citation
     return [Citation(doc_name=doc_name, page=p) for p in pages if p in set(retrieved)]
 
 
-def answer_question(question: str, doc_name: str, mode: str, llm: Any) -> dict[str, Any]:
-    """Answer with the chosen mode (sync; run in a worker thread). Raises ApiError."""
+def resolve_filing(question: str, llm: Any) -> routing.Resolution:
+    """Route a question without a doc_name to one filing. Raises ApiError (422) if it matches
+    several filings (their list is the error's details) or none."""
+    resolution = routing.resolve(question, llm)
+    if resolution.status == "ambiguous":
+        details = [c.to_dict() for c in resolution.candidates]
+        raise ApiError(422, "ambiguous_filing", resolution.message, details)
+    if resolution.status == "unresolved":
+        raise ApiError(422, "unresolved_filing", resolution.message, [])
+    return resolution
+
+
+def answer_question(question: str, doc_name: str | None, mode: str, llm: Any) -> dict[str, Any]:
+    """Answer with the chosen mode (sync; run in a worker thread), routing the question to a
+    filing first if doc_name is None. Raises ApiError."""
     result: agent.AgentResult | rag.RagResult
+    resolution: routing.Resolution | None = None
     try:
-        read_exhibit_cutoff(doc_name)  # 404 before any API call if the filing is unknown
+        if doc_name is None:
+            resolution = resolve_filing(question, llm)
+            assert resolution.filing is not None
+            doc_name = resolution.filing.doc_name
+        read_exhibit_cutoff(doc_name)  # 404 before any answering call if the filing is unknown
         if mode == "agent":
             result = agent.answer(question, doc_name, llm=llm)
         else:
@@ -137,14 +160,23 @@ def answer_question(question: str, doc_name: str, mode: str, llm: Any) -> dict[s
     except AnswerError as e:  # a setup problem, e.g. LLM_MODEL unset
         raise ApiError(500, "internal_error", str(e)) from None
     pages = list(dict.fromkeys(d.metadata["page"] for d in result.docs))
+    routed = resolution.filing if resolution is not None else None
+
+    def plus(tokens: int | None, field: str) -> int | None:
+        """The answer's tokens plus the routing call's, if there was one."""
+        routing_tokens = getattr(resolution, field) if resolution is not None else 0
+        return None if tokens is None else tokens + routing_tokens
+
     return {
+        "doc_name": doc_name,
+        "resolved_filing": ResolvedFiling(**routed.to_dict()) if routed else None,
         "answer": result.answer,
         "final_answer": final_answer(result.answer),
         "citations": citations(result.answer, doc_name, pages),
         "pages_retrieved": pages,
-        "input_tokens": result.input_tokens,
-        "cached_input_tokens": result.cache_read_tokens,
-        "output_tokens": result.output_tokens,
+        "input_tokens": plus(result.input_tokens, "input_tokens"),
+        "cached_input_tokens": plus(result.cache_read_tokens, "cache_read_tokens"),
+        "output_tokens": plus(result.output_tokens, "output_tokens"),
     }
 
 
@@ -243,7 +275,7 @@ def create_app(observability: bool = True) -> FastAPI:
     async def ask(body: AskRequest, request: Request) -> AskResponse:
         settings = get_settings()
         mode = body.mode or settings.answer_mode
-        request.state.log_fields.update(mode=mode, doc_name=body.doc_name)
+        request.state.log_fields.update(mode=mode, doc_name=body.doc_name, routed=not body.doc_name)
         start = time.perf_counter()
         llm = request.app.state.llm
         if llm is None:
@@ -267,6 +299,7 @@ def create_app(observability: bool = True) -> FastAPI:
         )
         # logged and traced: sizes, tokens and cost; never the question or the answer
         request.state.log_fields.update(
+            doc_name=response.doc_name,
             model=response.model,
             input_tokens=response.input_tokens,
             cached_input_tokens=response.cached_input_tokens,
