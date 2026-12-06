@@ -15,7 +15,7 @@ from pypdf import PdfReader
 from stockdesk.config import get_settings
 from stockdesk.data import PDF_DIR, SPLITS, split_doc_names
 from stockdesk.retrieval.exhibits import find_exhibit_cutoff
-from stockdesk.store import get_store, replace_filing_chunks, write_filing
+from stockdesk.store import get_store, init_db, replace_filing_chunks, write_filing
 
 
 def load_pdf(doc_name: str) -> list[Document]:
@@ -69,6 +69,7 @@ def main(argv: list[str] | None = None) -> None:
     settings = get_settings()
     names = split_doc_names(args.split)
     print(f"table {settings.table}, {args.split}: {len(names)} filings")
+    init_db()  # the only place tables are created
     store = get_store()
     for name in names:
         docs = load_pdf(name)

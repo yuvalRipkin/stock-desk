@@ -84,6 +84,7 @@ def clear_caches() -> None:
     config.get_settings.cache_clear()
     store.get_store.cache_clear()
     store.engine.cache_clear()
+    store.pg_engine.cache_clear()
 
 
 def drop_fixture(database_url: str) -> None:
@@ -145,6 +146,19 @@ def test_retrieval_end_to_end_ranks_the_statement_and_skips_exhibits(ingested):
     assert "Operating income 1,264" in docs[0].page_content  # full page text from the DB
     chunks = naive.retrieve("cash and cash equivalents", DOC, k=3)
     assert chunks[0].metadata["page"] == 2
+
+
+def test_the_store_refuses_a_database_ingestion_has_not_set_up(monkeypatch):
+    monkeypatch.setenv("TABLE", "it_never_ingested")
+    monkeypatch.setitem(config.EMBEDDING_DIMS, "hash-test", DIM)
+    monkeypatch.setenv("EMBEDDING_MODEL", "hash-test")
+    clear_caches()
+    try:
+        with pytest.raises(store.SchemaNotReady, match="it_never_ingested"):
+            store.get_store()
+        assert store.table_dimension("it_never_ingested") is None  # checked, not created
+    finally:
+        clear_caches()
 
 
 def test_reingesting_replaces_the_filings_chunks(ingested):

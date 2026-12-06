@@ -1,4 +1,8 @@
-"""PGVector store shared by ingestion, retrieval and evals."""
+"""PGVector store shared by ingestion, retrieval and evals.
+
+Ingestion creates the schema (init_db); the service, retrieval and evals only check it
+(get_store), so they never need DDL rights.
+"""
 
 import json
 import re
@@ -12,7 +16,7 @@ from langchain_core.embeddings import Embeddings
 from langchain_openai import OpenAIEmbeddings
 from langchain_postgres import Column, ColumnDict, PGEngine, PGVectorStore
 
-from stockdesk.answering import FilingNotFound
+from stockdesk.answering import AnswerError, FilingNotFound
 from stockdesk.config import get_settings
 
 METADATA_COLUMNS = [Column("doc_name", "TEXT"), Column("page", "INTEGER")]
@@ -80,10 +84,8 @@ PAGES_DDL = [
 
 
 def write_filing(doc_name: str, pages: dict[int, str], exhibit_cutoff: int | None) -> None:
-    """Replace a filing's page text and exhibit cutoff (creating the tables if needed)."""
+    """Replace a filing's page text and exhibit cutoff (the tables come from init_db)."""
     with engine().begin() as conn:
-        for ddl in PAGES_DDL:
-            conn.execute(sa.text(ddl))
         conn.execute(sa.text("DELETE FROM filings WHERE doc_name = :doc"), {"doc": doc_name})
         conn.execute(
             sa.text(
@@ -201,32 +203,39 @@ def list_filings() -> list[dict[str, Any]]:
         return []
 
 
-def ensure_extension() -> None:
-    """Create the pgvector extension if it is missing (db/init.sql does it for docker compose;
-    a bare Postgres, like a CI service container, needs it done here)."""
-    with engine().begin() as conn:
-        conn.execute(sa.text("CREATE EXTENSION IF NOT EXISTS vector"))
-
-
 def embedding_service() -> Embeddings:
     """The embedding client for EMBEDDING_MODEL (tests replace it with a local fake)."""
     settings = get_settings()
     return OpenAIEmbeddings(model=settings.embedding_model, **settings.openai_client_options())
 
 
-@cache
-def get_store() -> PGVectorStore:
-    """Return the vector store for the configured table, creating the table if needed."""
+@cache  # PGVectorStore runs on an async SQLAlchemy engine, so it keeps a pool of its own
+def pg_engine() -> PGEngine:
+    return PGEngine.from_connection_string(url=get_settings().database_url)
+
+
+# --- schema: created by ingestion (init_db), only checked by everything else ----------------------
+
+
+class SchemaNotReady(AnswerError):
+    """The database lacks a table ingestion creates: run `make ingest` first."""
+
+
+def init_db() -> None:
+    """Create everything ingestion writes to, if missing: the pgvector extension, the pages
+    tables, and the configured chunk table with its filter index. Idempotent; only ingestion
+    calls it, so the service never needs DDL rights."""
     settings = get_settings()
-    ensure_extension()
+    with engine().begin() as conn:
+        conn.execute(sa.text("CREATE EXTENSION IF NOT EXISTS vector"))
+        for ddl in PAGES_DDL:
+            conn.execute(sa.text(ddl))
     table_dim = table_dimension(settings.table)
     check_dimension(settings.table, table_dim, settings.embedding_model, settings.embedding_dim)
-    # PGVectorStore runs on an async SQLAlchemy engine, so it keeps a pool of its own
-    pg_engine = PGEngine.from_connection_string(url=settings.database_url)
-    if table_dim is None:  # the table does not exist yet
+    if table_dim is None:
         columns: list[Column | ColumnDict] = [*METADATA_COLUMNS]
         try:
-            pg_engine.init_vectorstore_table(
+            pg_engine().init_vectorstore_table(
                 table_name=settings.table,
                 vector_size=settings.embedding_dim,
                 metadata_columns=columns,
@@ -235,8 +244,35 @@ def get_store() -> PGVectorStore:
             if not isinstance(e.orig, psycopg.errors.DuplicateTable):
                 raise
     ensure_filter_index(settings.table)
+
+
+def check_schema() -> None:
+    """Raise SchemaNotReady if a table is missing, DimensionMismatch if the chunk table was
+    built for another embedding model. Read-only."""
+    settings = get_settings()
+    with engine().connect() as conn:
+        missing = [
+            t
+            for t in ("filings", "filing_pages")
+            if conn.execute(sa.text("SELECT to_regclass(:t)"), {"t": t}).scalar() is None
+        ]
+    table_dim = table_dimension(settings.table)
+    if table_dim is None:
+        missing.append(settings.table)
+    if missing:
+        raise SchemaNotReady(
+            f"missing table(s) {', '.join(missing)}. Run `make ingest` with TABLE={settings.table}."
+        )
+    check_dimension(settings.table, table_dim, settings.embedding_model, settings.embedding_dim)
+
+
+@cache
+def get_store() -> PGVectorStore:
+    """The vector store for the configured table. Checks the schema; never changes it."""
+    settings = get_settings()
+    check_schema()
     return PGVectorStore.create_sync(
-        engine=pg_engine,
+        engine=pg_engine(),
         table_name=settings.table,
         embedding_service=embedding_service(),
         metadata_columns=[c.name for c in METADATA_COLUMNS],

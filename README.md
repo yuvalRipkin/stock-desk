@@ -58,8 +58,9 @@ cp .env.example .env   # set OPENAI_API_KEY; LLM_MODEL defaults to gpt-5.4-mini
 make install           # uv sync + pre-commit hooks (ruff check, ruff format, mypy --strict)
 make db-up             # Postgres + pgvector in Docker, waits until healthy
 make fetch             # FinanceBench questions + the 5 PDFs in data_manifest.txt, into data/
-make ingest            # chunk, embed and store the PDFs in naive_1000_large (OpenAI embeddings API),
-                       # and write each filing's page text and exhibit cutoff (filing_pages, filings)
+make ingest            # create the tables if missing (the only step that runs DDL), then chunk, embed
+                       # and store the PDFs in naive_1000_large (OpenAI embeddings API), and write
+                       # each filing's page text and exhibit cutoff (filing_pages, filings)
 make test              # unit tests (network blocked); make test-integration needs a pgvector DB
 ```
 
