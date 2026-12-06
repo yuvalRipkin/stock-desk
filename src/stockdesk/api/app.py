@@ -80,7 +80,7 @@ def build_llm() -> Any:
     settings = get_settings()
     if not settings.llm_model:
         return None
-    return ChatOpenAI(model=settings.llm_model, temperature=0, api_key=settings.openai_api_key)
+    return ChatOpenAI(model=settings.llm_model, temperature=0, **settings.openai_client_options())
 
 
 def warm_store() -> None:

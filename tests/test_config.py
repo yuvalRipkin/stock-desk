@@ -108,3 +108,10 @@ def test_agent_tools_and_answer_format_default_to_016_and_are_in_the_experiment_
 def test_prefetch_with_non_default_tools_or_format_is_rejected(tools, answer_format):
     with pytest.raises(ValidationError, match="AGENT_PREFETCH=true supports only AGENT_TOOLS=v1"):
         settings(agent_tools=tools, agent_answer_format=answer_format, agent_prefetch=True)
+
+
+def test_openai_clients_are_bounded_by_the_request_timeout():
+    options = settings(api_request_timeout_s=12.5).openai_client_options()
+
+    assert options["timeout"] == 12.5
+    assert options["max_retries"] == 1

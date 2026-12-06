@@ -27,7 +27,7 @@ def judge(question: str, gold_answer: str, answer: str) -> Verdict:
 
     settings = get_settings()
     llm = ChatOpenAI(
-        model=settings.judge_model, temperature=0, api_key=settings.openai_api_key
+        model=settings.judge_model, temperature=0, **settings.openai_client_options()
     ).with_structured_output(Verdict)
     verdict = llm.invoke(
         [

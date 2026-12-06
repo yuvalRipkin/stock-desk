@@ -13,8 +13,9 @@ from stockdesk.retrieval import Retrieval
 class FakeLLM:
     """Records the messages it is sent and replies with a fixed text."""
 
-    def __init__(self, sent: list, **_kwargs):
+    def __init__(self, sent: list, **kwargs):
         self.sent = sent
+        self.kwargs = kwargs
 
     def invoke(self, messages):
         self.sent.append(messages)
@@ -73,3 +74,18 @@ def test_answer_records_token_usage_including_cache_reads(system_prompt, monkeyp
     system_prompt("v2")  # sets up the fakes and settings
     result = rag.answer("What was revenue?", "DOC")
     assert (result.input_tokens, result.output_tokens, result.cache_read_tokens) == (2000, 50, 1024)
+
+
+def test_answer_builds_the_llm_with_a_timeout(monkeypatch):
+    built: list[dict] = []
+    doc = Document(page_content="Revenue was 42.", metadata={"doc_name": "DOC", "page": 1})
+    monkeypatch.setattr(rag, "get_retriever", lambda name: lambda q, d, k: Retrieval([doc], [q]))
+    monkeypatch.setattr(rag, "ChatOpenAI", lambda **kw: built.append(kw) or FakeLLM([], **kw))
+    settings = rag.get_settings().model_copy(
+        update={"llm_model": "fake-model", "api_request_timeout_s": 7.0}
+    )
+    monkeypatch.setattr(rag, "get_settings", lambda: settings)
+
+    rag.answer("What was revenue?", "DOC")
+
+    assert (built[0]["timeout"], built[0]["max_retries"]) == (7.0, 1)

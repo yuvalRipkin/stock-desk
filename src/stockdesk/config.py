@@ -5,7 +5,7 @@ run's config can be saved alongside its results with `get_settings().experiment_
 """
 
 from functools import cache
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -16,6 +16,9 @@ EMBEDDING_DIMS = {
     "text-embedding-3-large": 3072,
     "text-embedding-ada-002": 1536,
 }
+# Retries the OpenAI client makes itself, each attempt bounded by API_REQUEST_TIMEOUT_S. The
+# eval runner retries rate limits on top of this with its own backoff.
+OPENAI_MAX_RETRIES = 1
 
 
 class Settings(BaseSettings):
@@ -28,7 +31,7 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     log_level: str = "INFO"
     # HTTP service (stockdesk.api); not part of an experiment's config
-    api_request_timeout_s: float = Field(default=60.0, gt=0)  # /ask: 504 after this
+    api_request_timeout_s: float = Field(default=60.0, gt=0)  # /ask: 504; per OpenAI call
     eval_concurrency: int = Field(default=4, ge=1)  # evals.runner: questions answered at once
 
     # Experiment config. Defaults are experiment 012 (RAG) and 016 (agent settings).
@@ -86,6 +89,15 @@ class Settings(BaseSettings):
                 f"AGENT_PREFETCH_PROMPT={self.agent_prefetch_prompt} requires AGENT_PREFETCH=true"
             )
         return self
+
+    def openai_client_options(self) -> dict[str, Any]:
+        """Key, per-attempt timeout and retry bound shared by every OpenAI chat and embedding
+        client, so a request the service gave up on (504) stops instead of running on."""
+        return {
+            "api_key": self.openai_api_key,
+            "timeout": self.api_request_timeout_s,
+            "max_retries": OPENAI_MAX_RETRIES,
+        }
 
     def experiment_config(self) -> dict[str, object]:
         """The settings that define an experiment, safe to write into results files."""

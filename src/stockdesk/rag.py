@@ -55,7 +55,9 @@ def answer(question: str, doc_name: str, k: int | None = None, llm: Any = None) 
         raise FilingNotFound(f"no chunks found for doc '{doc_name}'. Has it been ingested?")
 
     if llm is None:
-        llm = ChatOpenAI(model=settings.llm_model, temperature=0, api_key=settings.openai_api_key)
+        llm = ChatOpenAI(
+            model=settings.llm_model, temperature=0, **settings.openai_client_options()
+        )
     with obs.span(obs.LLM_SPAN, mode="rag") as s:
         response = llm.invoke(
             [

@@ -197,7 +197,7 @@ def ensure_extension(database_url: str) -> None:
 def embedding_service() -> Embeddings:
     """The embedding client for EMBEDDING_MODEL (tests replace it with a local fake)."""
     settings = get_settings()
-    return OpenAIEmbeddings(model=settings.embedding_model, openai_api_key=settings.openai_api_key)
+    return OpenAIEmbeddings(model=settings.embedding_model, **settings.openai_client_options())
 
 
 @cache

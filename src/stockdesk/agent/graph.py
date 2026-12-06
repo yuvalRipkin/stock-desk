@@ -474,7 +474,9 @@ def answer(question: str, doc_name: str, llm: Any = None) -> AgentResult:
         raise RagError("the agent needs a doc_name: it only searches the question's filing")
 
     if llm is None:
-        llm = ChatOpenAI(model=settings.llm_model, temperature=0, api_key=settings.openai_api_key)
+        llm = ChatOpenAI(
+            model=settings.llm_model, temperature=0, **settings.openai_client_options()
+        )
     max_steps = settings.max_agent_steps
     graph = build_graph(llm, doc_name, max_steps, settings.agent_tools)
     if settings.agent_prefetch:
