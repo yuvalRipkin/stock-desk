@@ -22,6 +22,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }  /* panels with display rules must still hide */
 
 body {
   margin: 0;
