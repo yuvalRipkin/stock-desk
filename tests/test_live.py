@@ -239,3 +239,22 @@ def test_context_names_the_section_only_for_live_filings():
     )
     assert build_context([fb]) == "[page 4]\nt"  # FinanceBench context unchanged
     assert build_context([edgar_doc]) == "[page 0] (Item 2)\nt"
+
+
+def test_the_edgar_fetch_is_a_span_of_the_trace(monkeypatch, live_on):
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    from stockdesk import observability as obs
+
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    monkeypatch.setattr(obs, "_provider", provider)
+    q = FilingQuery(company="Apple", fiscal_year=None, quarter=None, report_type="10-Q")
+    resolve_with(monkeypatch, q, [{"doc_name": "AMD_2022_10K"}])
+    [span] = [s for s in exporter.get_finished_spans() if s.name == obs.EDGAR_SPAN]
+    assert span.attributes["openinference.span.kind"] == "TOOL"
+    assert span.attributes["stockdesk.doc_name"] == "AAPL_10Q_0000320193-26-000020"
+    assert span.attributes["stockdesk.fetched"] is True

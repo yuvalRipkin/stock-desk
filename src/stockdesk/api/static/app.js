@@ -224,6 +224,7 @@ function renderFilingUsed(data) {
   if (f) {
     const period = f.quarter ? `fiscal ${f.fiscal_year} Q${f.quarter}` : `fiscal ${f.fiscal_year}`;
     line.append("Routed to ", el("strong", { text: data.doc_name }), ` · ${f.company}, ${f.report_type}, ${period}`);
+    if (f.source === "edgar") line.append(f.fetched ? " · fetched live from SEC EDGAR" : " · from SEC EDGAR");
   } else {
     line.append("Filing: ", el("strong", { text: data.doc_name }));
   }

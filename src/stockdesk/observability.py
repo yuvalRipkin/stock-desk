@@ -47,6 +47,7 @@ LLM_SPAN = "stockdesk.llm"
 TOOL_SPAN = "stockdesk.tool"
 ROUTING_SPAN = "stockdesk.routing"
 AGENT_SPAN = "stockdesk.agent"
+EDGAR_SPAN = "stockdesk.edgar"  # finding (and fetching, ingesting) a live filing on EDGAR
 
 # OpenInference span kinds, by span name (Phoenix groups and renders spans by kind)
 SPAN_KIND = "openinference.span.kind"
@@ -57,6 +58,7 @@ SPAN_KINDS = {
     RETRIEVAL_SPAN: "RETRIEVER",
     LLM_SPAN: "LLM",
     TOOL_SPAN: "TOOL",
+    EDGAR_SPAN: "TOOL",
 }
 MAX_CONTENT_CHARS = 20_000  # per attribute: a page, a prompt message or a tool result
 PROJECT = "stockdesk"  # the Phoenix project spans are filed under

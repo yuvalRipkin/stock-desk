@@ -15,6 +15,7 @@ from langchain_openai import ChatOpenAI
 from rapidfuzz import fuzz, process
 
 from stockdesk import edgar_source, routing
+from stockdesk import observability as obs
 from stockdesk.answering import AnswerError
 from stockdesk.config import get_settings
 from stockdesk.edgar_source import EdgarNotFound, FilingRef
@@ -127,17 +128,24 @@ def resolve_live(question: str, llm: Any = None) -> Resolution:
         return resolution
     if resolution.status == "ambiguous" and len({c.company for c in resolution.candidates}) > 1:
         return resolution  # several companies: EDGAR can't settle which
-    try:
-        ticker = ticker_for(q.company, filings)
-        if ticker is None:
+    with obs.span(obs.EDGAR_SPAN) as s:
+        s.set_attribute("tool.name", "edgar.find_and_ingest")
+        try:
+            ticker = ticker_for(q.company, filings)
+            if ticker is None:
+                obs.record_io(s, q.model_dump(), "no ticker")
+                return resolution
+            form, period = wanted_form(q)
+            obs.set_attributes(s, ticker=ticker, form=form, fiscal_period=period)
+            ref = edgar_source.find_filing(ticker, form, q.fiscal_year, period)
+            fetched = edgar_ingest.fetch_and_ingest(ref)
+            live = info_for(ref)
+            obs.set_attributes(s, doc_name=ref.doc_name, fetched=fetched)
+            obs.record_io(s, q.model_dump(), ref.doc_name)
+        except (EdgarNotFound, edgar_source.EdgarNotConfigured) as e:
+            log.info("edgar fallback skipped", extra={"fields": {"reason": str(e)}})
+            obs.record_io(s, q.model_dump(), f"not found: {e}")
             return resolution
-        form, period = wanted_form(q)
-        ref = edgar_source.find_filing(ticker, form, q.fiscal_year, period)
-        fetched = edgar_ingest.fetch_and_ingest(ref)
-        live = info_for(ref)
-    except (EdgarNotFound, edgar_source.EdgarNotConfigured) as e:
-        log.info("edgar fallback skipped", extra={"fields": {"reason": str(e)}})
-        return resolution
     out = Resolution("resolved", q, filing=live, fetched=fetched)
     out.input_tokens, out.output_tokens = resolution.input_tokens, resolution.output_tokens
     out.cache_read_tokens = resolution.cache_read_tokens
