@@ -1,7 +1,12 @@
 # stock-desk
 
-stock-desk answers questions about US public companies from their SEC filings, and measures how
-well it does against the [FinanceBench](https://github.com/patronus-ai/financebench) benchmark.
+stock-desk answers questions about US public companies from their SEC filings and market data,
+in a web page or over HTTP, and measures its filing answers against the
+[FinanceBench](https://github.com/patronus-ai/financebench) benchmark. Each answer shows the
+filing it used, its citations, where each figure came from (filing text, an XBRL fact or market
+data) and, with tracing on, a link to its full trace in Arize Phoenix.
+
+![The UI answering a question from a live 10-Q and market data](docs/images/ui.png)
 
 What exists today:
 
@@ -22,34 +27,72 @@ What exists today:
   ingested filings (normalized names, ticker aliases, fuzzy matching; latest year if none is
   named, the 10-K if no report type is). Ambiguous questions get the candidate filings back
   instead of a guess. The agent can also find and search other filings itself (`find_filings`).
+- **Live SEC filings** (`edgar_source.py`, `live.py`, edgartools). A question about a filing
+  that is not ingested (another company, a newer quarter, "the latest 10-Q") is routed to EDGAR:
+  the filing is found by its own fiscal metadata, its sections are extracted and ingested, then
+  answered, in about 10–20 s the first time. The agent also gets `get_financial_facts`, the XBRL
+  facts the company reported, for standard statement items.
+- **Market data** (`market.py`). The agent's `get_price_history` and `get_technical_indicators`
+  (3-month return, moving averages, RSI, volatility) come from yfinance by default, or from the
+  Alpha Vantage MCP server (see [Market data](#market-data) for why yfinance is the default).
+- **UI** at `/`: one static page (no build step), dark mode. FinanceBench filings link to their
+  PDF page; live filings link to the cited section.
 - **Eval.** The 150 FinanceBench questions on those filings (30 dev, 120 held-out test) are
   answered by the same code the CLI and the service run, scored for retrieval, graded by an LLM
   judge against the gold answer, checked for groundedness, and compared with paired tests.
-- **HTTP service** (FastAPI, Docker), with JSON logs and OpenTelemetry traces; **CI** with unit
-  tests, a pgvector integration test and a gated eval against a committed baseline.
+- **HTTP service** (FastAPI, Docker), with JSON logs and OpenTelemetry traces viewed in Arize
+  Phoenix; **CI** with unit tests, a pgvector integration test and a gated eval against a
+  committed baseline.
+
+Accuracy is measured on FinanceBench only. Live filings and market data are product features,
+checked by hand on a 10-question smoke set and a 5-question demo set
+([results](#live-filings-and-market-data-checked-by-hand-not-benchmarked)).
 
 ## Architecture
 
 ```text
-            ingestion (make ingest)                      query time
-  PDF ──► pages + exhibit cutoff ──► filing_pages, filings ◄───────────┐
-     └──► 1000-char chunks ──► embeddings ──► pgvector table ◄──┐      │
-                                                              search  page text
-  CLI (make ask) ─┐                                             │      │
-  HTTP /ask ──────┼──► rag.answer() ── retrieval.expand ────────┴──────┘
-  eval runner ────┘    agent.answer() ─ search_filings (same retrieval), calculate
-                            │
-                            └──► chat model (gpt-5.4-mini) ──► answer, citations, tokens, cost
+  data sources                     ingestion                        stored (Postgres + pgvector)
+  FinanceBench PDFs ── make ingest ──► pages + exhibit cutoff ───►  filings, filing_pages
+  SEC EDGAR (edgartools) ─ live / make fetch-edgar ─► sections ─►   (source = edgar; parts with
+                                        └──► 1000-char chunks ──►    section name and order)
+                                             embeddings ────────►   chunk table
+  query time
+  UI (/) ─┐                          ┌─ given doc_name: that filing (FinanceBench setting)
+  /ask ───┼─► route the question ────┤─ ingested filing fits: use it
+  CLI ────┘   (routing.py, live.py)  └─ nothing fits: find it on EDGAR, ingest, use it
+                    │
+                    ├─► rag.answer(): retrieval.expand on the filing ──► chat model
+                    └─► agent.answer(): search_filings, calculate, and in the open setting
+                         find_filings, get_financial_facts (EDGAR XBRL),
+                         get_price_history / get_technical_indicators (yfinance or
+                         Alpha Vantage MCP) ──► chat model (gpt-5.4-mini)
+  answer + citations + figure sources + tokens/cost + trace id ──► spans ──► Arize Phoenix
   eval runner ──► judge (gpt-5.4) + retrieval hit + groundedness ──► results/<name>.json
 ```
+
+Which data source answers what:
+
+| Source | Used for | When |
+|---|---|---|
+| FinanceBench PDFs (ingested) | filing text, page citations | a `doc_name` is given (the benchmark), or routing finds the filing asked for among them |
+| SEC EDGAR filings (edgartools) | filing text, section citations | open setting, when no ingested filing fits (unknown company, newer period, "latest"), or the agent searches one `find_filings` listed |
+| SEC XBRL company facts | standard statement items | open-setting agent, `get_financial_facts` |
+| Market data (yfinance; Alpha Vantage MCP opt-in) | prices, returns, moving averages, RSI, volatility | open-setting agent, share-price questions |
+
+With a `doc_name` given (the given-filing setting), the agent's tools and prompt are experiment
+016's, byte for byte (`test_given_setting_prompt_and_tools_are_byte_identical_to_016`), so every
+FinanceBench result stands. The new tools exist only in the open setting.
 
 | Module | Role |
 |---|---|
 | `ingestion/` | PDF to pages (with the exhibit cutoff) and chunks; writes pgvector and the pages tables |
 | `retrieval/` | vector search on one filing (`naive`), full-page expansion (`expand`), exhibit filter |
 | `rag.py`, `agent/` | the two answering modes; both take an optional shared chat model |
-| `routing.py` | routes a question without a `doc_name` to a filing (LLM extraction + deterministic matching) |
-| `api/` | FastAPI service: `/ask`, `/health`, `/filings`, one error body |
+| `routing.py` | routes a question without a `doc_name` to an ingested filing (LLM extraction + deterministic matching) |
+| `live.py`, `edgar_source.py`, `ingestion/edgar.py` | live SEC filings: EDGAR fallback routing, edgartools wrapper (filings, sections, XBRL facts), section ingestion |
+| `market.py` | price history and indicators (yfinance or Alpha Vantage MCP), cached |
+| `provenance.py`, `api/display.py`, `api/static/` | figure sources, citation links, tool-call summaries; the UI |
+| `api/` | FastAPI service: `/`, `/ask`, `/health`, `/filings`, PDF and section views, one error body |
 | `answer_format.py` | reads the final "Answer:" line, refusals and page citations; shared by the service and the evals |
 | `evals/` | runner (concurrent; given filing or open), routing accuracy, metrics, judge, groundedness, paired stats, judge validation, CI gate |
 | `observability.py`, `cost.py` | JSON logging and spans; the price table |
@@ -58,9 +101,18 @@ What exists today:
 
 Requires Python 3.12, [uv](https://docs.astral.sh/uv/), Docker and an OpenAI API key.
 
+Keys and identities go in `.env` (from `.env.example`; never committed):
+
+| Setting | Needed for | |
+|---|---|---|
+| `OPENAI_API_KEY`, `LLM_MODEL` | everything | `gpt-5.4-mini` in all results |
+| `EDGAR_IDENTITY` | live SEC filings and XBRL facts | `"Your Name your@email"`: the SEC requires a contact on every request (sent as the User-Agent); without it only ingested filings are used |
+| `MARKET_DATA`, `ALPHA_VANTAGE_API_KEY` | the price tools | `yfinance` (default, no key) or `alphavantage` (needs the key) |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `PHOENIX_URL` | traces in Phoenix | both `http://localhost:6006` for `make serve`; the api container sets its own |
+
 ```bash
 git clone <this repo> stock-desk && cd stock-desk
-cp .env.example .env   # set OPENAI_API_KEY; LLM_MODEL defaults to gpt-5.4-mini
+cp .env.example .env   # set OPENAI_API_KEY and EDGAR_IDENTITY; LLM_MODEL defaults to gpt-5.4-mini
 make install           # uv sync + pre-commit hooks (ruff check, ruff format, mypy --strict)
 make db-up             # Postgres + pgvector in Docker, waits until healthy
 make fetch             # FinanceBench questions + the 5 PDFs in data_manifest.txt, into data/
@@ -68,7 +120,12 @@ make ingest            # create the tables if missing (the only step that runs D
                        # and store the PDFs in naive_1000_large (OpenAI embeddings API), and write
                        # each filing's page text and exhibit cutoff (filing_pages, filings)
 make test              # unit tests (network blocked); make test-integration needs a pgvector DB
+make phoenix-up        # optional: Arize Phoenix on http://localhost:6006
+make serve             # the UI on http://127.0.0.1:8000
 ```
+
+`make init-db` adds the live-filing columns to a database ingested before they existed (the
+service refuses to start against an old schema and says so).
 
 Then ask a question about one filing:
 
@@ -136,13 +193,28 @@ curl -s localhost:8000/ask -H 'Content-Type: application/json' \
   "citations": [{"doc_name": "AMD_2022_10K", "page": 47}, {"doc_name": "AMD_2022_10K", "page": 67}],
   "pages_retrieved": [47, 66, 49, 48, 67],
   "filings_searched": ["AMD_2022_10K"],
+  "tool_calls": [],
+  "figure_sources": [{"figure": "$23,601 million", "source": "filing_text", "detail": "AMD_2022_10K page 47"}],
   "input_tokens": 3583,
   "cached_input_tokens": 0,
   "output_tokens": 71,
   "cost_usd": 0.00300675,
-  "latency_ms": 5362.7
+  "latency_ms": 5362.7,
+  "trace_id": "69d6be464e8c442aae1ff77fea40cba6",
+  "trace_url": "http://localhost:6006/redirects/traces/69d6be464e8c442aae1ff77fea40cba6"
 }
 ```
+
+`GET /` is the UI: a question box, RAG/agent toggle, an optional filing picker (`GET /filings`),
+example questions, and the answer with its "Answer:" line highlighted, the filing used (on a 422,
+the candidate filings as buttons that re-ask with that filing), citations, the agent's tool calls,
+figure sources, cost, tokens, latency and a "view trace" link. Citations link to
+`/pdfs/<doc_name>.pdf#page=N` (1-based) for FinanceBench filings (served read-only; the api
+container mounts `data/pdfs` read-only) and to `/filings/<doc_name>/pages/<n>` (the cited section
+part, linked to the filing on sec.gov) for live ones. `figure_sources` traces each number in the
+answer to the first evidence that contains it, in order XBRL fact, market data, filing text,
+calculation, the question (`provenance.py`, using the groundedness check's number matching);
+anything else is "not traced" (usually the model's own arithmetic).
 
 `citations` are the pages the answer cites that were retrieved (a cited page the model never saw
 is dropped). Errors share one body, `{"error": {"code", "message", "request_id"}}`, and never
@@ -159,6 +231,69 @@ runs as a non-root user, and holds no data, results or `.env`.
 **No authentication or rate limiting, by design.** The service is a demo for one trusted caller
 on a private network: anyone who can reach the port can spend the OpenAI key. Put it behind a
 gateway (auth, per-client quotas) before exposing it.
+
+## Live SEC filings
+
+```bash
+make fetch-edgar TICKER=AAPL FORM=10-Q              # the latest; YEAR=2026 PERIOD=Q3 for another
+make fetch-edgar TICKER=PEP FORM=8-K DATE=2026-05-30  # 8-Ks by date
+```
+
+Or nothing ahead of time: when `/ask` (or `make ask` without `DOC`) gets a question no ingested
+filing fits, `live.resolve_live` finds the filing on EDGAR and ingests it before answering. It
+fits when the year is named and matches, and the report type and quarter match where named; a
+question naming no year means the latest filing, which is looked up on EDGAR. The company name
+goes to a ticker through the SEC's ticker list (exact, then a clear fuzzy match; two close
+matches are not guessed). The evals use the offline routing only, so no FinanceBench number
+depends on EDGAR.
+
+- **Fetching** is edgartools (`edgar_source.py` is the only module that calls it): it sends
+  `EDGAR_IDENTITY`, stays under the SEC's rate limit, and caches responses on disk
+  (`EDGAR_DATA_DIR`, default `~/.edgar`). No EDGAR client or HTML parser of our own.
+- **Fiscal calendars:** a filing's fiscal year and period are its own XBRL `dei` facts
+  (`DocumentFiscalYearFocus`, `DocumentFiscalPeriodFocus`) and its period of report, never inferred
+  from dates: NVIDIA's quarter ended 2026-07-26 is fiscal 2027 Q2, Apple's ended 2026-06-27 is
+  fiscal 2026 Q3. 8-Ks have no fiscal period and are matched by date.
+- **Ingestion:** edgartools' section extraction (10-K items, 10-Q part/items), each section split
+  at paragraph boundaries into parts of at most 6,000 characters. A part is a row of the pages
+  table with its section's name and order, so page expansion sends whole parts and citations name
+  the section. The filings row is marked `source = 'edgar'` with ticker, form, fiscal year and
+  period, period of report, filing date, accession and URL. The row, the parts and the chunks are
+  replaced in one transaction (delete-then-insert), so re-ingesting is idempotent and a failure
+  leaves the old copy (integration test).
+- **XBRL facts:** `get_financial_facts(ticker, concept, period)` reads the SEC's company facts
+  through edgartools (standard names such as `revenue`, or a tag). A 10-Q tags a quarter's
+  3-month and year-to-date figures, this year's and last year's, all with the same fiscal period,
+  so the fact returned is the one whose duration fits the period (a quarter for Q1–Q4, a year for
+  FY), then the latest period end; the reply states the exact dates it covers.
+- **Tests** replay responses recorded from EDGAR (`tests/fixtures/edgar`, re-recorded with
+  `uv run python scripts/record_edgar_fixtures.py`); unit tests never reach the network.
+
+## Market data
+
+The open-setting agent has `get_price_history(ticker, period | start, end)` and
+`get_technical_indicators(ticker, [return_3mo, sma_20, sma_50, sma_200, rsi_14,
+volatility_30d], as_of)`, behind one interface (`market.py`) with two backends:
+
+- **yfinance + pandas-ta (default, `MARKET_DATA=yfinance`).** Daily split- and dividend-adjusted
+  closes from Yahoo Finance, no key, years of history.
+- **Alpha Vantage MCP server (`MARKET_DATA=alphavantage`).** Connected with
+  `langchain-mcp-adapters` to `https://mcp.alphavantage.co/mcp` with `ALPHA_VANTAGE_API_KEY`. The
+  server lists 133 tools; only `TIME_SERIES_DAILY` is called.
+
+Why yfinance is the default: the free Alpha Vantage key allows **25 requests a day and 5 a
+minute** (as reported by several sources; Alpha Vantage's own page was not checked), and on it
+`outputsize=full` is premium, so only the **last 100 trading days** of **unadjusted** closes are
+available: no 200-day average, no 1-year return, and splits distort returns. Rate limits and
+premium-only requests come back as HTTP 200 with an error body, which the backend turns into a
+tool error. At 2–3 calls per price question, 25 a day is about 10 questions, testing included.
+yfinance is unofficial (it scrapes Yahoo), so it can break or be throttled; the interface lets
+either be swapped in.
+
+Indicators are computed locally with pandas-ta from the closes, so one request per ticker serves
+every indicator and window: responses are cached in process per ticker for `MARKET_CACHE_TTL_S`
+(default 900 s) over a 300-day lookback. Unit tests use a recorded yfinance history and a
+recorded Alpha Vantage MCP reply, and check the indicators against their formulas.
 
 ## Data
 
@@ -293,11 +428,22 @@ took 11 s for the eval step and passed (70%).
   included. Each request logs one `request` line with `request_id`, method, path, status,
   latency, and for `/ask` the mode, doc_name, tokens, cost and pages retrieved, never the
   question, prompt, answer or keys. The CLIs log warnings (e.g. rate-limit retries) as plain text.
-- **Traces:** OpenTelemetry spans for the request, each retrieval, each model call (model, input,
-  cached and output tokens, cost) and each tool call. `TRACING=console` (default) prints one JSON
-  span per line; setting `OTEL_EXPORTER_OTLP_ENDPOINT` (or `TRACING=otlp`) exports over OTLP/HTTP;
-  `TRACING=off` disables them. Only the service installs an exporter; the CLI, evals and tests
-  trace nothing.
+- **Traces:** OpenTelemetry spans, one trace per `/ask`: the request, routing, the EDGAR
+  fetch, the agent, each retrieval, each model call and each tool call (search, XBRL, market
+  data, with the market request itself nested under its tool). `TRACING=console` (default)
+  prints one JSON span per line; `OTEL_EXPORTER_OTLP_ENDPOINT` (or `TRACING=otlp`) exports over
+  OTLP/HTTP; `TRACING=off` disables them. The service traces; the evals only with `TRACING` set;
+  the CLI and tests never.
+- **Arize Phoenix** (`make phoenix-up`, http://localhost:6006) receives them. The spans carry
+  OpenInference attributes, which Phoenix renders: span kind (CHAIN, LLM, AGENT, TOOL,
+  RETRIEVER), model, token counts, cost (`llm.cost.*`, from `cost.py`), prompts and replies,
+  tool arguments and results, and retrieved pages. The OpenInference LangChain instrumentor is
+  not used, because it would add a second span for every model and tool call these spans already
+  cover. Content on spans can be turned off with `TRACE_CONTENT=false` (counts stay); logs never
+  carry it. `/ask` returns `trace_id` and `trace_url`, which the UI links. Phoenix runs without
+  login, with its port bound to 127.0.0.1 and its telemetry off; turn auth on before exposing it.
+
+![A /ask trace in Phoenix: routing, the agent, model calls, tool calls and a market request](docs/images/phoenix_trace.png)
 - **Request ids:** an `X-Request-ID` header is accepted or generated, returned on every response
   and in every error body, and attached to logs and the request span.
 
@@ -376,6 +522,28 @@ queries; it still searches less than 016 (1.2 vs 1.8 per question; evidence hit 
 30 output tokens). The agent rarely leaves the routed filing on dev (`find_filings` 2 calls,
 other-filing searches 3 in 90 answers), as expected for single-filing questions. The test split
 has not been run in the open setting.
+
+### Live filings and market data (checked by hand, not benchmarked)
+
+No accuracy is claimed for these. The questions and expected answers (TODO: verified by hand)
+are in `smoke/`, and each record keeps the routed filing, the answer, citations, figure sources
+and tool calls (`make smoke FILE=... NAME=...`, open setting, agent).
+
+- **Smoke set** ([smoke_edgar](results/smoke_edgar.json), `smoke/edgar_smoke.jsonl`): 10
+  questions on Apple's fiscal 2026 Q3 10-Q, Microsoft's fiscal 2026 10-K and NVIDIA's fiscal 2027
+  Q2 10-Q, asked without a filing. All 10 routed to the intended filing and answered; 9
+  `get_financial_facts` calls, 6 searches, 3 `calculate`; p50 4.2 s, $0.0047 per question.
+  Quarter questions got the quarter, not year-to-date (Apple Q3 revenue $109,417M, EPS $2.02).
+  The file records commit `afe926b` as dirty: it ran with the 10-K section-name fix in the
+  working tree, committed right after (`35f2365`). It predates the filter that keeps dates and
+  IDs out of figure sources, so a few of its "figures" are date parts.
+- **Demo set** ([demo_market](results/demo_market.json), `smoke/market_demo.jsonl`): 5 questions
+  combining a filing with price action. All 5 answered with figures from XBRL or filing text and
+  market data; Boeing's latest 10-K was fetched from EDGAR on demand. The first run
+  ([demo_market_v1](results/demo_market_v1.json)) measured "since the 10-Q was filed" over the
+  last 3 months instead, because the agent did not know the filing date; the routed filing now
+  carries its period end and filing date, and the run above starts its windows there. p50 5.1 s,
+  $0.0084 per question.
 
 ### Experiments (dev: 30 questions, 5 filings)
 
@@ -550,6 +718,24 @@ from 85.4% (version 1) to 80.1%. One answer in 7–8 cites a page it never retri
 agent's test run that is more common in wrong answers (23.0% vs 13.3%). Flags still do not
 separate correct from wrong answers well enough to replace the judge.
 
+## Known limitations
+
+- **Free tiers.** Alpha Vantage's free key: 25 requests a day, 5 a minute, 100 days of unadjusted
+  prices (hence yfinance by default, which is unofficial and can break or be throttled). EDGAR:
+  the SEC's fair-access limit (about 10 requests a second, kept by edgartools) and a required
+  contact identity.
+- **The parser's weak spots.** Section and text extraction is edgartools'. Tables come through as
+  text, so retrieval and the model can misalign a figure with its column (year or segment);
+  standard statement items are safer through `get_financial_facts`. Filings whose sections are
+  not detected are stored as one "Full document" section, cited as such.
+- **Figure sources are a lexical check.** A number is credited to the first source containing it
+  after rounding, so a common small number ("3 months") can be credited to an XBRL fact, and the
+  model's own arithmetic shows as "not traced".
+- **Routing to EDGAR** needs the company to be named; a question without a year goes to the
+  latest filing; 8-Ks are found by date only.
+- **No authentication or rate limiting on the API** (see [Run as a service](#run-as-a-service)),
+  and Phoenix runs without login on localhost.
+
 ## Roadmap
 
 - **Phase 1: Ingestion + baseline RAG** (done)
@@ -570,8 +756,10 @@ separate correct from wrong answers well enough to replace the judge.
 - **Phase 4: Eval quality** (in progress): groundedness checks (done, version 2), paired
   significance tests (done), gated eval in CI (done), judge validation against human labels
   (sample and scorer done, labels pending).
-- **Phase 5: Service, observability and UI** (in progress): FastAPI service in Docker, JSON
-  logs, OpenTelemetry traces and cost per request (done); Gradio UI (planned).
+- **Phase 5: Service, observability and UI** (done): FastAPI service in Docker, JSON logs,
+  OpenTelemetry traces and cost per request, a static UI at `/`, traces in Arize Phoenix.
+- **Phase 6: Live data** (done; checked by hand, not benchmarked): live SEC filings and XBRL
+  facts through edgartools, market data from yfinance or the Alpha Vantage MCP server.
 
 ## License
 

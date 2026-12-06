@@ -27,6 +27,10 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       # spans to Phoenix over OTLP/HTTP; the UI's "view trace" links open PHOENIX_URL
       OTEL_EXPORTER_OTLP_ENDPOINT: http://phoenix:6006
+      PHOENIX_URL: ${PHOENIX_URL:-http://localhost:6006}  # opened by the browser, not the container
+      # the image's user has no home: edgartools' and yfinance's caches go to /tmp
+      HOME: /tmp
+      EDGAR_DATA_DIR: /tmp/edgar
     ports:
       - "${API_PORT:-8000}:8000"  # host port: API_PORT=8001 if 8000 is taken
     volumes:

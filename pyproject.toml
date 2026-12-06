@@ -1,13 +1,13 @@
 [project]
 name = "stockdesk"
 version = "0.1.0"
-description = "Question answering over US public companies' SEC filings, evaluated on FinanceBench."
+description = "Question answering over US public companies' SEC filings (FinanceBench PDFs and live EDGAR filings, XBRL facts) and market data, with a web UI and Phoenix traces; filing answers evaluated on FinanceBench."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
 authors = [{ name = "Yuval Ripkin" }]
-keywords = ["rag", "llm", "agents", "evaluation", "financebench", "sec-filings", "pgvector"]
+keywords = ["rag", "llm", "agents", "evaluation", "financebench", "sec-filings", "edgar", "xbrl", "pgvector", "mcp"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Framework :: FastAPI",
