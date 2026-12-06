@@ -93,6 +93,8 @@ class FilingInfo:
     source: str = "financebench"  # or "edgar": fetched live, metadata from the filing itself
     registrant: str | None = None  # EDGAR: the company as registered, e.g. "Apple Inc."
     ticker: str | None = None  # EDGAR: the ticker it was fetched by
+    period_of_report: str | None = None  # EDGAR: YYYY-MM-DD, the end of the period it covers
+    filing_date: str | None = None  # EDGAR: YYYY-MM-DD, when it was filed
 
     @property
     def company_name(self) -> str:
@@ -105,6 +107,9 @@ class FilingInfo:
         """e.g. 'AMD_2022_10K: AMD, 10-K, fiscal 2022'."""
         period = f"fiscal {self.fiscal_year}" + (f" Q{self.quarter}" if self.quarter else "")
         dated = f", dated {self.date}" if self.date else ""
+        if self.source == "edgar":  # the dates a question about "since it was filed" needs
+            dated += f", period ended {self.period_of_report}" if self.period_of_report else ""
+            dated += f", filed {self.filing_date}" if self.filing_date else ""
         return f"{self.doc_name}: {self.company_name}, {self.report_type}, {period}{dated}"
 
     def to_dict(self) -> dict[str, Any]:
@@ -162,6 +167,8 @@ def edgar_info(row: dict[str, Any]) -> FilingInfo | None:
         source="edgar",
         registrant=row.get("company"),
         ticker=ticker.upper(),
+        period_of_report=row.get("period_of_report"),
+        filing_date=row.get("filing_date"),
     )
 
 

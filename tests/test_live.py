@@ -258,3 +258,14 @@ def test_the_edgar_fetch_is_a_span_of_the_trace(monkeypatch, live_on):
     assert span.attributes["openinference.span.kind"] == "TOOL"
     assert span.attributes["stockdesk.doc_name"] == "AAPL_10Q_0000320193-26-000020"
     assert span.attributes["stockdesk.fetched"] is True
+
+
+def test_live_filings_describe_their_dates():
+    info = routing.edgar_info(edgar_row())
+    assert info is not None
+    assert info.describe() == (
+        "AAPL_10Q_0000320193-26-000020: Apple Inc., 10-Q, fiscal 2026 Q3, "
+        "period ended 2026-06-27, filed 2026-07-31"
+    )
+    fb = routing.parse_doc_name("AMD_2022_10K")
+    assert fb is not None and fb.describe() == "AMD_2022_10K: AMD, 10-K, fiscal 2022"
