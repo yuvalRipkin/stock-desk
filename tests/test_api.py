@@ -513,3 +513,25 @@ def test_warm_store_logs_instead_of_failing(monkeypatch, caplog):
     [record] = caplog.records
     assert record.getMessage() == "vector store not ready at startup"
     assert record.fields == {"error": "OperationalError"}
+
+
+def test_ask_returns_tool_calls_and_figure_sources(client):
+    replies = [
+        AIMessage(
+            content="",
+            tool_calls=[
+                {"name": "search_filings", "args": {"query": "revenue"}, "id": "c1"},
+                {"name": "calculate", "args": {"expression": "47 * 2"}, "id": "c2"},
+            ],
+            usage_metadata=usage(500, 20),
+        ),
+        AIMessage(content="Doubled: 94 (page 47).\nAnswer: 94", usage_metadata=usage(900, 40)),
+    ]
+    body = AskResponse.model_validate(ask(client(FakeChat(replies)), mode="agent").json())
+    assert [(t.name, t.summary) for t in body.tool_calls] == [
+        ("search_filings", "pages 47, 66"),
+        ("calculate", "94"),
+    ]
+    assert [(f.figure, f.source) for f in body.figure_sources] == [("94", "calculation")]
+    rag_body = ask(client(FakeChat([AIMessage(content=RAG_ANSWER, usage_metadata=usage(1, 1))])))
+    assert rag_body.json()["tool_calls"] == []

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>StockDesk</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <h1>StockDesk</h1>
+    <p class="tagline">Questions about US public companies, answered from their SEC filings.</p>
+  </header>
+
+  <main>
+    <form id="ask-form" class="panel" autocomplete="off">
+      <label for="question" class="label">Question</label>
+      <textarea id="question" name="question" rows="3" maxlength="2000" required
+        placeholder="e.g. What drove AMD's revenue change in FY22?"></textarea>
+
+      <div class="chips" id="examples" aria-label="Example questions"></div>
+
+      <div class="controls">
+        <fieldset class="toggle" aria-label="Answering mode">
+          <input type="radio" id="mode-rag" name="mode" value="rag" checked>
+          <label for="mode-rag" title="Retrieve pages, answer in one model call">RAG</label>
+          <input type="radio" id="mode-agent" name="mode" value="agent">
+          <label for="mode-agent" title="Search, look up and calculate in several steps">Agent</label>
+        </fieldset>
+
+        <label class="picker">
+          <span class="label">Filing</span>
+          <select id="filing" name="doc_name">
+            <option value="">Route from the question</option>
+          </select>
+        </label>
+
+        <button type="submit" id="ask-button">Ask</button>
+      </div>
+    </form>
+
+    <section id="status" class="panel status" hidden aria-live="polite"></section>
+
+    <section id="result" hidden>
+      <div class="panel">
+        <div class="filing-line" id="filing-used"></div>
+        <div class="answer" id="answer"></div>
+      </div>
+
+      <div class="grid">
+        <div class="panel" id="citations-panel">
+          <h2>Citations</h2>
+          <ul id="citations" class="list"></ul>
+        </div>
+        <div class="panel" id="sources-panel">
+          <h2>Where the figures came from</h2>
+          <ul id="sources" class="list"></ul>
+        </div>
+      </div>
+
+      <div class="panel" id="tools-panel" hidden>
+        <h2>Tool calls</h2>
+        <ol id="tools" class="list tools"></ol>
+      </div>
+
+      <div class="panel meta" id="meta"></div>
+    </section>
+  </main>
+</body>
+</html>

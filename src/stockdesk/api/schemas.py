@@ -24,7 +24,26 @@ class AskRequest(BaseModel):
 
 class Citation(BaseModel):
     doc_name: str
-    page: int  # zero-based PDF page, as in FinanceBench
+    page: int  # zero-based PDF page, as in FinanceBench (EDGAR filings: the section part)
+    label: str  # how to show it, e.g. "page 47" or a section name
+    url: str | None  # the PDF page (1-based #page=N) or the section; None if not available
+
+
+class ToolCallOut(BaseModel):
+    """One agent tool call, for display."""
+
+    name: str
+    args: dict[str, Any]  # as the model sent them
+    summary: str  # what it returned, shortened: pages found, a result, an error
+    ms: float | None
+
+
+class FigureSource(BaseModel):
+    """Where a figure in the answer came from (stockdesk.provenance)."""
+
+    figure: str  # as written in the answer
+    source: Literal["xbrl", "market_data", "filing_text", "calculation", "question", "unverified"]
+    detail: str | None  # e.g. "AMD_2022_10K page 47"; None if unverified
 
 
 class ResolvedFiling(BaseModel):
@@ -50,6 +69,8 @@ class AskResponse(BaseModel):
     pages_retrieved: list[int]  # doc_name's, in retrieval order (agent: every search, first seen)
     # doc_name first, then any other filing the agent searched (only routed questions)
     filings_searched: list[str]
+    tool_calls: list[ToolCallOut]  # the agent's, in order; empty for rag
+    figure_sources: list[FigureSource]  # each figure in the answer, in order
     input_tokens: int | None  # includes cached_input_tokens; and the routing call, if any
     cached_input_tokens: int | None
     output_tokens: int | None

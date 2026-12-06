@@ -28,6 +28,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 import openai
@@ -35,18 +36,19 @@ import sqlalchemy as sa
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from langchain_openai import ChatOpenAI
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from stockdesk import agent, rag, routing
 from stockdesk import observability as obs
-from stockdesk.answer_format import cited_pages, final_answer
+from stockdesk.answer_format import final_answer
 from stockdesk.answering import AnswerError, FilingNotFound
+from stockdesk.api import display
 from stockdesk.api.schemas import (
     AskRequest,
     AskResponse,
-    Citation,
     ErrorResponse,
     Filing,
     FilingsResponse,
@@ -63,8 +65,19 @@ from stockdesk.store import (
 )
 
 log = logging.getLogger("stockdesk.api")
+STATIC_DIR = Path(__file__).parent / "static"  # the UI: plain HTML, CSS and JS, no build step
 REQUEST_ID_HEADER = "X-Request-ID"
 CLIENT_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")  # accepted from the client as-is
+
+
+# the page loads only its own script and styles, and talks only to this API
+PAGE_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+        "frame-ancestors 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+}
 
 
 class ApiError(Exception):
@@ -111,13 +124,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 # --- answering --------------------------------------------------------------------------------
-
-
-def citations(answer: str, doc_name: str, retrieved: list[int]) -> list[Citation]:
-    """Pages the answer cites, in order, keeping only pages that were retrieved (a citation of
-    a page the model never saw cannot be checked, so it is not returned as one)."""
-    pages, _ = cited_pages(answer)
-    return [Citation(doc_name=doc_name, page=p) for p in pages if p in set(retrieved)]
 
 
 def resolve_filing(question: str, llm: Any) -> routing.Resolution:
@@ -177,9 +183,11 @@ def answer_question(question: str, doc_name: str | None, mode: str, llm: Any) ->
         "resolved_filing": ResolvedFiling(**routed.to_dict()) if routed else None,
         "answer": result.answer,
         "final_answer": final_answer(result.answer),
-        "citations": citations(result.answer, doc_name, pages),
+        "citations": display.citations(result.answer, doc_name, pages),
         "pages_retrieved": pages,
         "filings_searched": searched,
+        "tool_calls": display.tool_calls(result),
+        "figure_sources": display.sources(question, result),
         "input_tokens": plus(result.input_tokens, "input_tokens"),
         "cached_input_tokens": plus(result.cache_read_tokens, "cache_read_tokens"),
         "output_tokens": plus(result.output_tokens, "output_tokens"),
@@ -315,6 +323,24 @@ def create_app(observability: bool = True) -> FastAPI:
             answer_ms=round(response.latency_ms, 1),
         )
         return response
+
+    @app.get("/", include_in_schema=False)
+    async def index() -> FileResponse:
+        return FileResponse(STATIC_DIR / "index.html", headers=PAGE_HEADERS)
+
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+    @app.get("/pdfs/{name}", include_in_schema=False)
+    async def pdf(name: str) -> FileResponse:
+        """A FinanceBench filing's PDF, read-only, for citation links (GET only)."""
+        path = display.pdf_file(name.removesuffix(".pdf")) if name.endswith(".pdf") else None
+        if path is None:
+            raise ApiError(404, "not_found", "no such PDF")
+        return FileResponse(
+            path,
+            media_type="application/pdf",
+            headers={"Content-Disposition": "inline", "X-Content-Type-Options": "nosniff"},
+        )
 
     @app.get("/health", response_model=Health, responses={503: {"model": Health}})
     async def health() -> JSONResponse:
