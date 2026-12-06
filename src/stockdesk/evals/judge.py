@@ -1,5 +1,7 @@
 """LLM judge: is a RAG answer correct against the FinanceBench gold answer?"""
 
+from typing import Any
+
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
@@ -28,14 +30,22 @@ def judge(question: str, gold_answer: str, answer: str, version: int = JUDGE_VER
 
     Refusals are graded incorrect without calling the LLM, so they are free and deterministic.
     """
+    return judge_with_usage(question, gold_answer, answer, version)[0]
+
+
+def judge_with_usage(
+    question: str, gold_answer: str, answer: str, version: int = JUDGE_VERSION
+) -> tuple[Verdict, dict[str, int]]:
+    """judge(), plus the call's token usage (zeros for a refusal, which makes no call)."""
+    zero = {"input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0}
     if is_refusal(answer):
-        return REFUSAL_VERDICT
+        return REFUSAL_VERDICT, zero
 
     settings = get_settings()
     llm = ChatOpenAI(
         model=settings.judge_model, temperature=0, **settings.openai_client_options()
-    ).with_structured_output(Verdict)
-    verdict = llm.invoke(
+    ).with_structured_output(Verdict, include_raw=True)
+    out = llm.invoke(
         [
             SystemMessage(JUDGE_PROMPTS[version]),
             HumanMessage(
@@ -43,5 +53,12 @@ def judge(question: str, gold_answer: str, answer: str, version: int = JUDGE_VER
             ),
         ]
     )
-    assert isinstance(verdict, Verdict)  # with_structured_output(Verdict)
-    return verdict
+    verdict = out["parsed"]
+    if not isinstance(verdict, Verdict):
+        raise ValueError(f"unreadable judge reply: {out.get('parsing_error')}")
+    usage: dict[str, Any] = dict(getattr(out["raw"], "usage_metadata", None) or {})
+    return verdict, {
+        "input_tokens": usage.get("input_tokens", 0),
+        "output_tokens": usage.get("output_tokens", 0),
+        "cache_read_tokens": (usage.get("input_token_details") or {}).get("cache_read", 0),
+    }

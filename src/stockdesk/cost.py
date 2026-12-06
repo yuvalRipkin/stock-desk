@@ -5,6 +5,8 @@
 # provider's price page before adding a model or trusting a new run's cost.
 PRICES_PER_1M = {
     "gpt-5.4-mini": {"input": 0.75, "cached_input": 0.075, "output": 4.50},
+    # the judge; from price aggregators (2026-12), not checked on OpenAI's own page
+    "gpt-5.4": {"input": 2.50, "cached_input": 0.25, "output": 15.00},
 }
 
 

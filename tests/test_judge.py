@@ -18,9 +18,25 @@ def chat_model(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     """Replace ChatOpenAI in the judge module; returns the structured-output runnable mock."""
     chat_cls = MagicMock()
     structured = chat_cls.return_value.with_structured_output.return_value
-    structured.invoke.return_value = Verdict(correct=True, reason="Same number.")
+    structured.invoke.return_value = raw_reply(Verdict(correct=True, reason="Same number."))
     monkeypatch.setattr(judge_module, "ChatOpenAI", chat_cls)
     return structured
+
+
+def raw_reply(verdict: Verdict) -> dict:
+    """with_structured_output(..., include_raw=True)'s reply, with token usage."""
+    from langchain_core.messages import AIMessage
+
+    raw = AIMessage(
+        content="{}",
+        usage_metadata={
+            "input_tokens": 900,
+            "output_tokens": 40,
+            "total_tokens": 940,
+            "input_token_details": {"cache_read": 100},
+        },
+    )
+    return {"raw": raw, "parsed": verdict, "parsing_error": None}
 
 
 def prompt_text(structured: MagicMock) -> str:
@@ -39,7 +55,7 @@ def test_prompt_contains_question_gold_and_answer(chat_model: MagicMock) -> None
 
 def test_returns_mocked_verdict_unchanged(chat_model: MagicMock) -> None:
     expected = Verdict(correct=False, reason="Different number.")
-    chat_model.invoke.return_value = expected
+    chat_model.invoke.return_value = raw_reply(expected)
 
     assert judge(QUESTION, GOLD, ANSWER) is expected
 
@@ -48,7 +64,7 @@ def test_uses_structured_output(chat_model: MagicMock) -> None:
     judge(QUESTION, GOLD, ANSWER)
 
     chat_cls = judge_module.ChatOpenAI
-    chat_cls.return_value.with_structured_output.assert_called_once_with(Verdict)
+    chat_cls.return_value.with_structured_output.assert_called_once_with(Verdict, include_raw=True)
 
 
 def test_refusal_short_circuits_without_llm(chat_model: MagicMock) -> None:
@@ -99,3 +115,19 @@ def test_v2_prompt_states_the_format_and_judgment_rules() -> None:
 
 
 V1_JUDGE_PROMPT_SHA256 = "a1d58d0001f0292cce93e53e7dffe61da153cb2a1f51159e31deae808ed1fb1e"
+
+
+def test_judge_with_usage_reports_tokens(chat_model: MagicMock) -> None:
+    from stockdesk.evals.judge import judge_with_usage
+
+    verdict, usage = judge_with_usage(QUESTION, GOLD, ANSWER)
+    assert verdict.correct is True
+    assert usage == {"input_tokens": 900, "output_tokens": 40, "cache_read_tokens": 100}
+    refusal, none = judge_with_usage(QUESTION, GOLD, f"{REFUSAL_PHRASE}.")
+    assert refusal.correct is False and none["input_tokens"] == 0
+
+
+def test_unreadable_judge_reply_raises(chat_model: MagicMock) -> None:
+    chat_model.invoke.return_value = {"raw": None, "parsed": None, "parsing_error": "bad json"}
+    with pytest.raises(ValueError, match="bad json"):
+        judge(QUESTION, GOLD, ANSWER)
