@@ -14,7 +14,10 @@ from stockdesk.prompts import JUDGE_PROMPTS
 #   1: prompts.JUDGE_PROMPT, every results file up to 025.
 #   2: prompts.JUDGE_PROMPT_V2: figures equal up to rounding, units or format; yes/no and
 #      judgment questions need the same conclusion and no materially wrong supporting figure.
-JUDGE_VERSION = 2
+#   3: prompts.JUDGE_PROMPT_V3: v2, plus: a yes/no answer with the correct conclusion is
+#      correct without a supporting figure the question did not ask for (a wrong one still
+#      makes it incorrect).
+JUDGE_VERSION = 3
 
 
 class Verdict(BaseModel):

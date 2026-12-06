@@ -77,3 +77,31 @@ def test_rejudge_skips_files_already_done(results_dir, capsys):
     rejudge.main([])
     rejudge.main([])
     assert "already re-judged" in capsys.readouterr().out
+
+
+def test_is_yes_no():
+    assert rejudge.is_yes_no("Does AMD have a healthy liquidity profile?")
+    assert rejudge.is_yes_no("  Has Boeing reported any legal battles?")
+    assert not rejudge.is_yes_no("What is the FY2022 capex for 3M?")
+    assert not rejudge.is_yes_no("Doesn't matter")  # apostrophe: not the auxiliary alone
+
+
+def test_base_mode_rejudges_only_yes_no_questions(results_dir):
+    tmp, source, calls = results_dir
+    rejudge.main(["--version", "2"])
+    calls.clear()
+    # make question b a yes/no question in the source; v2 verdicts stay as recorded
+    data = json.loads(source.read_text())
+    for run in data["runs"]:
+        for r in run["records"]:
+            if r["id"] == "b":
+                r["question"] = "Did revenue grow?"
+    source.write_text(json.dumps(data))
+    assert rejudge.main(["--version", "3", "--base", "2"]) == 0
+    assert calls == ["41", "41", "41"]  # only b's three answers
+    out = json.loads((tmp / "judge_v3" / "016_agent.json").read_text())
+    rows = [row for run in out["runs"] for row in run]
+    assert {r["id"] for r in rows if r["rejudged"]} == {"b"}
+    carried = [r for r in rows if not r["rejudged"]]
+    assert all(r["correct"] == r["correct_v2"] and r["input_tokens"] == 0 for r in carried)
+    assert out["summary"]["records_rejudged"] == 3 and out["base_version"] == 2

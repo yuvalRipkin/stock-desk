@@ -200,4 +200,15 @@ Rules:
 
 Give your verdict and a one-sentence reason."""
 
-JUDGE_PROMPTS = {1: JUDGE_PROMPT, 2: JUDGE_PROMPT_V2}  # by JUDGE_VERSION (evals.judge)
+# Judge v3: v2 plus an explicit rule for yes/no answers that omit a figure nobody asked for.
+JUDGE_PROMPT_V3 = JUDGE_PROMPT_V2.replace(
+    """  differ in wording and detail.
+""",
+    """  differ in wording and detail. A yes/no answer with the correct conclusion is correct even
+  without a supporting figure the question did not ask for; a wrong supporting figure makes it
+  incorrect.
+""",
+)
+assert JUDGE_PROMPT_V3 != JUDGE_PROMPT_V2
+
+JUDGE_PROMPTS = {1: JUDGE_PROMPT, 2: JUDGE_PROMPT_V2, 3: JUDGE_PROMPT_V3}  # by JUDGE_VERSION

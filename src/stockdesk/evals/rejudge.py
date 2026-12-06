@@ -16,6 +16,7 @@ the questions whose majority-of-runs verdict flipped each way.
 
 import argparse
 import json
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
@@ -83,6 +84,16 @@ def rejudge_record(record: dict[str, Any], version: int) -> dict[str, Any]:
     return row
 
 
+YES_NO = re.compile(
+    r"^\s*(does|do|did|is|are|was|were|has|have|had|can|could|will|would|should)\b", re.I
+)
+
+
+def is_yes_no(question: str) -> bool:
+    """A question answered yes or no (it opens with an auxiliary verb)."""
+    return bool(YES_NO.match(question))
+
+
 def flips(runs_v1: list[list[dict[str, Any]]], key_new: str) -> dict[str, list[str]]:
     """Questions whose majority-of-runs verdict changed, by direction."""
 
@@ -109,7 +120,19 @@ def summarize(runs: list[list[dict[str, Any]]], model: str) -> dict[str, Any]:
     tokens_in = sum(r["input_tokens"] for r in rows)
     tokens_out = sum(r["output_tokens"] for r in rows)
     cached = sum(r["cache_read_tokens"] for r in rows)
+    out_base: dict[str, Any] = {}
+    if rows and any(f"correct_v{b}" in rows[0] for b in (2,)):
+        base_acc = accuracy("correct_v2")
+        out_base = {
+            "accuracy_base": sum(base_acc) / len(base_acc),
+            "records_rejudged": sum(bool(r.get("rejudged")) for r in rows),
+            "records_changed_from_base": sum(r["correct"] != r["correct_v2"] for r in rows),
+            "questions_flipped_from_base": flips(
+                [[{**r, "correct_v1": r["correct_v2"]} for r in run] for run in runs], "correct"
+            ),
+        }
     return {
+        **out_base,
         "accuracy_v1": sum(v1) / len(v1),
         "accuracy_v2": sum(v2) / len(v2),
         "accuracy_v1_per_run": v1,
@@ -125,11 +148,32 @@ def summarize(runs: list[list[dict[str, Any]]], model: str) -> dict[str, Any]:
     }
 
 
-def rejudge_file(path: Path, version: int, concurrency: int) -> dict[str, Any]:
+def rejudge_file(
+    path: Path, version: int, concurrency: int, base: int | None = None
+) -> dict[str, Any]:
+    """New verdicts for a results file. With base, only yes/no questions are re-judged; every
+    other record keeps its verdict from judge_v<base>/ (marked rejudged: false)."""
     results = json.loads(path.read_text())
     records = [(i, r) for i, run in enumerate(results["runs"]) for r in run["records"]]
+    base_rows: list[dict[str, Any]] | None = None
+    if base is not None:
+        base_file = json.loads(out_path(path.stem, base).read_text())
+        base_rows = [row for run in base_file["runs"] for row in run]
+
+    def one(k: int, item: tuple[int, dict[str, Any]]) -> dict[str, Any]:
+        record = item[1]
+        if base_rows is None:
+            return rejudge_record(record, version)
+        prior = base_rows[k]
+        assert prior["id"] == record["id"], f"{path.stem}: v{base} verdicts out of order"
+        if not is_yes_no(record["question"]):
+            carried = {**prior, "input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0}
+            return {**carried, f"correct_v{base}": prior["correct"], "rejudged": False}
+        row = rejudge_record(record, version)
+        return {**row, f"correct_v{base}": prior["correct"], "rejudged": True}
+
     with ThreadPoolExecutor(max(1, concurrency)) as pool:
-        rows = list(pool.map(lambda item: rejudge_record(item[1], version), records))
+        rows = list(pool.map(one, range(len(records)), records))
     runs: list[list[dict[str, Any]]] = [[] for _ in results["runs"]]
     for (i, _), row in zip(records, rows, strict=True):
         runs[i].append(row)
@@ -140,6 +184,7 @@ def rejudge_file(path: Path, version: int, concurrency: int) -> dict[str, Any]:
         "source_sha256": file_sha256(path),  # the answers these verdicts grade
         "split": results.get("split") or "dev",
         "judge_version": version,
+        "base_version": base,  # set: only yes/no questions re-judged, the rest from this version
         "judge_model": model,
         "timestamp": datetime.now(UTC).isoformat(),
         "git": git_state(),
@@ -154,6 +199,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", type=int, default=JUDGE_VERSION)
     parser.add_argument("--concurrency", type=int, default=8)
     parser.add_argument("--force", action="store_true", help="redo files already re-judged")
+    parser.add_argument(
+        "--base",
+        type=int,
+        default=None,
+        help="re-judge only yes/no questions; keep this version's verdicts for the rest",
+    )
     args = parser.parse_args(argv)
     configure_cli_logging(get_settings().log_level)
     paths = [RESULTS_DIR / f"{n}.json" for n in args.names] if args.names else eval_files()
@@ -163,12 +214,22 @@ def main(argv: list[str] | None = None) -> int:
         if target.exists() and not args.force:
             print(f"{path.stem}: already re-judged ({display_path(target)})")
             continue
-        out = rejudge_file(path, args.version, args.concurrency)
+        out = rejudge_file(path, args.version, args.concurrency, args.base)
         target.parent.mkdir(exist_ok=True)
         target.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
         s = out["summary"]
         total_cost += s["cost_usd"] or 0.0
         f = s["questions_flipped"]
+        if args.base is not None:
+            fb = s["questions_flipped_from_base"]
+            print(
+                f"{path.stem}: v{args.base} {s['accuracy_base']:.1%} -> v{args.version} "
+                f"{s['accuracy_v2']:.1%}; re-judged {s['records_rejudged']}, changed "
+                f"{s['records_changed_from_base']}; now correct {fb['now_correct']}, now wrong "
+                f"{fb['now_wrong']}; ${s['cost_usd'] or 0:.3f}",
+                flush=True,
+            )
+            continue
         print(
             f"{path.stem}: v1 {s['accuracy_v1']:.1%} -> v{args.version} {s['accuracy_v2']:.1%}; "
             f"records changed {s['records_changed']}/{s['records']}; questions now correct "

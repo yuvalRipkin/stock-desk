@@ -91,18 +91,18 @@ def test_judge_prompt_grades_the_substantive_part_of_hedged_answers() -> None:
     assert "judge the substantive answer" in JUDGE_PROMPT
 
 
-def test_judge_v1_prompt_is_unchanged_and_v2_is_the_default(chat_model: MagicMock) -> None:
+def test_judge_v1_and_v2_prompts_are_unchanged_and_v3_is_the_default(chat_model: MagicMock) -> None:
     import hashlib
 
     from stockdesk.evals.judge import JUDGE_VERSION
-    from stockdesk.prompts import JUDGE_PROMPT, JUDGE_PROMPT_V2
+    from stockdesk.prompts import JUDGE_PROMPT, JUDGE_PROMPT_V3
 
     # v1 graded every results file up to 025; it must stay byte for byte what it was
     sha = hashlib.sha256(JUDGE_PROMPT.encode()).hexdigest()
     assert sha == V1_JUDGE_PROMPT_SHA256
-    assert JUDGE_VERSION == 2
+    assert JUDGE_VERSION == 3
     judge(QUESTION, GOLD, ANSWER)
-    assert JUDGE_PROMPT_V2 in prompt_text(chat_model)
+    assert JUDGE_PROMPT_V3 in prompt_text(chat_model)
     judge(QUESTION, GOLD, ANSWER, version=1)
     assert JUDGE_PROMPT in prompt_text(chat_model)
 
@@ -131,3 +131,18 @@ def test_unreadable_judge_reply_raises(chat_model: MagicMock) -> None:
     chat_model.invoke.return_value = {"raw": None, "parsed": None, "parsing_error": "bad json"}
     with pytest.raises(ValueError, match="bad json"):
         judge(QUESTION, GOLD, ANSWER)
+
+
+def test_v3_adds_the_yes_no_rule_to_v2() -> None:
+    from stockdesk.prompts import JUDGE_PROMPT_V2, JUDGE_PROMPT_V3
+
+    rule = "without a supporting figure the question did not ask for"
+    assert rule in JUDGE_PROMPT_V3 and rule not in JUDGE_PROMPT_V2
+    assert (
+        JUDGE_PROMPT_V3.replace(
+            " A yes/no answer with the correct conclusion is correct even\n  without a supporting "
+            "figure the question did not ask for; a wrong supporting figure makes it\n  incorrect.",
+            "",
+        )
+        == JUDGE_PROMPT_V2
+    )
