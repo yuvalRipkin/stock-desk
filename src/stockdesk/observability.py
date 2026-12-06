@@ -48,6 +48,7 @@ TOOL_SPAN = "stockdesk.tool"
 ROUTING_SPAN = "stockdesk.routing"
 AGENT_SPAN = "stockdesk.agent"
 EDGAR_SPAN = "stockdesk.edgar"  # finding (and fetching, ingesting) a live filing on EDGAR
+MARKET_SPAN = "stockdesk.market"  # a market-data request (yfinance, or Alpha Vantage over MCP)
 
 # OpenInference span kinds, by span name (Phoenix groups and renders spans by kind)
 SPAN_KIND = "openinference.span.kind"
@@ -59,6 +60,7 @@ SPAN_KINDS = {
     LLM_SPAN: "LLM",
     TOOL_SPAN: "TOOL",
     EDGAR_SPAN: "TOOL",
+    MARKET_SPAN: "TOOL",
 }
 MAX_CONTENT_CHARS = 20_000  # per attribute: a page, a prompt message or a tool result
 PROJECT = "stockdesk"  # the Phoenix project spans are filed under

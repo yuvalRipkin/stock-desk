@@ -81,6 +81,9 @@ SEC filings. You have these tools:
   numbers (and, for filings from EDGAR, the section each page belongs to).
 - get_financial_facts(ticker, concept, period): one XBRL fact the company reported to the SEC,
   e.g. revenue for "2025-Q2", with the exact period it covers and the filing it came from.
+- get_price_history(ticker, period, start, end): daily share prices over a window.
+- get_technical_indicators(ticker, indicators, as_of): 3-month return, moving averages, RSI,
+  volatility.
 - calculate(expression): evaluates arithmetic, e.g. "(14694 - 13520) / 13520 * 100".
 You have a limited number of tool calls.
 
@@ -106,10 +109,13 @@ _AGENT_OPEN_SOURCES = """\
   total assets, cash from operations, capex, ...) when you know the ticker. Use search_filings
   for everything else: explanations, segments, risks, guidance, non-GAAP figures, and any item
   the XBRL lookup does not return. Check that a fact's period is the one the question asks for.
+- Use get_price_history and get_technical_indicators only for share-price questions; a filing
+  says nothing about the price after it was filed. Give the dates the prices cover.
 """
 _AGENT_OPEN_CITE = """
 Say where each figure came from: (XBRL: <concept>, <fiscal period>) for a fact from
-get_financial_facts, (page 12) for filing text. When you used more than one filing, name the
+get_financial_facts, (page 12) for filing text, (market data: <source>, <dates>) for prices and
+indicators. When you used more than one filing, name the
 filing in each citation, e.g. (AMD_2022_10K, page 12)."""
 
 

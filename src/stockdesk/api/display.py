@@ -23,6 +23,8 @@ SUMMARY_CHARS = 160
 TOOL_EVIDENCE: dict[str, SourceKind] = {
     "calculate": "calculation",
     "get_financial_facts": "xbrl",
+    "get_price_history": "market_data",
+    "get_technical_indicators": "market_data",
 }
 
 

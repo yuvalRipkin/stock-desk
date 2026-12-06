@@ -35,7 +35,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 
-from stockdesk import live, routing
+from stockdesk import live, market, routing
 from stockdesk import observability as obs
 from stockdesk.agent.calculate import calculate_tool
 from stockdesk.answering import AnswerError, FilingNotFound, build_context
@@ -174,7 +174,63 @@ FACTS_TOOL = {
         },
     },
 }
-OPEN_TOOLS = [FIND_FILINGS_TOOL, OPEN_SEARCH_TOOL, FACTS_TOOL, TOOLS[1]]
+PRICE_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "get_price_history",
+        "description": (
+            "Daily share prices of a ticker over a window: first and last close, the change "
+            "in percent, high and low, and month-end closes, with the dates covered."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "ticker": {"type": "string", "description": "Ticker, e.g. NVDA."},
+                "period": {
+                    "type": ["string", "null"],
+                    "enum": ["1mo", "3mo", "6mo", "1y", "2y", None],
+                    "description": "A window ending today; ignored when start is given.",
+                },
+                "start": {"type": ["string", "null"], "description": "YYYY-MM-DD, or null."},
+                "end": {"type": ["string", "null"], "description": "YYYY-MM-DD; null: today."},
+            },
+            "required": ["ticker", "period", "start", "end"],
+            "additionalProperties": False,
+        },
+    },
+}
+INDICATORS_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "get_technical_indicators",
+        "description": (
+            "Technical indicators of a ticker from its daily closes, as of a date: return over "
+            "the last 3 months, simple moving averages, RSI and annualized volatility."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "ticker": {"type": "string", "description": "Ticker, e.g. NVDA."},
+                "indicators": {
+                    "type": "array",
+                    "items": {"type": "string", "enum": list(market.INDICATORS)},
+                    "description": "Which to compute.",
+                },
+                "as_of": {"type": ["string", "null"], "description": "YYYY-MM-DD; null: latest."},
+            },
+            "required": ["ticker", "indicators", "as_of"],
+            "additionalProperties": False,
+        },
+    },
+}
+OPEN_TOOLS = [
+    FIND_FILINGS_TOOL,
+    OPEN_SEARCH_TOOL,
+    FACTS_TOOL,
+    PRICE_TOOL,
+    INDICATORS_TOOL,
+    TOOLS[1],
+]
 
 LIMIT_REACHED = "Not run: tool call limit reached."
 
@@ -255,6 +311,27 @@ def find_filings(company: str, year: int | None) -> str:
     return reply
 
 
+def _market_tool(name: str, args: Mapping[str, Any]) -> str:
+    """A market-data tool's reply; bad arguments and data errors become "Error: ..."."""
+    ticker = args.get("ticker")
+    if not isinstance(ticker, str) or not ticker.strip():
+        return f"Error: {name} needs a ticker."
+    try:
+        if name == "get_price_history":
+            period, start, end = args.get("period"), args.get("start"), args.get("end")
+            if not all(v is None or isinstance(v, str) for v in (period, start, end)):
+                return "Error: period, start and end must be strings or null."
+            return market.price_history(ticker, period, start, end)
+        names, as_of = args.get("indicators"), args.get("as_of")
+        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+            return "Error: indicators must be a list of names."
+        if as_of is not None and not isinstance(as_of, str):
+            return "Error: as_of must be YYYY-MM-DD or null."
+        return market.technical_indicators(ticker, names, as_of)
+    except AnswerError as e:  # unknown ticker, rate limit, no key, bad window
+        return f"Error: {e}"
+
+
 def run_tool(
     call: Mapping[str, Any], doc_name: str | None, open_setting: bool = False
 ) -> tuple[str, ToolCall, list[Document], list[str]]:
@@ -302,6 +379,10 @@ def _run_tool(
         record.pages = [d.metadata["page"] for d in docs]
         record.timing = timing
         return reply, record, docs, [query]
+    if name in ("get_price_history", "get_technical_indicators") and open_setting:
+        reply = _market_tool(name, args)
+        record.result = reply
+        return reply, record, [], []
     if name == "get_financial_facts" and open_setting:
         ticker, concept, period = args.get("ticker"), args.get("concept"), args.get("period")
         if not isinstance(ticker, str) or not isinstance(concept, str):
@@ -334,7 +415,8 @@ def _run_tool(
         record.result = reply
         return reply, record, [], []
     names = (
-        "find_filings, search_filings, get_financial_facts or calculate"
+        "find_filings, search_filings, get_financial_facts, get_price_history, "
+        "get_technical_indicators or calculate"
         if open_setting
         else "search_filings or calculate"
     )
