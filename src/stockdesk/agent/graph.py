@@ -40,7 +40,12 @@ from stockdesk import observability as obs
 from stockdesk.agent.calculate import calculate_tool
 from stockdesk.answering import AnswerError, FilingNotFound, build_context
 from stockdesk.config import get_settings
-from stockdesk.prompts import AGENT_LIMIT_MESSAGE, AGENT_PROMPT, agent_open_prompt
+from stockdesk.prompts import (
+    AGENT_LIMIT_MESSAGE,
+    AGENT_PROMPT,
+    AGENT_PROMPT_XBRL,
+    agent_open_prompt,
+)
 from stockdesk.retrieval import get_retriever
 from stockdesk.routing import FilingInfo
 from stockdesk.timing import elapsed_ms, recording
@@ -223,6 +228,29 @@ INDICATORS_TOOL = {
         },
     },
 }
+# AGENT_XBRL=true, given filing (experiment 026): get_financial_facts bound to the filing's
+# company; the model picks the concept and, if not the filing's own, the fiscal period.
+GIVEN_FACTS_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "get_financial_facts",
+        "description": FACTS_TOOL["function"]["description"],  # type: ignore[index]
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "concept": FACTS_TOOL["function"]["parameters"]["properties"]["concept"],  # type: ignore[index]
+                "period": {
+                    "type": ["string", "null"],
+                    "description": 'Fiscal period, e.g. "2021-FY"; null for the filing\'s own.',
+                },
+            },
+            "required": ["concept", "period"],
+            "additionalProperties": False,
+        },
+    },
+}
+XBRL_TOOLS = [*TOOLS, GIVEN_FACTS_TOOL]
+
 OPEN_TOOLS = [
     FIND_FILINGS_TOOL,
     OPEN_SEARCH_TOOL,
@@ -332,8 +360,23 @@ def _market_tool(name: str, args: Mapping[str, Any]) -> str:
         return f"Error: {e}"
 
 
+def _bound_facts(args: Mapping[str, Any], doc_name: str) -> str:
+    """get_financial_facts bound to the question's filing (AGENT_XBRL): its company's ticker,
+    and its own fiscal period unless the model names another."""
+    concept, period = args.get("concept"), args.get("period")
+    if not isinstance(concept, str) or not concept.strip():
+        return "Error: get_financial_facts needs a concept."
+    if period is not None and not isinstance(period, str):
+        return 'Error: period must be like "2021-FY", or null.'
+    try:
+        ticker, own = live.filing_facts_binding(doc_name)
+        return live.financial_facts(ticker, concept, period or own)
+    except AnswerError as e:  # not found, or EDGAR not configured
+        return f"Error: {e}"
+
+
 def run_tool(
-    call: Mapping[str, Any], doc_name: str | None, open_setting: bool = False
+    call: Mapping[str, Any], doc_name: str | None, open_setting: bool = False, xbrl: bool = False
 ) -> tuple[str, ToolCall, list[Document], list[str]]:
     """Run one tool call; return (reply for the model, record, pages found, queries searched).
 
@@ -342,13 +385,13 @@ def run_tool(
     filings become an "Error: ..." reply, so the model can retry.
     """
     start = time.perf_counter()
-    reply, record, docs, queries = _run_tool(call, doc_name, open_setting)
+    reply, record, docs, queries = _run_tool(call, doc_name, open_setting, xbrl)
     record.ms = elapsed_ms(start)
     return reply, record, docs, queries
 
 
 def _run_tool(
-    call: Mapping[str, Any], doc_name: str | None, open_setting: bool
+    call: Mapping[str, Any], doc_name: str | None, open_setting: bool, xbrl: bool = False
 ) -> tuple[str, ToolCall, list[Document], list[str]]:
     name, args = call["name"], call.get("args") or {}
     record = ToolCall(name=name, args=args, pages=[])
@@ -414,6 +457,17 @@ def _run_tool(
             reply = calculate_tool(expression)
         record.result = reply
         return reply, record, [], []
+    if name == "get_financial_facts" and xbrl and not open_setting and doc_name:
+        reply = _bound_facts(args, doc_name)
+        record.result = reply
+        return reply, record, [], []
+    if xbrl and not open_setting:
+        return (
+            f"Error: unknown tool {name!r}; use search_filings, get_financial_facts or calculate.",
+            record,
+            [],
+            [],
+        )
     names = (
         "find_filings, search_filings, get_financial_facts, get_price_history, "
         "get_technical_indicators or calculate"
@@ -423,11 +477,13 @@ def _run_tool(
     return f"Error: unknown tool {name!r}; use {names}.", record, [], []
 
 
-def build_graph(llm: Any, doc_name: str | None, max_steps: int, open_setting: bool = False) -> Any:
+def build_graph(
+    llm: Any, doc_name: str | None, max_steps: int, open_setting: bool = False, xbrl: bool = False
+) -> Any:
     """The compiled agent graph. llm is a chat model supporting bind_tools. doc_name: the
     question's filing, or in the open setting search_filings' default (may be None)."""
     model_name = get_settings().llm_model
-    tools_schema = OPEN_TOOLS if open_setting else TOOLS
+    tools_schema = OPEN_TOOLS if open_setting else (XBRL_TOOLS if xbrl else TOOLS)
     with_tools = llm.bind_tools(tools_schema)
     without_tools = llm.bind_tools(tools_schema, tool_choice="none")  # the limit turn
 
@@ -459,7 +515,7 @@ def build_graph(llm: Any, doc_name: str | None, max_steps: int, open_setting: bo
                 reply = LIMIT_REACHED
             else:
                 with obs.span(obs.TOOL_SPAN, tool=call["name"]) as s:
-                    reply, record, docs, queries = run_tool(call, doc_name, open_setting)
+                    reply, record, docs, queries = run_tool(call, doc_name, open_setting, xbrl)
                     obs.set_attributes(s, pages=len(record.pages), ms=record.ms)
                     obs.record_tool(s, call["name"], call.get("args") or {}, reply)
                 update["tool_calls"].append(record)
@@ -557,8 +613,9 @@ def answer(
         graph = build_graph(llm, default, max_steps, open_setting=True)
         prompt = agent_open_prompt(routed.describe() if routed else None)
     else:
-        graph = build_graph(llm, doc_name, max_steps)
-        prompt = AGENT_PROMPT
+        xbrl = settings.agent_xbrl  # experiment 026; off: 016's tools and prompt
+        graph = build_graph(llm, doc_name, max_steps, xbrl=xbrl)
+        prompt = AGENT_PROMPT_XBRL if xbrl else AGENT_PROMPT
     messages = [SystemMessage(prompt), HumanMessage(f"Question: {question}")]
     with obs.span(obs.AGENT_SPAN, open_setting=open_setting, max_steps=max_steps) as s:
         state = graph.invoke(

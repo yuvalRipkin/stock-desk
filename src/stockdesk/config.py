@@ -65,6 +65,9 @@ class Settings(BaseSettings):
     answer_prompt: Literal["v1", "v2"] = "v2"  # prompts.ANSWER_PROMPTS; v2: figures, steps, Answer:
     answer_mode: Literal["rag", "agent"] = "rag"  # agent: LangGraph tool loop (stockdesk.agent)
     max_agent_steps: int = Field(default=6, ge=1)  # agent: tool calls per question
+    # agent, given filing: also get_financial_facts (the filing's company's XBRL facts, via
+    # EDGAR); experiment 026. Off: the agent is 016's, byte for byte.
+    agent_xbrl: bool = False
 
     @model_validator(mode="after")
     def check_consistency(self) -> "Settings":

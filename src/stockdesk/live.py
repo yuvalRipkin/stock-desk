@@ -9,6 +9,7 @@ results never depend on EDGAR. Without EDGAR_IDENTITY this is routing.resolve().
 
 import logging
 import re
+from functools import cache
 from typing import Any
 
 from langchain_openai import ChatOpenAI
@@ -187,6 +188,22 @@ def edgar_listing(company: str, known: list[FilingInfo]) -> str:
         if r.doc_name not in have
     ]
     return "\n".join(lines)
+
+
+@cache
+def filing_facts_binding(doc_name: str) -> tuple[str, str]:
+    """(ticker, default fiscal period) of an ingested filing, for get_financial_facts bound to
+    it (AGENT_XBRL): its company's SEC ticker and its own fiscal year (and quarter)."""
+    info = next((f for f in routing.catalog() if f.doc_name == doc_name), None)
+    if info is None:
+        info = routing.parse_doc_name(doc_name)
+    if info is None:
+        raise EdgarNotFound(f"no company and fiscal period known for {doc_name!r}")
+    ticker = info.ticker or ticker_for(info.company_name) or ticker_for(info.company)
+    if ticker is None:
+        raise EdgarNotFound(f"no SEC ticker found for {info.company_name}")
+    period = f"{info.fiscal_year}-Q{info.quarter}" if info.quarter else f"{info.fiscal_year}-FY"
+    return ticker, period
 
 
 def financial_facts(ticker: str, concept: str, period: str | None) -> str:

@@ -72,6 +72,35 @@ only because the question asks for a judgment.
 Cite page numbers as (page 12) or (pages 12, 14)."""
 AGENT_PROMPT = _AGENT_INTRO + _AGENT_SEARCH + _AGENT_CALCULATE + _AGENT_FORMAT + _AGENT_CLOSING
 
+# AGENT_XBRL=true (experiment 026): 016's prompt plus the XBRL tool, when to use it, and sources.
+_AGENT_XBRL_TOOL = """\
+- get_financial_facts(concept, period): an XBRL fact this company reported to the SEC, e.g.
+  revenue for "2022-FY", with the exact period it covers and the filing it came from.
+"""
+_AGENT_XBRL_USE = """\
+- For standard financial statement items (revenue, cost of revenue, inventory, accounts
+  payable, PP&E, total assets, cash from operations, capex, ...) you may use
+  get_financial_facts; check that the period it covers is the one you need. Use search_filings
+  for everything else, and when a fact is missing.
+"""
+_AGENT_XBRL_SOURCES = """
+Say where each figure came from: (XBRL: <concept>, <period>) or (page 12)."""
+AGENT_PROMPT_XBRL = (
+    _AGENT_INTRO.replace("You have two tools:", "You have three tools:").replace(
+        "You have a limited number of tool calls.",
+        _AGENT_XBRL_TOOL + "You have a limited number of tool calls.",
+    )
+    + _AGENT_SEARCH.replace(
+        "Use only facts from pages that the searches returned.",
+        "Use only facts from pages that the searches returned\n  or from get_financial_facts.",
+    )
+    + _AGENT_XBRL_USE
+    + _AGENT_CALCULATE
+    + _AGENT_FORMAT
+    + _AGENT_CLOSING
+    + _AGENT_XBRL_SOURCES
+)
+
 # The open setting: no filing is given; the agent finds it, and may search several.
 _AGENT_OPEN_INTRO = """You are a financial analyst answering questions about US public companies'
 SEC filings. You have these tools:

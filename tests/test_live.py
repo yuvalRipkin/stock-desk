@@ -269,3 +269,55 @@ def test_live_filings_describe_their_dates():
     )
     fb = routing.parse_doc_name("AMD_2022_10K")
     assert fb is not None and fb.describe() == "AMD_2022_10K: AMD, 10-K, fiscal 2022"
+
+
+# --- AGENT_XBRL: get_financial_facts bound to a given filing (experiment 026) -----------------
+
+
+def test_xbrl_config_binds_the_facts_tool_to_the_filing(monkeypatch):
+    calls = []
+    monkeypatch.setattr(live, "filing_facts_binding", lambda doc: ("AMD", "2022-FY"))
+    monkeypatch.setattr(
+        live, "financial_facts", lambda t, c, p: calls.append((t, c, p)) or f"XBRL fact: {c} {p}"
+    )
+    own = {"name": "get_financial_facts", "args": {"concept": "inventory", "period": None}}
+    reply, record, _, _ = graph.run_tool(own, "AMD_2022_10K", xbrl=True)
+    assert reply == "XBRL fact: inventory 2022-FY" and record.result == reply
+    prior = {"name": "get_financial_facts", "args": {"concept": "revenue", "period": "2021-FY"}}
+    graph.run_tool(prior, "AMD_2022_10K", xbrl=True)
+    assert calls == [("AMD", "inventory", "2022-FY"), ("AMD", "revenue", "2021-FY")]
+    # without AGENT_XBRL the given setting is 016's: the tool does not exist
+    reply, _, _, _ = graph.run_tool(own, "AMD_2022_10K")
+    assert reply == "Error: unknown tool 'get_financial_facts'; use search_filings or calculate."
+
+
+def test_xbrl_errors_are_replies(monkeypatch):
+    def missing(doc):
+        raise EdgarNotFound("no SEC ticker found for Initech")
+
+    monkeypatch.setattr(live, "filing_facts_binding", missing)
+    call = {"name": "get_financial_facts", "args": {"concept": "revenue", "period": None}}
+    assert graph.run_tool(call, "INITECH_2022_10K", xbrl=True)[0] == (
+        "Error: no SEC ticker found for Initech"
+    )
+
+
+def test_filing_binding_uses_the_filing_fiscal_period(monkeypatch, edgar):
+    live.filing_facts_binding.cache_clear()
+    monkeypatch.setattr(routing, "list_filings", lambda: [{"doc_name": "AMERICANEXPRESS_2022_10K"}])
+    monkeypatch.setattr(live, "ticker_for", lambda name, known=None: "AXP")
+    assert live.filing_facts_binding("AMERICANEXPRESS_2022_10K") == ("AXP", "2022-FY")
+    live.filing_facts_binding.cache_clear()
+
+
+def test_xbrl_prompt_is_016_plus_the_tool_and_sources():
+    from stockdesk.prompts import AGENT_PROMPT, AGENT_PROMPT_XBRL
+
+    assert "get_financial_facts(concept, period)" in AGENT_PROMPT_XBRL
+    assert "(XBRL: <concept>, <period>)" in AGENT_PROMPT_XBRL
+    assert "get_financial_facts" not in AGENT_PROMPT
+    assert [t["function"]["name"] for t in graph.XBRL_TOOLS] == [
+        "search_filings",
+        "calculate",
+        "get_financial_facts",
+    ]
