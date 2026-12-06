@@ -693,6 +693,10 @@ a test. The comparisons below replace it.
   wins over 021 are searches for a statement the question doesn't name (00678, Boeing gross
   margin: income statement, 3/3 vs 0/3; also 01028, 01079). $0.0053 per question at list price,
   p50 1.8 s. Not adopted: `MAX_PAGES` stays 5 (no accuracy gain for +41% context).
+- **026 (016 + XBRL facts, `AGENT_XBRL=true`) vs 016, judge v3:** −4.4 [−13.3, +4.4], 2 up /
+  2 down, p = 1.0: no measurable difference; 28 of 106 XBRL calls failed, mostly on invented
+  concept names. Not adopted (details in EXPERIMENTS.md; judge v3, not comparable with the v1
+  numbers above).
 - **023 (RAG, open setting) vs 012:** −4.4 [−11.1, +2.2], 0 up / 2 down, p = 0.50; routed to the
   gold filing 89 / 90 times and evidence hit −1.1, so most of the gap is run-to-run variation
   on dev's 10-K questions (routing is weakest on earnings releases and 8-Ks, which dev lacks).
