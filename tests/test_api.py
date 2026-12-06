@@ -15,7 +15,6 @@ from stockdesk import rag
 from stockdesk.agent import graph
 from stockdesk.api import app as api
 from stockdesk.api.schemas import AskResponse, ErrorResponse
-from stockdesk.retrieval import Retrieval
 from stockdesk.store import FilingNotIngested
 
 RAG_ANSWER = "Figures:\n- Revenue: $23,601 million (page 47; page 99)\n\nAnswer: $23,601 million."
@@ -48,12 +47,12 @@ class FakeChat:
         return self
 
 
-def fake_retriever(question: str, doc_name: str | None, k: int | None) -> Retrieval:
+def fake_retriever(question: str, doc_name: str | None, k: int | None) -> list[Document]:
     docs = [
         Document(page_content=f"page {p} text", metadata={"doc_name": doc_name, "page": p})
         for p in (47, 66)
     ]
-    return Retrieval(docs, [question])
+    return docs
 
 
 def check_filing(doc_name: str) -> int | None:
@@ -185,7 +184,7 @@ def test_unknown_doc_name_is_404_without_calling_the_llm(client):
 
 def test_filing_without_chunks_is_404(client, monkeypatch):
     c = client(FakeChat())
-    monkeypatch.setattr(rag, "get_retriever", lambda name: lambda q, d, k: Retrieval([], [q]))
+    monkeypatch.setattr(rag, "get_retriever", lambda name: lambda q, d, k: [])
     assert_error(ask(c), 404, "not_found")
 
 

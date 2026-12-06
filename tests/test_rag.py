@@ -7,7 +7,6 @@ from langchain_core.messages import AIMessage
 from stockdesk import rag
 from stockdesk.evals.metrics import is_refusal
 from stockdesk.prompts import ANSWER_PROMPTS, PROMPT, PROMPT_V2, REFUSAL_PHRASE
-from stockdesk.retrieval import Retrieval
 
 
 class FakeLLM:
@@ -35,7 +34,7 @@ def system_prompt(monkeypatch: pytest.MonkeyPatch):
     """Run rag.answer with ANSWER_PROMPT set; return the system prompt the LLM received."""
     sent: list = []
     doc = Document(page_content="Revenue was 42.", metadata={"doc_name": "DOC", "page": 1})
-    monkeypatch.setattr(rag, "get_retriever", lambda name: lambda q, d, k: Retrieval([doc], [q]))
+    monkeypatch.setattr(rag, "get_retriever", lambda name: lambda q, d, k: [doc])
     monkeypatch.setattr(rag, "ChatOpenAI", lambda **kw: FakeLLM(sent, **kw))
 
     def run(answer_prompt: str) -> str:
@@ -79,7 +78,7 @@ def test_answer_records_token_usage_including_cache_reads(system_prompt, monkeyp
 def test_answer_builds_the_llm_with_a_timeout(monkeypatch):
     built: list[dict] = []
     doc = Document(page_content="Revenue was 42.", metadata={"doc_name": "DOC", "page": 1})
-    monkeypatch.setattr(rag, "get_retriever", lambda name: lambda q, d, k: Retrieval([doc], [q]))
+    monkeypatch.setattr(rag, "get_retriever", lambda name: lambda q, d, k: [doc])
     monkeypatch.setattr(rag, "ChatOpenAI", lambda **kw: built.append(kw) or FakeLLM([], **kw))
     settings = rag.get_settings().model_copy(
         update={"llm_model": "fake-model", "api_request_timeout_s": 7.0}

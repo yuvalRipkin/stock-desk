@@ -28,7 +28,6 @@ class FilingNotFound(RagError):
 class RagResult:
     answer: str
     docs: list[Document]
-    queries: list[str]  # searched (the question)
     input_tokens: int | None = None
     output_tokens: int | None = None
     cache_read_tokens: int | None = None  # input tokens served from OpenAI's prompt cache
@@ -48,9 +47,8 @@ def answer(question: str, doc_name: str, k: int | None = None, llm: Any = None) 
     retrieve = get_retriever(settings.retriever)
     k = k if k is not None else settings.retrieval_k
     with obs.span(obs.RETRIEVAL_SPAN, retriever=settings.retriever, doc_name=doc_name, k=k) as s:
-        retrieval = retrieve(question, doc_name, k)
-        obs.set_attributes(s, pages=len(retrieval.docs))
-    docs = retrieval.docs
+        docs = retrieve(question, doc_name, k)
+        obs.set_attributes(s, pages=len(docs))
     if not docs:
         raise FilingNotFound(f"no chunks found for doc '{doc_name}'. Has it been ingested?")
 
@@ -70,7 +68,6 @@ def answer(question: str, doc_name: str, k: int | None = None, llm: Any = None) 
     return RagResult(
         answer=response.text,
         docs=docs,
-        queries=retrieval.queries,
         input_tokens=usage.get("input_tokens"),
         output_tokens=usage.get("output_tokens"),
         cache_read_tokens=(usage.get("input_token_details") or {}).get("cache_read"),

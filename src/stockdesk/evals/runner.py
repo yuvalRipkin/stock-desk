@@ -306,7 +306,6 @@ def evaluate_case(case: EvalCase) -> QuestionRecord:
     pages = [d.metadata["page"] for d in result.docs]
     record.answer = result.answer
     record.answer_chars = len(result.answer)
-    record.queries = result.queries
     record.retrieved_pages = pages
     record.page_hit = page_hit(pages, case.evidence_pages)
     record.evidence_hit = evidence_hit([d.page_content for d in result.docs], case.evidence_texts)
@@ -322,12 +321,14 @@ def evaluate_case(case: EvalCase) -> QuestionRecord:
         result.cache_read_tokens,
     )
     if isinstance(result, agent.AgentResult):
+        record.queries = result.queries
         record.tool_calls = [asdict(call) for call in result.tool_calls]
         record.steps = result.steps
         record.llm_usage = result.llm_usage
         record.timing = result.timing
         record.context_chars = result.context_chars  # all tool replies the model read
     else:
+        record.queries = [case.question]
         record.context_chars = len(build_context(result.docs))
     record.groundedness = check_record(asdict(record), retrieved_text(result.docs))
 

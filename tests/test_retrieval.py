@@ -58,7 +58,7 @@ def test_same_page_number_in_different_docs_is_kept():
     assert len(dedup_by_page(docs, k=5)) == 2
 
 
-# expand.retrieve
+# expand
 
 FULL_PAGES = {
     "DOC": {3: "full page three", 7: "full page seven", 9: "full page nine", 12: "page twelve"}
@@ -152,28 +152,18 @@ def test_expand_searches_the_question_once_scoped_to_the_filing(monkeypatch):
     monkeypatch.setattr(naive, "get_store", lambda: store)
     monkeypatch.setattr(pages_module, "read_pages", lambda name, pages=None: {})
 
-    result = expand.search("q", "DOC", k=4)
+    docs = expand.retrieve("q", "DOC", k=4)
 
-    assert result.queries == ["q"]
     assert store.searches == [("q", 4, {"doc_name": {"$eq": "DOC"}})]
-    assert pages(result.docs) == [7, 3]
-
-
-def test_naive_search_reports_the_question_as_its_only_query(monkeypatch):
-    monkeypatch.setattr(naive, "retrieve", lambda q, doc, k: [chunk(1)])
-
-    result = naive.search("q", "DOC", 5)
-
-    assert result.queries == ["q"]
-    assert pages(result.docs) == [1]
+    assert pages(docs) == [7, 3]
 
 
 # get_retriever
 
 
 def test_dispatch_returns_the_right_retriever():
-    assert get_retriever("naive") is naive.search
-    assert get_retriever("expand") is expand.search
+    assert get_retriever("naive") is naive.retrieve
+    assert get_retriever("expand") is expand.retrieve
 
 
 @pytest.mark.parametrize("name", ["bm25", "dedup"])

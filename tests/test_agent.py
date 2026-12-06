@@ -11,7 +11,6 @@ from stockdesk.evals.dataset import EvalCase
 from stockdesk.evals.judge import Verdict
 from stockdesk.prompts import AGENT_LIMIT_MESSAGE, AGENT_PROMPT
 from stockdesk.rag import RagError
-from stockdesk.retrieval import Retrieval
 
 
 def reply(
@@ -68,7 +67,7 @@ def run(monkeypatch: pytest.MonkeyPatch):
     searches: list[tuple[str, str | None, int | None]] = []
     events: list = []
 
-    def fake_search(query: str, doc_name: str | None, k: int | None) -> Retrieval:
+    def fake_search(query: str, doc_name: str | None, k: int | None) -> list[Document]:
         searches.append((query, doc_name, k))
         events.append(("search", query))
         page = 10 * len(searches)  # pages 10, 11 for the 1st search, 20, 21 for the 2nd, ...
@@ -76,7 +75,7 @@ def run(monkeypatch: pytest.MonkeyPatch):
             Document(page_content=f"text of page {p}", metadata={"doc_name": doc_name, "page": p})
             for p in (page, page + 1)
         ]
-        return Retrieval(docs, [query])
+        return docs
 
     monkeypatch.setattr(graph, "get_retriever", lambda name: fake_search)
 
@@ -276,7 +275,7 @@ def test_bad_tool_calls_get_an_error_reply_not_a_crash(run):
 
 
 def test_a_filing_with_no_chunks_raises(run, monkeypatch):
-    monkeypatch.setattr(graph, "get_retriever", lambda name: lambda q, d, k: Retrieval([], [q]))
+    monkeypatch.setattr(graph, "get_retriever", lambda name: lambda q, d, k: [])
     with pytest.raises(RagError, match="no chunks"):
         run([reply("", ("search_filings", {"query": "revenue"}))])
 
@@ -337,7 +336,7 @@ def test_search_timing_breaks_down_embedding_db_and_pages(monkeypatch):
     monkeypatch.setattr(naive, "get_store", lambda: store)
     monkeypatch.setattr(pages_module, "read_pages", lambda name, pages=None: {4: "full page"})
 
-    context, docs, _, timing = graph.search_filings("q", "DOC")
+    context, docs, timing = graph.search_filings("q", "DOC")
 
     assert {"embed_ms", "db_ms", "pages_ms"} <= timing.keys()
     assert "pdf_parse" not in timing  # page text comes from the pages table, never the PDF

@@ -6,7 +6,6 @@ from langchain_core.documents import Document
 
 from stockdesk.config import get_settings
 from stockdesk.data import read_manifest
-from stockdesk.retrieval import Retrieval
 from stockdesk.retrieval.exhibits import exhibit_cutoff
 from stockdesk.store import get_store
 from stockdesk.timing import timed
@@ -41,8 +40,3 @@ def retrieve(question: str, doc_name: str | None = None, k: int | None = None) -
         embedding = store.embeddings.embed_query(question)
     with timed("db_ms"):
         return store.similarity_search_by_vector(embedding, k=k, filter=where)
-
-
-def search(question: str, doc_name: str | None = None, k: int | None = None) -> Retrieval:
-    """retrieve(), with the question as the only query searched."""
-    return Retrieval(docs=retrieve(question, doc_name, k), queries=[question])

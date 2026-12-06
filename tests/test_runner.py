@@ -1,7 +1,12 @@
 """Tests for the runner's pure aggregation functions, with fake records (no LLM or DB)."""
 
 import pytest
+from langchain_core.documents import Document
 
+from stockdesk import rag
+from stockdesk.evals import runner
+from stockdesk.evals.dataset import EvalCase
+from stockdesk.evals.judge import Verdict
 from stockdesk.evals.runner import QuestionRecord, aggregate, percentile, summarize_run
 
 
@@ -230,9 +235,6 @@ import time  # noqa: E402
 import httpx  # noqa: E402
 import openai  # noqa: E402
 
-from stockdesk.evals import runner  # noqa: E402
-from stockdesk.evals.dataset import EvalCase  # noqa: E402
-
 
 def cases(n: int) -> list[EvalCase]:
     return [EvalCase(f"id_{i:02d}", "DOC", f"q{i}", "g", [1], ["e"]) for i in range(n)]
@@ -305,3 +307,19 @@ def test_retry_delay_is_exponential_honors_retry_after_and_is_capped():
     assert runner.retry_delay(rate_limit(), 2, mid) == runner.RETRY_BASE_S * 4
     assert runner.retry_delay(rate_limit("30"), 0, mid) == 30.0
     assert runner.retry_delay(rate_limit(), 20, mid) == runner.RETRY_MAX_S
+
+
+def test_rag_records_the_question_as_its_only_query(monkeypatch):
+    doc = Document(page_content="Revenue was 42.", metadata={"doc_name": "DOC", "page": 3})
+    result = rag.RagResult(answer="Answer: 42 (page 3)", docs=[doc])
+    settings = runner.get_settings().model_copy(update={"answer_mode": "rag"})
+    monkeypatch.setattr(runner, "get_settings", lambda: settings)
+    monkeypatch.setattr(runner.rag, "answer", lambda q, d: result)
+    monkeypatch.setattr(runner, "judge", lambda q, g, a: Verdict(correct=True, reason="ok"))
+    case = EvalCase("q1", "DOC", "Revenue?", "42", [3], ["Revenue was 42."])
+
+    record = runner.evaluate_case(case)
+
+    assert record.error is None
+    assert record.queries == ["Revenue?"]
+    assert record.retrieved_pages == [3]

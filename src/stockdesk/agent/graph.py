@@ -122,23 +122,18 @@ class AgentState(TypedDict):
     model_ms: Annotated[list[float], operator.add]  # wall time of each model call
 
 
-def search_filings(
-    query: str, doc_name: str
-) -> tuple[str, list[Document], list[str], dict[str, Any]]:
-    """Run the configured retrieval on doc_name.
-
-    Returns (tool reply, pages, queries searched, timing breakdown).
-    """
+def search_filings(query: str, doc_name: str) -> tuple[str, list[Document], dict[str, Any]]:
+    """Run the configured retrieval on doc_name. Returns (tool reply, pages, timing breakdown)."""
     settings = get_settings()
     with (
         obs.span(obs.RETRIEVAL_SPAN, retriever=settings.retriever, doc_name=doc_name) as s,
         recording() as timing,
     ):
-        retrieval = get_retriever(settings.retriever)(query, doc_name, settings.retrieval_k)
-        obs.set_attributes(s, k=settings.retrieval_k, pages=len(retrieval.docs))
-    if not retrieval.docs:
+        docs = get_retriever(settings.retriever)(query, doc_name, settings.retrieval_k)
+        obs.set_attributes(s, k=settings.retrieval_k, pages=len(docs))
+    if not docs:
         raise FilingNotFound(f"no chunks found for doc '{doc_name}'. Has it been ingested?")
-    return build_context(retrieval.docs), retrieval.docs, retrieval.queries, timing
+    return build_context(docs), docs, timing
 
 
 def run_tool(
@@ -164,10 +159,10 @@ def _run_tool(
         if not isinstance(query, str) or not query.strip():
             reply = "Error: search_filings needs a non-empty query string."
             return reply, record, [], []
-        reply, docs, queries, timing = search_filings(query, doc_name)  # never args["doc_name"]
+        reply, docs, timing = search_filings(query, doc_name)  # never args["doc_name"]
         record.pages = [d.metadata["page"] for d in docs]
         record.timing = timing
-        return reply, record, docs, queries
+        return reply, record, docs, [query]
     if name == "calculate":
         expression = args.get("expression")
         if not isinstance(expression, str):

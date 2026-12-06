@@ -8,13 +8,13 @@ reaches the model intact.
 from langchain_core.documents import Document
 
 from stockdesk.config import get_settings
-from stockdesk.retrieval import Retrieval, naive
+from stockdesk.retrieval import naive
 from stockdesk.retrieval.pages import dedup_by_page, page_texts
 from stockdesk.timing import timed
 
 
-def search(question: str, doc_name: str | None = None, k: int | None = None) -> Retrieval:
-    """Full text of up to MAX_PAGES pages whose chunks rank best, and the query searched."""
+def retrieve(question: str, doc_name: str | None = None, k: int | None = None) -> list[Document]:
+    """Full text of up to MAX_PAGES pages whose chunks rank best, in rank order."""
     settings = get_settings()
     if k is None:
         k = settings.retrieval_k
@@ -31,9 +31,4 @@ def search(question: str, doc_name: str | None = None, k: int | None = None) -> 
             name, page = hit.metadata["doc_name"], hit.metadata["page"]
             text = texts[name].get(page, hit.page_content)
             pages.append(Document(page_content=text, metadata={"doc_name": name, "page": page}))
-    return Retrieval(docs=pages, queries=[question])
-
-
-def retrieve(question: str, doc_name: str | None = None, k: int | None = None) -> list[Document]:
-    """The pages from search(), without the queries."""
-    return search(question, doc_name, k).docs
+    return pages

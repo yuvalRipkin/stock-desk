@@ -138,11 +138,11 @@ def test_ingestion_stores_pages_and_the_exhibit_cutoff(ingested):
 
 
 def test_retrieval_end_to_end_ranks_the_statement_and_skips_exhibits(ingested):
-    result = expand.search("operating income and net revenue", DOC)
-    pages = [d.metadata["page"] for d in result.docs]
+    docs = expand.retrieve("operating income and net revenue", DOC)
+    pages = [d.metadata["page"] for d in docs]
     assert pages[0] == 1  # the income statement
     assert 4 not in pages  # the exhibit page repeats the words but is excluded
-    assert "Operating income 1,264" in result.docs[0].page_content  # full page text from the DB
+    assert "Operating income 1,264" in docs[0].page_content  # full page text from the DB
     chunks = naive.retrieve("cash and cash equivalents", DOC, k=3)
     assert chunks[0].metadata["page"] == 2
 
