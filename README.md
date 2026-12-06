@@ -127,8 +127,15 @@ is dropped). Errors share one body, `{"error": {"code", "message", "request_id"}
 carry a stack trace: 404 unknown `doc_name`, 422 invalid request (without echoing the input), 502
 the OpenAI API failed, 504 timeout (`API_REQUEST_TIMEOUT_S`, default 60), 503 database down. The
 chat model, vector store and embedding client are built once at startup; the synchronous
-answering code runs in a worker thread. The image (`Dockerfile`) is `python:3.12-slim` with uv,
+answering code runs in a worker thread. A 504 does not cancel that thread, but every OpenAI call
+in it is bounded by the same timeout with one retry, so it cannot hang (the agent may still finish
+its remaining steps, at most `MAX_AGENT_STEPS` + 1 model calls).
+The service only checks the schema at startup; `make ingest` creates it. The image (`Dockerfile`) is `python:3.12-slim` with uv,
 runs as a non-root user, and holds no data, results or `.env`.
+
+**No authentication or rate limiting, by design.** The service is a demo for one trusted caller
+on a private network: anyone who can reach the port can spend the OpenAI key. Put it behind a
+gateway (auth, per-client quotas) before exposing it.
 
 ## Data
 
