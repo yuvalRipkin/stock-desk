@@ -204,7 +204,8 @@ The defaults in `config.py` are experiment 012's config (agent settings: 016's).
 it ran with; set those values as environment variables to reproduce an earlier experiment
 (its table must be ingested with the same `TABLE`, `EMBEDDING_MODEL` and chunking settings).
 
-**Concurrency.** Within a run, `CONCURRENCY` questions (default 4, `EVAL_CONCURRENCY`) are
+**Concurrency.** Within a run, `EVAL_CONCURRENCY` questions (default 4; `make eval CONCURRENCY=n`
+overrides it) are
 answered and judged at once; rate-limit and 5xx API errors are retried with exponential backoff.
 Records keep question-id order, so files match a sequential run (`CONCURRENCY=1`) in shape. On
 one dev run of 012's config, 4 workers took 27.6 s vs 107.0 s sequential (3.9x), with the same

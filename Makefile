@@ -35,13 +35,12 @@ endif
 	uv run python -m stockdesk.ask --doc $(DOC) "$(Q)"
 
 RUNS ?= 3
-CONCURRENCY ?= 4
 
 eval:
 ifndef NAME
-	$(error usage: make eval NAME=001_naive_1000 [RUNS=3] [SPLIT=dev])
+	$(error usage: make eval NAME=001_naive_1000 [RUNS=3] [SPLIT=dev] [CONCURRENCY=4])
 endif
-	uv run python -m stockdesk.evals.runner --name $(NAME) --runs $(RUNS) --split $(SPLIT) --concurrency $(CONCURRENCY)
+	uv run python -m stockdesk.evals.runner --name $(NAME) --runs $(RUNS) --split $(SPLIT) $(if $(CONCURRENCY),--concurrency $(CONCURRENCY))
 
 # the gated CI eval: 10 dev questions, one run, vs ci/eval_baseline.json (real API calls)
 ci-eval:
