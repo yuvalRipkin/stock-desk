@@ -1,0 +1,5 @@
+{"id": "demo-1", "question": "What was NVIDIA's Data Center revenue in its latest 10-Q, and how has NVIDIA's share price moved since that 10-Q was filed? What is its 14-day RSI now?", "expected_answer": "TODO: verify by hand"}
+{"id": "demo-2", "question": "What was Apple's diluted EPS in its fiscal 2026 third-quarter 10-Q, and how did Apple's stock perform in the 3 months after that 10-Q was filed?", "expected_answer": "TODO: verify by hand"}
+{"id": "demo-3", "question": "What operating income did Microsoft report for fiscal 2026 in its 10-K, and where does Microsoft's share price stand today relative to its 50-day and 200-day moving averages?", "expected_answer": "TODO: verify by hand"}
+{"id": "demo-4", "question": "What were Costco's net sales in its most recent 10-Q, and what are Costco's 3-month return and 30-day volatility?", "expected_answer": "TODO: verify by hand"}
+{"id": "demo-5", "question": "What total revenue did Boeing report in its most recent 10-K, and how has Boeing's share price moved over the past year?", "expected_answer": "TODO: verify by hand"}
