@@ -10,14 +10,14 @@ def settings(**values) -> Settings:
     return Settings(_env_file=None, **values)
 
 
-def test_large_embedding_model_needs_3072_dimensions():
-    assert (
-        settings(embedding_model="text-embedding-3-large", embedding_dim=3072).embedding_dim == 3072
-    )
-    with pytest.raises(ValidationError, match="produces 3072-dimensional vectors"):
-        settings(embedding_model="text-embedding-3-large", embedding_dim=1536)
-    with pytest.raises(ValidationError, match="produces 1536-dimensional vectors"):
-        settings(embedding_model="text-embedding-3-small")  # default EMBEDDING_DIM is 3072
+def test_embedding_dim_follows_the_model():
+    assert settings().embedding_dim == 3072
+    assert settings(embedding_model="text-embedding-3-small").embedding_dim == 1536
+
+
+def test_unknown_embedding_model_is_rejected():
+    with pytest.raises(ValidationError, match="unknown EMBEDDING_MODEL=other-model"):
+        settings(embedding_model="other-model")
 
 
 def test_defaults_are_experiment_012():

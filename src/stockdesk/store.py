@@ -63,7 +63,7 @@ def check_dimension(table: str, table_dim: int | None, model: str, embedding_dim
     if table_dim is not None and table_dim != embedding_dim:
         raise DimensionMismatch(
             f"table {table} stores {table_dim}-dimensional vectors, but EMBEDDING_MODEL={model} "
-            f"(EMBEDDING_DIM={embedding_dim}) does not match. Use the model the table was built "
+            f"({embedding_dim} dimensions) does not match. Use the model the table was built "
             "with, or another TABLE."
         )
 

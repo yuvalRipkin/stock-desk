@@ -7,10 +7,11 @@ run's config can be saved alongside its results with `get_settings().experiment_
 from functools import cache
 from typing import Any, Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Output dimension of each known OpenAI embedding model (we never request shortened vectors).
+# Output dimension of each known embedding model (we never request shortened vectors); the
+# EMBEDDING_DIM of a config is looked up here, so a new model must be added.
 EMBEDDING_DIMS = {
     "text-embedding-3-small": 1536,
     "text-embedding-3-large": 3072,
@@ -37,7 +38,6 @@ class Settings(BaseSettings):
     # Experiment config. Defaults are experiment 012 (RAG) and 016 (agent settings).
     table: str = "naive_1000_large"
     embedding_model: str = "text-embedding-3-large"
-    embedding_dim: int = 3072  # must match embedding_model and the table
     llm_model: str | None = None
     judge_model: str = "gpt-5.4"  # grades answers; stronger than llm_model on purpose
     chunk_size: int = 1000
@@ -52,13 +52,18 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def check_consistency(self) -> "Settings":
-        expected = EMBEDDING_DIMS.get(self.embedding_model)
-        if expected is not None and self.embedding_dim != expected:
+        if self.embedding_model not in EMBEDDING_DIMS:
             raise ValueError(
-                f"EMBEDDING_MODEL={self.embedding_model} produces {expected}-dimensional vectors, "
-                f"but EMBEDDING_DIM={self.embedding_dim}"
+                f"unknown EMBEDDING_MODEL={self.embedding_model}; add its dimension to "
+                f"config.EMBEDDING_DIMS (known: {sorted(EMBEDDING_DIMS)})"
             )
         return self
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def embedding_dim(self) -> int:
+        """Vector size of EMBEDDING_MODEL; recorded in results files with the rest of the config."""
+        return EMBEDDING_DIMS[self.embedding_model]
 
     def openai_client_options(self) -> dict[str, Any]:
         """Key, per-attempt timeout and retry bound shared by every OpenAI chat and embedding

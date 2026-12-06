@@ -100,13 +100,13 @@ def ingested(tmp_path, monkeypatch):
     for key, value in {
         "TABLE": TABLE,
         "EMBEDDING_MODEL": "hash-test",
-        "EMBEDDING_DIM": str(DIM),
         "RETRIEVER": "expand",
         "EXCLUDE_EXHIBITS": "true",
         "MAX_PAGES": "5",
         "RETRIEVAL_K": "10",
     }.items():
         monkeypatch.setenv(key, value)
+    monkeypatch.setitem(config.EMBEDDING_DIMS, "hash-test", DIM)
     clear_caches()
     database_url = config.get_settings().database_url
     drop_fixture(database_url)
