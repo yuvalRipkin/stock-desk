@@ -41,7 +41,7 @@ What exists today:
 | Module | Role |
 |---|---|
 | `ingestion/` | PDF to pages (with the exhibit cutoff) and chunks; writes pgvector and the pages tables |
-| `retrieval/` | vector search on one filing (`naive`), full-page expansion (`expand`), exhibit filter; BM25 and rewriting (rejected experiments) |
+| `retrieval/` | vector search on one filing (`naive`), full-page expansion (`expand`), exhibit filter |
 | `rag.py`, `agent/` | the two answering modes; both take an optional shared chat model |
 | `api/` | FastAPI service: `/ask`, `/health`, `/filings`, one error body |
 | `evals/` | runner (concurrent), metrics, judge, groundedness, paired stats, rescoring, judge validation, CI gate |
@@ -325,7 +325,9 @@ separate most of these configs.
 All experiments answer with `gpt-5.4-mini` and are judged by `gpt-5.4`; 001–010 embed with
 `text-embedding-3-small`, 011 with `text-embedding-3-large`. \*p95 includes a cold start (the
 first question per filing parsed its PDF; page text now comes from the pages table).
-Hypotheses and example questions: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md).
+Hypotheses and example questions: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md). Code for rejected
+experiments (rewriting, section headers, BM25, prefetch, checklist, list tools) is removed; each
+entry there names the commit to reproduce it from, as does each results file's `git.commit`.
 
 **Metrics v3:** an answer is a refusal if it is "Not found in the filing" alone, or if its final
 "Answer:" line is (v3); hedged answers go to the judge. All results are rescored to v3 (v2 changed

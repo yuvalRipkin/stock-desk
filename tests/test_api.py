@@ -74,7 +74,6 @@ def client(monkeypatch: pytest.MonkeyPatch):
                 "answer_mode": "rag",
                 "retriever": "expand",
                 "api_request_timeout_s": 5.0,
-                "agent_prefetch": False,
                 **update,
             }
         )

@@ -28,7 +28,7 @@ class FilingNotFound(RagError):
 class RagResult:
     answer: str
     docs: list[Document]
-    queries: list[str]  # searched: the question, then any rewrites
+    queries: list[str]  # searched (the question)
     input_tokens: int | None = None
     output_tokens: int | None = None
     cache_read_tokens: int | None = None  # input tokens served from OpenAI's prompt cache

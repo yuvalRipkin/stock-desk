@@ -105,9 +105,6 @@ def ingested(tmp_path, monkeypatch):
         "EXCLUDE_EXHIBITS": "true",
         "MAX_PAGES": "5",
         "RETRIEVAL_K": "10",
-        "CHUNKING": "plain",
-        "QUERY_REWRITE": "none",
-        "HYBRID": "none",
     }.items():
         monkeypatch.setenv(key, value)
     clear_caches()

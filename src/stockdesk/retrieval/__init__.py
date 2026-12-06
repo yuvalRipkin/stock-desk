@@ -9,7 +9,7 @@ from langchain_core.documents import Document
 @dataclass
 class Retrieval:
     docs: list[Document]
-    queries: list[str]  # what was searched: the question first, then any rewrites
+    queries: list[str]  # what was searched
 
 
 Retriever = Callable[[str, str | None, int | None], Retrieval]

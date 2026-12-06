@@ -1,9 +1,4 @@
-"""Load manifest PDFs, split them into chunks and write them to the vector store.
-
-CHUNKING=plain splits each page on its own. CHUNKING=section_header also splits a page at 10-K
-section headings, so no chunk crosses a section, stores the section in a "section" column, and
-prepends "[<section>]" to each chunk's text before embedding. That header only affects search:
-the expand retriever sends the model full page text.
+"""Load manifest PDFs, split each page into chunks and write them to the vector store.
 
 Each filing's page text and exhibit cutoff are also written to the filings / filing_pages tables
 (shared by all chunk tables), which retrieval reads at query time. --pages-only writes just those,
@@ -20,7 +15,6 @@ from pypdf import PdfReader
 
 from stockdesk.config import get_settings
 from stockdesk.data import PDF_DIR, SPLITS, split_doc_names
-from stockdesk.ingestion.sections import split_sections
 from stockdesk.retrieval.exhibits import find_exhibit_cutoff
 from stockdesk.store import get_store, replace_filing_chunks, write_filing
 
@@ -46,37 +40,6 @@ def splitter() -> RecursiveCharacterTextSplitter:
 def split(docs: list[Document]) -> list[Document]:
     """Split pages into chunks of CHUNK_SIZE characters with CHUNK_OVERLAP, keeping metadata."""
     return splitter().split_documents(docs)
-
-
-def split_with_section_headers(
-    docs: list[Document], exhibit_cutoff: int | None = None
-) -> list[Document]:
-    """Split one filing's pages at section headings, then into chunks; prepend "[<section>]".
-
-    Chunks are CHUNK_SIZE characters before the header is added.
-    """
-    if not docs:
-        return []
-    doc_name = docs[0].metadata["doc_name"]
-    pages = {d.metadata["page"]: d.page_content for d in docs}
-    chunks = []
-    for page, segments in split_sections(pages, exhibit_cutoff).items():
-        for section, text in segments:
-            for piece in splitter().split_text(text):
-                chunks.append(
-                    Document(
-                        page_content=f"[{section}]\n{piece}",
-                        metadata={"doc_name": doc_name, "page": page, "section": section},
-                    )
-                )
-    return chunks
-
-
-def chunk_filing(docs: list[Document], exhibit_cutoff: int | None) -> list[Document]:
-    """Chunk one filing's pages according to CHUNKING."""
-    if get_settings().chunking == "plain":
-        return split(docs)
-    return split_with_section_headers(docs, exhibit_cutoff)
 
 
 def store_pages(doc_name: str, docs: list[Document]) -> int | None:
@@ -109,7 +72,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     settings = get_settings()
     names = split_doc_names(args.split)
-    target = "pages only" if args.pages_only else f"table {settings.table}, {settings.chunking}"
+    target = "pages only" if args.pages_only else f"table {settings.table}"
     print(f"{target}, {args.split}: {len(names)} filings")
     store = None if args.pages_only else get_store()
     for name in names:
@@ -118,7 +81,7 @@ def main(argv: list[str] | None = None) -> None:
         if store is None:
             print(f"{name}: {len(docs)} pages, exhibit cutoff {cutoff}")
             continue
-        chunks = chunk_filing(docs, cutoff)
+        chunks = split(docs)
         vectors = store.embeddings.embed_documents([c.page_content for c in chunks])
         replace_filing_chunks(settings.table, name, chunks, chunk_ids(chunks), vectors)
         print(f"{name}: {len(docs)} pages, {len(chunks)} chunks")

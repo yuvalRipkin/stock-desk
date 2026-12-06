@@ -15,14 +15,6 @@ from langchain_postgres import Column, ColumnDict, PGEngine, PGVectorStore
 from stockdesk.config import get_settings
 
 METADATA_COLUMNS = [Column("doc_name", "TEXT"), Column("page", "INTEGER")]
-SECTION_COLUMN = Column("section", "TEXT")  # only in tables built with section chunking
-
-
-def metadata_columns() -> list[Column]:
-    """The metadata columns of the configured table, which depend on CHUNKING."""
-    if get_settings().chunking == "plain":
-        return METADATA_COLUMNS
-    return [*METADATA_COLUMNS, SECTION_COLUMN]
 
 
 TABLE_NAME = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")  # interpolated into SQL, so kept strict
@@ -171,7 +163,7 @@ def replace_filing_chunks(
     """
     if not TABLE_NAME.match(table):
         raise ValueError(f"invalid TABLE name {table!r}")
-    columns = [c.name for c in metadata_columns()]
+    columns = [c.name for c in METADATA_COLUMNS]
     names = ", ".join(f'"{c}"' for c in ["langchain_id", "content", "embedding", *columns])
     params = ", ".join(
         [":id", ":content", "CAST(:embedding AS vector)", *(f":{c}" for c in columns)]
@@ -248,7 +240,7 @@ def get_store() -> PGVectorStore:
     check_dimension(settings.table, table_dim, settings.embedding_model, settings.embedding_dim)
     engine = PGEngine.from_connection_string(url=settings.database_url)
     if table_dim is None:  # the table does not exist yet
-        columns: list[Column | ColumnDict] = [*metadata_columns()]
+        columns: list[Column | ColumnDict] = [*METADATA_COLUMNS]
         try:
             engine.init_vectorstore_table(
                 table_name=settings.table,
@@ -263,5 +255,5 @@ def get_store() -> PGVectorStore:
         engine=engine,
         table_name=settings.table,
         embedding_service=embedding_service(),
-        metadata_columns=[c.name for c in metadata_columns()],
+        metadata_columns=[c.name for c in METADATA_COLUMNS],
     )

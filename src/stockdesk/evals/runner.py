@@ -78,7 +78,7 @@ SUMMARY_METRICS = [
     "avg_input_tokens",
     "avg_output_tokens",
     "avg_cache_read_tokens",
-    "avg_cost_usd",  # answering model only (no judge, rewrites or embeddings); None if unpriced
+    "avg_cost_usd",  # answering model only (no judge or embeddings); None if unpriced
 ]
 # ANSWER_MODE=agent timing breakdown (from 017): per question unless the comment says otherwise
 TIMING_METRICS = [
@@ -115,7 +115,7 @@ class QuestionRecord:
     context_chars: int | None  # characters of context sent to the LLM; None in pre-005 files
     latency_ms: float | None  # latency of rag.answer() / agent.answer() only
     error: str | None
-    queries: list[str] | None = None  # searched: the question, then any rewrites; None pre-008
+    queries: list[str] | None = None  # searched; None pre-008
     answer_chars: int | None = None  # length of the answer; None pre-012
     input_tokens: int | None = None  # summed over the question's LLM calls; None pre-016
     output_tokens: int | None = None
@@ -125,7 +125,6 @@ class QuestionRecord:
     steps: int | None = None
     llm_usage: list[dict[str, Any]] | None = None  # agent: tokens per LLM call; None pre-017
     timing: dict[str, Any] | None = None  # agent: graph.timing_summary() breakdown; None pre-017
-    checklist: dict[str, Any] | None = None  # AGENT_PREFETCH_PROMPT=v2: agent.checklist.summarize()
     groundedness: dict[str, Any] | None = (
         None  # evals.groundedness.check_record(); None in older files
     )
@@ -329,7 +328,6 @@ def evaluate_case(case: EvalCase) -> QuestionRecord:
         record.steps = result.steps
         record.llm_usage = result.llm_usage
         record.timing = result.timing
-        record.checklist = result.checklist
         record.context_chars = result.context_chars  # all tool replies the model read
     else:
         record.context_chars = len(build_context(result.docs))

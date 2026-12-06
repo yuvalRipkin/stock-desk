@@ -33,7 +33,6 @@ dependencies = [
     "pydantic-settings",
     "pypdf[crypto]>=7.1.1",
     "python-dotenv",
-    "rank-bm25>=0.2.2",
     "rapidfuzz>=3.14.6",
     "requests>=2.34.2",
     "sqlalchemy>=2.1.9",
@@ -76,10 +75,6 @@ strict = true
 python_version = "3.12"
 files = ["src"]
 plugins = ["pydantic.mypy"]
-
-[[tool.mypy.overrides]]
-module = ["rank_bm25"]  # no type stubs
-ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
