@@ -15,7 +15,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 EMBEDDING_DIMS = {
     "text-embedding-3-small": 1536,
     "text-embedding-3-large": 3072,
-    "text-embedding-ada-002": 1536,
 }
 # Retries the OpenAI client makes itself, each attempt bounded by API_REQUEST_TIMEOUT_S. The
 # eval runner retries rate limits on top of this with its own backoff.
