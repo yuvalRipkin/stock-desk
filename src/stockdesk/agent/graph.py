@@ -49,6 +49,7 @@ from stockdesk.prompts import (
 from stockdesk.retrieval import get_retriever
 from stockdesk.routing import FilingInfo
 from stockdesk.timing import elapsed_ms, recording
+from stockdesk.xbrl_concepts import CONCEPTS
 
 # OpenAI tool schemas. search_filings has no doc_name parameter: the filing is not the model's
 # choice.
@@ -161,12 +162,9 @@ FACTS_TOOL = {
                 "concept": {
                     "type": "string",
                     "description": (
-                        "A standard name: revenue, cost_of_revenue, gross_profit, "
-                        "operating_income, net_income, earnings_per_share_diluted, "
-                        "total_assets, total_liabilities, stockholders_equity, "
-                        "cash_and_equivalents, long_term_debt, operating_cash_flow, capex, "
-                        "free_cash_flow, dividends_paid, share_repurchases; or an XBRL tag "
-                        "such as us-gaap:LongTermDebt."
+                        "One of these standard names (what it means), or an XBRL tag such as "
+                        "us-gaap:LongTermDebt: "
+                        + "; ".join(f"{name} ({meaning})" for name, meaning in CONCEPTS.items())
                     ),
                 },
                 "period": {
@@ -230,15 +228,30 @@ INDICATORS_TOOL = {
 }
 # AGENT_XBRL=true, given filing (experiment 026): get_financial_facts bound to the filing's
 # company; the model picks the concept and, if not the filing's own, the fiscal period.
+# Written out as it ran in 026, so improving the live tool (FACTS_TOOL) cannot change it.
 GIVEN_FACTS_TOOL = {
     "type": "function",
     "function": {
         "name": "get_financial_facts",
-        "description": FACTS_TOOL["function"]["description"],  # type: ignore[index]
+        "description": (
+            "Look up one XBRL fact a company reported to the SEC: a standard financial "
+            "statement item for a fiscal period. Returns the value, unit, the XBRL tag, the "
+            "exact period it covers and the filing it came from."
+        ),
         "parameters": {
             "type": "object",
             "properties": {
-                "concept": FACTS_TOOL["function"]["parameters"]["properties"]["concept"],  # type: ignore[index]
+                "concept": {
+                    "type": "string",
+                    "description": (
+                        "A standard name: revenue, cost_of_revenue, gross_profit, "
+                        "operating_income, net_income, earnings_per_share_diluted, "
+                        "total_assets, total_liabilities, stockholders_equity, "
+                        "cash_and_equivalents, long_term_debt, operating_cash_flow, capex, "
+                        "free_cash_flow, dividends_paid, share_repurchases; or an XBRL tag "
+                        "such as us-gaap:LongTermDebt."
+                    ),
+                },
                 "period": {
                     "type": ["string", "null"],
                     "description": 'Fiscal period, e.g. "2021-FY"; null for the filing\'s own.',
@@ -370,7 +383,8 @@ def _bound_facts(args: Mapping[str, Any], doc_name: str) -> str:
         return 'Error: period must be like "2021-FY", or null.'
     try:
         ticker, own = live.filing_facts_binding(doc_name)
-        return live.financial_facts(ticker, concept, period or own)
+        # 026's config as it ran: plain errors (the live tool's explanations are not added)
+        return live.financial_facts(ticker, concept, period or own, explain=False)
     except AnswerError as e:  # not found, or EDGAR not configured
         return f"Error: {e}"
 

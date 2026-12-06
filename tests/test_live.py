@@ -277,9 +277,13 @@ def test_live_filings_describe_their_dates():
 def test_xbrl_config_binds_the_facts_tool_to_the_filing(monkeypatch):
     calls = []
     monkeypatch.setattr(live, "filing_facts_binding", lambda doc: ("AMD", "2022-FY"))
-    monkeypatch.setattr(
-        live, "financial_facts", lambda t, c, p: calls.append((t, c, p)) or f"XBRL fact: {c} {p}"
-    )
+
+    def fake_facts(t, c, p, explain=True):
+        assert explain is False  # 026's config keeps its plain errors
+        calls.append((t, c, p))
+        return f"XBRL fact: {c} {p}"
+
+    monkeypatch.setattr(live, "financial_facts", fake_facts)
     own = {"name": "get_financial_facts", "args": {"concept": "inventory", "period": None}}
     reply, record, _, _ = graph.run_tool(own, "AMD_2022_10K", xbrl=True)
     assert reply == "XBRL fact: inventory 2022-FY" and record.result == reply

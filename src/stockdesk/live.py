@@ -206,9 +206,10 @@ def filing_facts_binding(doc_name: str) -> tuple[str, str]:
     return ticker, period
 
 
-def financial_facts(ticker: str, concept: str, period: str | None) -> str:
-    """get_financial_facts' reply: one XBRL fact with its tag, period and filing."""
-    fact = edgar_source.get_fact(ticker, concept, period)
+def financial_facts(ticker: str, concept: str, period: str | None, explain: bool = True) -> str:
+    """get_financial_facts' reply: one XBRL fact with its tag, period and filing. explain: say
+    why a lookup failed (closest names, not reported, periods it has); off only for 026."""
+    fact = edgar_source.get_fact(ticker, concept, period, explain=explain)
     span = f"{fact.period_start} to {fact.period_end}" if fact.period_start else fact.period_end
     value = f"{fact.value:,.0f}" if abs(fact.value) >= 1000 else f"{fact.value:g}"
     millions = (

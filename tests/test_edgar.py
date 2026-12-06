@@ -166,3 +166,48 @@ def test_section_labels_depend_on_the_form(name, form, label):
     assert edgar_source.section_label(section, form) == label
     titled = SimpleNamespace(name=name, title="Item 7. Management's Discussion")
     assert edgar_source.section_label(titled, form) == "Item 7. Management's Discussion"
+
+
+# --- get_financial_facts' explanations (the live tool) ----------------------------------------
+
+
+def test_an_unknown_concept_names_the_closest_valid_ones(edgar):
+    with pytest.raises(edgar_source.UnknownConcept) as info:
+        edgar_source.get_fact("AAPL", "pretax_income", "2026-Q3", explain=True)
+    message = str(info.value)
+    assert "unknown concept 'pretax_income'" in message
+    assert "income_before_tax (Income before income taxes)" in message
+    assert edgar_source.closest_concepts("current_assets")[0] == "total_current_assets"
+
+
+def test_a_concept_the_company_does_not_report_says_so(edgar):
+    # the fake company reports revenue and net income only, like a bank without COGS
+    with pytest.raises(edgar_source.NotReported, match="AAPL does not report cost_of_revenue"):
+        edgar_source.get_fact("AAPL", "cost_of_revenue", "2026-Q3", explain=True)
+
+
+def test_a_reported_concept_missing_for_the_period_lists_the_periods_it_has(edgar):
+    with pytest.raises(EdgarNotFound) as info:
+        edgar_source.get_fact("AAPL", "revenue", "2019-FY", explain=True)
+    assert "reports revenue, but not for 2019-FY" in str(info.value)
+    assert FACTS["revenue"]["period"] in str(info.value)
+    assert not isinstance(info.value, edgar_source.NotReported)
+
+
+def test_without_explain_the_026_errors_are_unchanged(edgar):
+    for concept in ("pretax_income", "cost_of_revenue"):
+        with pytest.raises(EdgarNotFound) as info:
+            edgar_source.get_fact("AAPL", concept, "2026-Q3")
+        assert str(info.value) == f"no XBRL fact '{concept}' for 2026-Q3 for AAPL"
+
+
+def test_the_live_tool_replies_with_the_explanation(edgar):
+    from stockdesk.agent import graph
+
+    call = {
+        "name": "get_financial_facts",
+        "args": {"ticker": "AAPL", "concept": "current_liabilities", "period": None},
+    }
+    reply, _, _, _ = graph.run_tool(call, None, open_setting=True)
+    assert reply.startswith("Error: unknown concept 'current_liabilities'")
+    assert "total_current_liabilities" in reply

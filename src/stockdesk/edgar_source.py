@@ -19,6 +19,7 @@ from typing import Any
 
 from stockdesk.answering import AnswerError
 from stockdesk.config import get_settings
+from stockdesk.xbrl_concepts import CONCEPTS
 
 FORMS = ("10-K", "10-Q", "8-K")
 SEARCH_DEPTH = 12  # filings of a form to look through for a fiscal period, newest first
@@ -31,6 +32,60 @@ class EdgarNotConfigured(AnswerError):
 
 class EdgarNotFound(AnswerError):
     """No company, filing or fact matches."""
+
+
+class UnknownConcept(EdgarNotFound):
+    """Not a standard concept name (xbrl_concepts.CONCEPTS) and not an XBRL tag."""
+
+
+class NotReported(EdgarNotFound):
+    """A real concept the company does not report at all (e.g. cost of revenue for a bank)."""
+
+
+CLOSEST_CONCEPTS = 5
+
+
+# common financial abbreviations, spelled out the way the concepts' meanings put them
+ABBREVIATIONS = {
+    "pretax": "before tax",
+    "cogs": "cost of revenue goods sold",
+    "ppe": "property plant equipment",
+    "pp&e": "property plant equipment",
+    "sga": "selling general administrative",
+    "sg&a": "selling general administrative",
+    "eps": "earnings per share",
+    "ar": "accounts receivable",
+    "ap": "accounts payable",
+    "da": "depreciation amortization",
+    "d&a": "depreciation amortization",
+    "fcf": "free cash flow",
+    "r&d": "research development",
+    "equity": "stockholders equity",
+}
+
+
+def _words(text: str) -> str:
+    words = re.split(r"[\s_/,-]+", text.lower())
+    return " ".join(ABBREVIATIONS.get(w, w) for w in words if w)
+
+
+def closest_concepts(name: str, limit: int = CLOSEST_CONCEPTS) -> list[str]:
+    """The standard concept names nearest to `name`, best first: fuzzy similarity to the name,
+    or to its meaning with common abbreviations (pretax, COGS, PP&E, ...) spelled out."""
+    from rapidfuzz import fuzz
+
+    query = _words(name)
+
+    def score(concept: str) -> tuple[float, float]:
+        by_name = fuzz.ratio(query, _words(concept))
+        by_meaning = fuzz.token_set_ratio(query, _words(f"{concept} {CONCEPTS[concept]}"))
+        return max(by_name, by_meaning), by_name  # ties: the closer name first
+
+    return sorted(CONCEPTS, key=lambda c: (tuple(-x for x in score(c)), c))[:limit]
+
+
+def describe_concepts(names: list[str]) -> str:
+    return "; ".join(f"{n} ({CONCEPTS[n]})" for n in names)
 
 
 @dataclass(frozen=True)
@@ -346,12 +401,23 @@ def pick_fact(facts: list[Any], period: str | None) -> Any:
     return max(facts, key=lambda f: (f.period_end, f.filing_date))
 
 
-def get_fact(ticker: str, concept: str, period: str | None = None) -> Fact:
+def get_fact(ticker: str, concept: str, period: str | None = None, explain: bool = False) -> Fact:
     """An XBRL fact from the SEC's company facts: a standard concept name ("revenue",
     "net_income", "total_assets", "operating_cash_flow", ...) or a tag ("us-gaap:Revenues"),
-    for a period "YYYY-FY" / "YYYY-Q1".."YYYY-Q4" (fiscal), or the latest. Raises EdgarNotFound."""
+    for a period "YYYY-FY" / "YYYY-Q1".."YYYY-Q4" (fiscal), or the latest. Raises EdgarNotFound.
+
+    explain (the live tools): an unknown name raises UnknownConcept naming the closest valid
+    ones, a concept the company never reports raises NotReported, and one reported but not for
+    the period says which periods it has. Without it (experiment 026's config, kept as it ran),
+    every miss is a plain EdgarNotFound."""
     if period is not None and not FACT_PERIOD.match(period):
         raise EdgarNotFound(f"period {period!r}: use YYYY-FY or YYYY-Q1..Q4, e.g. 2024-FY")
+    if explain and ":" not in concept and concept not in CONCEPTS:
+        raise UnknownConcept(
+            f"unknown concept {concept!r}. Closest standard names: "
+            f"{describe_concepts(closest_concepts(concept))}. Use one of these, or an XBRL tag "
+            "such as us-gaap:LongTermDebt."
+        )
     edgar = _edgar()
     try:
         facts = edgar.Company(ticker).get_facts()
@@ -369,6 +435,23 @@ def get_fact(ticker: str, concept: str, period: str | None = None) -> Fact:
         year, fp = period.split("-")
         query = query.by_fiscal_year(int(year)).by_fiscal_period(fp)
     fact = pick_fact([f for f in query.execute() if f.numeric_value is not None], period)
+    if fact is None and explain:
+        everything = [
+            f
+            for f in facts.query().by_concept(tag, exact=True).execute()
+            if f.numeric_value is not None
+        ]
+        if not everything:
+            meaning = f" ({CONCEPTS[concept]})" if concept in CONCEPTS else ""
+            raise NotReported(
+                f"{ticker.upper()} does not report {concept}{meaning} in its XBRL facts (a bank "
+                "has no cost of revenue, for example). Search the filing's text for it instead."
+            )
+        periods = sorted({f"{f.fiscal_year}-{f.fiscal_period}" for f in everything})[-6:]
+        raise EdgarNotFound(
+            f"{ticker.upper()} reports {concept}, but not for {period}; its latest periods: "
+            f"{', '.join(periods)}"
+        )
     if fact is None:
         when = f" for {period}" if period else ""
         raise EdgarNotFound(f"no XBRL fact {concept!r}{when} for {ticker}")

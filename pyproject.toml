@@ -73,6 +73,9 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
+[tool.ruff.lint.per-file-ignores]
+"src/stockdesk/xbrl_concepts.py" = ["E501"]  # edgartools' descriptions, copied verbatim
+
 [tool.mypy]
 strict = true
 python_version = "3.12"
