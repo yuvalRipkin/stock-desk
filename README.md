@@ -105,24 +105,32 @@ Keys and identities go in `.env` (from `.env.example`; never committed):
 
 | Setting | Needed for | |
 |---|---|---|
-| `OPENAI_API_KEY`, `LLM_MODEL` | everything | `gpt-5.4-mini` in all results |
-| `EDGAR_IDENTITY` | live SEC filings and XBRL facts | `"Your Name your@email"`: the SEC requires a contact on every request (sent as the User-Agent); without it only ingested filings are used |
-| `MARKET_DATA`, `ALPHA_VANTAGE_API_KEY` | the price tools | `yfinance` (default, no key) or `alphavantage` (needs the key) |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`, `PHOENIX_URL` | traces in Phoenix | both `http://localhost:6006` for `make serve`; the api container sets its own |
+| `OPENAI_API_KEY` (required), `LLM_MODEL` | everything | `LLM_MODEL=gpt-5.4-mini` (set in `.env.example`) in all results |
+| `EDGAR_IDENTITY` (optional) | live SEC filings and XBRL facts | `"Your Name your@email"`: the SEC requires a contact on every request (sent as the User-Agent); left unset, only ingested filings are used |
+| `MARKET_DATA`, `ALPHA_VANTAGE_API_KEY` (optional) | the price tools | `yfinance` (default, no key) or `alphavantage` (needs the key) |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `PHOENIX_URL` (optional) | traces in Phoenix | after `make phoenix-up`, uncomment both (`http://localhost:6006`); the api container sets its own |
+| `POSTGRES_PORT` (optional) | `make db-up` | host port, default 5432; if a local Postgres already uses it, set another and put the same port in `DATABASE_URL` |
 
 ```bash
 git clone <this repo> stock-desk && cd stock-desk
-cp .env.example .env   # set OPENAI_API_KEY and EDGAR_IDENTITY; LLM_MODEL defaults to gpt-5.4-mini
+cp .env.example .env   # set OPENAI_API_KEY (required); EDGAR_IDENTITY and the rest are optional
 make install           # uv sync + pre-commit hooks (ruff check, ruff format, mypy --strict)
-make db-up             # Postgres + pgvector in Docker, waits until healthy
+make db-up             # Postgres + pgvector in Docker on 127.0.0.1:5432 (POSTGRES_PORT), waits
+                       # until healthy; Docker must be running
 make fetch             # FinanceBench questions + the 5 PDFs in data_manifest.txt, into data/
 make ingest            # create the tables if missing (the only step that runs DDL), then chunk, embed
                        # and store the PDFs in naive_1000_large (OpenAI embeddings API), and write
                        # each filing's page text and exhibit cutoff (filing_pages, filings)
 make test              # unit tests (network blocked); make test-integration needs a pgvector DB
-make phoenix-up        # optional: Arize Phoenix on http://localhost:6006
-make serve             # the UI on http://127.0.0.1:8000
+make phoenix-up        # optional: Arize Phoenix on http://localhost:6006 (then uncomment
+                       # OTEL_EXPORTER_OTLP_ENDPOINT and PHOENIX_URL in .env)
+make serve             # the UI on http://127.0.0.1:8000 (PORT=8001 if 8000 is taken)
 ```
+
+Timings from a fresh clone (macOS, Docker image already pulled): `make install` 6 s, `make db-up`
+5 s, `make fetch` 4 s (13 MB), `make test` 32 s. `make ingest` embeds the 5 dev filings (about
+843k tokens, roughly $0.11 with `text-embedding-3-large`). Until it has run, `/filings` is empty
+and `/ask` answers 404 for any `doc_name`.
 
 `make init-db` adds the live-filing columns to a database ingested before they existed (the
 service refuses to start against an old schema and says so).
