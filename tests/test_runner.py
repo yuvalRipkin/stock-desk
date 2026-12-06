@@ -149,8 +149,6 @@ def timing(**overrides) -> dict:
         embed_ms=300.0,
         db_ms=100.0,
         pages_ms=60.0,
-        pdf_parses=0,
-        pdf_parse_ms=0.0,
         calculate_calls=1,
         calculate_ms=0.5,
     )
@@ -162,7 +160,7 @@ def test_summarize_run_averages_agent_timing():
     records = [
         record(timing=timing(), input_tokens=1000, output_tokens=100, cache_read_tokens=0),
         record(
-            timing=timing(model_calls=4, model_ms=6000.0, searches=1, embed_ms=200.0, pdf_parses=1),
+            timing=timing(model_calls=4, model_ms=6000.0, searches=1, embed_ms=200.0),
             input_tokens=3000,
             output_tokens=300,
             cache_read_tokens=2048,
@@ -178,7 +176,6 @@ def test_summarize_run_averages_agent_timing():
     assert s["avg_search_embed_ms"] == pytest.approx(500 / 3)  # per search, not per question
     assert s["avg_search_db_ms"] == pytest.approx(200 / 3)
     assert s["avg_search_pages_ms"] == pytest.approx(120 / 3)
-    assert s["pdf_parses"] == 1
     assert s["avg_calculate_ms"] == 0.5
     assert (s["avg_input_tokens"], s["avg_output_tokens"]) == (2000, 200)
     assert s["avg_cache_read_tokens"] == 1024
@@ -189,7 +186,6 @@ def test_summarize_run_timing_is_none_without_agent_records():
 
     assert s["avg_model_calls"] is None
     assert s["avg_search_embed_ms"] is None
-    assert s["pdf_parses"] is None
     assert s["avg_cache_read_tokens"] is None
 
 

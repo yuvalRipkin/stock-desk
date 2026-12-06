@@ -63,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"Time: model {t['model_ms']:.0f} ms over {t['model_calls']} calls; searches "
             f"{t['search_ms']:.0f} ms (embed {t['embed_ms']:.0f}, DB {t['db_ms']:.0f}, pages "
-            f"{t['pages_ms']:.0f}, PDF parses {t['pdf_parses']} in {t['pdf_parse_ms']:.0f}); "
+            f"{t['pages_ms']:.0f}); "
             f"calculate {t['calculate_ms']:.0f} ms"
         )
     return 0

@@ -305,9 +305,8 @@ def test_timing_fields_are_recorded(run):
     assert len(t["model_call_ms"]) == 3
     assert t["model_ms"] == pytest.approx(sum(t["model_call_ms"]))
     assert (t["searches"], t["calculate_calls"]) == (1, 1)
-    for key in ("search_ms", "embed_ms", "db_ms", "pages_ms", "pdf_parse_ms", "calculate_ms"):
+    for key in ("search_ms", "embed_ms", "db_ms", "pages_ms", "calculate_ms"):
         assert t[key] >= 0
-    assert t["pdf_parses"] == 0
     assert all(c.ms is not None and c.ms >= 0 for c in result.tool_calls)
     searches = [c for c in result.tool_calls if c.name == "search_filings"]
     assert all(isinstance(c.timing, dict) for c in searches)
@@ -357,8 +356,6 @@ TIMING = {
     "embed_ms": 300.0,
     "db_ms": 60.0,
     "pages_ms": 40.0,
-    "pdf_parses": 1,
-    "pdf_parse_ms": 35.0,
     "calculate_calls": 0,
     "calculate_ms": 0.0,
 }

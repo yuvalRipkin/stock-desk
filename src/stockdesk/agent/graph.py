@@ -264,8 +264,6 @@ def timing_summary(model_ms: list[float], tool_calls: list[ToolCall]) -> dict[st
         "embed_ms": total("embed_ms"),
         "db_ms": total("db_ms"),
         "pages_ms": total("pages_ms"),
-        "pdf_parses": sum(bool(t.get("pdf_parse")) for _, t in searches),
-        "pdf_parse_ms": total("pdf_parse_ms"),
         "calculate_calls": len(calcs),
         "calculate_expressions": len(calcs),
         "calculate_ms": sum(c.ms or 0.0 for c in calcs),

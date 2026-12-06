@@ -89,7 +89,6 @@ TIMING_METRICS = [
     "avg_search_embed_ms",  # per search
     "avg_search_db_ms",  # per search
     "avg_search_pages_ms",  # per search
-    "pdf_parses",  # PDF parses at query time: a cold start per filing before the pages table, now 0
     "avg_calculate_ms",  # per calculate call
 ]
 SUMMARY_METRICS += TIMING_METRICS
@@ -209,7 +208,6 @@ def summarize_tokens_and_timing(ok: list[QuestionRecord]) -> dict[str, float | i
         "avg_search_embed_ms": ratio_or_none(total("embed_ms"), total("searches")),
         "avg_search_db_ms": ratio_or_none(total("db_ms"), total("searches")),
         "avg_search_pages_ms": ratio_or_none(total("pages_ms"), total("searches")),
-        "pdf_parses": int(total("pdf_parses")),
         "avg_calculate_ms": ratio_or_none(total("calculate_ms"), total("calculate_calls")),
     }
 
