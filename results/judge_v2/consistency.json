@@ -1,0 +1,179 @@
+{
+ "near": 97,
+ "pairs": {
+  "within_file": 502,
+  "across_files": 3639
+ },
+ "inconsistent": [
+  {
+   "id": "financebench_id_00757",
+   "similarity": 100.0,
+   "within_file": false,
+   "correct": "005_expand_k10:run1",
+   "wrong": "005b_expand_k10_repeat:run1",
+   "final_answer": "ll number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d which indicates customer concentration in FY22 (page 3).",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22, and although it does not mention the specific 16% figure, it does not contradict the gold answer.",
+   "reason_wrong": "The candidate correctly says yes, but it does not provide the specific FY22 concentration disclosed in the filing that one customer accounted for 16% of consolidated net revenue, and instead cites only a generic statement about future customer concentration."
+  },
+  {
+   "id": "financebench_id_00757",
+   "similarity": 97.1,
+   "within_file": false,
+   "correct": "005_expand_k10:run1",
+   "wrong": "005b_expand_k10_repeat:run2",
+   "final_answer": "ll number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d which indicates customer concentration in FY22 (page 3).",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22, and although it does not mention the specific 16% figure, it does not contradict the gold answer.",
+   "reason_wrong": "The candidate reaches the right yes/no conclusion but does not provide the specific FY22 concentration disclosed in the filing\u2014that one customer accounted for 16% of consolidated net revenue\u2014and instead cites only a generic statement about future concentration."
+  },
+  {
+   "id": "financebench_id_00757",
+   "similarity": 97.6,
+   "within_file": false,
+   "correct": "005_expand_k10:run1",
+   "wrong": "006_expand_k10_p8:run3",
+   "final_answer": "ll number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d which indicates customer concentration in FY22 (page 3).",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22, and although it does not mention the specific 16% figure, it does not contradict the gold answer.",
+   "reason_wrong": "The candidate gives a generic statement about concentration risk but fails to provide the specific FY22 reported concentration that one customer accounted for 16% of consolidated net revenue."
+  },
+  {
+   "id": "financebench_id_00757",
+   "similarity": 97.0,
+   "within_file": false,
+   "correct": "005_expand_k10:run1",
+   "wrong": "007_expand_p5_noexhibits:run2",
+   "final_answer": "ll number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d which indicates customer concentration in FY22 (page 3).",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22, and although it does not mention the specific 16% figure, it does not contradict the gold answer.",
+   "reason_wrong": "The candidate correctly says yes, but it does not provide the key FY22 concentration disclosed in the filing\u2014that one customer accounted for 16% of consolidated net revenue\u2014and instead cites only a general statement about future customer concentration."
+  },
+  {
+   "id": "financebench_id_00757",
+   "similarity": 97.0,
+   "within_file": false,
+   "correct": "007_expand_p5_noexhibits:run3",
+   "wrong": "005b_expand_k10_repeat:run1",
+   "final_answer": "ll number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d which indicates customer concentration in FY22 (page 3).",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22, which matches the gold answer, even though it cites a general statement rather than the specific 16% customer figure.",
+   "reason_wrong": "The candidate correctly says yes, but it does not provide the specific FY22 concentration disclosed in the filing that one customer accounted for 16% of consolidated net revenue, and instead cites only a generic statement about future customer concentration."
+  },
+  {
+   "id": "financebench_id_00757",
+   "similarity": 100.0,
+   "within_file": false,
+   "correct": "008_rewrite_multi:run3",
+   "wrong": "005b_expand_k10_repeat:run1",
+   "final_answer": "ll number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d which indicates customer concentration in FY22 (page 3).",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22, and while it omits the specific 16% figure, it does not contradict the gold answer.",
+   "reason_wrong": "The candidate correctly says yes, but it does not provide the specific FY22 concentration disclosed in the filing that one customer accounted for 16% of consolidated net revenue, and instead cites only a generic statement about future customer concentration."
+  },
+  {
+   "id": "financebench_id_00757",
+   "similarity": 100.0,
+   "within_file": false,
+   "correct": "009_section_header:run1",
+   "wrong": "005b_expand_k10_repeat:run1",
+   "final_answer": "ll number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d which indicates customer concentration in FY22 (page 3).",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22, and although it omits the specific 16% figure, it does not contradict the gold answer.",
+   "reason_wrong": "The candidate correctly says yes, but it does not provide the specific FY22 concentration disclosed in the filing that one customer accounted for 16% of consolidated net revenue, and instead cites only a generic statement about future customer concentration."
+  },
+  {
+   "id": "financebench_id_00757",
+   "similarity": 97.0,
+   "within_file": false,
+   "correct": "009_section_header:run2",
+   "wrong": "005b_expand_k10_repeat:run1",
+   "final_answer": "ll number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d which indicates customer concentration in FY22 (page 3).",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22; although it omits the specific 16% figure, it does not contradict the gold answer.",
+   "reason_wrong": "The candidate correctly says yes, but it does not provide the specific FY22 concentration disclosed in the filing that one customer accounted for 16% of consolidated net revenue, and instead cites only a generic statement about future customer concentration."
+  },
+  {
+   "id": "financebench_id_00757",
+   "similarity": 97.1,
+   "within_file": false,
+   "correct": "008_rewrite_multi:run3",
+   "wrong": "005b_expand_k10_repeat:run2",
+   "final_answer": "ll number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d which indicates customer concentration in FY22. (page 3)",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22, and while it omits the specific 16% figure, it does not contradict the gold answer.",
+   "reason_wrong": "The candidate reaches the right yes/no conclusion but does not provide the specific FY22 concentration disclosed in the filing\u2014that one customer accounted for 16% of consolidated net revenue\u2014and instead cites only a generic statement about future concentration."
+  },
+  {
+   "id": "financebench_id_00757",
+   "similarity": 97.1,
+   "within_file": false,
+   "correct": "009_section_header:run1",
+   "wrong": "005b_expand_k10_repeat:run2",
+   "final_answer": "ll number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d which indicates customer concentration in FY22. (page 3)",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22, and although it omits the specific 16% figure, it does not contradict the gold answer.",
+   "reason_wrong": "The candidate reaches the right yes/no conclusion but does not provide the specific FY22 concentration disclosed in the filing\u2014that one customer accounted for 16% of consolidated net revenue\u2014and instead cites only a generic statement about future concentration."
+  },
+  {
+   "id": "financebench_id_00757",
+   "similarity": 97.6,
+   "within_file": false,
+   "correct": "008_rewrite_multi:run3",
+   "wrong": "006_expand_k10_p8:run3",
+   "final_answer": "ll number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d which indicates customer concentration in FY22 (page 3).",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22, and while it omits the specific 16% figure, it does not contradict the gold answer.",
+   "reason_wrong": "The candidate gives a generic statement about concentration risk but fails to provide the specific FY22 reported concentration that one customer accounted for 16% of consolidated net revenue."
+  },
+  {
+   "id": "financebench_id_00757",
+   "similarity": 97.6,
+   "within_file": false,
+   "correct": "009_section_header:run1",
+   "wrong": "006_expand_k10_p8:run3",
+   "final_answer": "ll number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d which indicates customer concentration in FY22 (page 3).",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22, and although it omits the specific 16% figure, it does not contradict the gold answer.",
+   "reason_wrong": "The candidate gives a generic statement about concentration risk but fails to provide the specific FY22 reported concentration that one customer accounted for 16% of consolidated net revenue."
+  },
+  {
+   "id": "financebench_id_00757",
+   "similarity": 100.0,
+   "within_file": true,
+   "correct": "007_expand_p5_noexhibits:run3",
+   "wrong": "007_expand_p5_noexhibits:run2",
+   "final_answer": "a small number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d indicating customer concentration in FY22 (page 3).",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22, which matches the gold answer, even though it cites a general statement rather than the specific 16% customer figure.",
+   "reason_wrong": "The candidate correctly says yes, but it does not provide the key FY22 concentration disclosed in the filing\u2014that one customer accounted for 16% of consolidated net revenue\u2014and instead cites only a general statement about future customer concentration."
+  },
+  {
+   "id": "financebench_id_00757",
+   "similarity": 97.0,
+   "within_file": false,
+   "correct": "008_rewrite_multi:run3",
+   "wrong": "007_expand_p5_noexhibits:run2",
+   "final_answer": "a small number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d indicating customer concentration in FY22 (page 3).",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22, and while it omits the specific 16% figure, it does not contradict the gold answer.",
+   "reason_wrong": "The candidate correctly says yes, but it does not provide the key FY22 concentration disclosed in the filing\u2014that one customer accounted for 16% of consolidated net revenue\u2014and instead cites only a general statement about future customer concentration."
+  },
+  {
+   "id": "financebench_id_00757",
+   "similarity": 97.0,
+   "within_file": false,
+   "correct": "009_section_header:run1",
+   "wrong": "007_expand_p5_noexhibits:run2",
+   "final_answer": "a small number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d indicating customer concentration in FY22 (page 3).",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22, and although it omits the specific 16% figure, it does not contradict the gold answer.",
+   "reason_wrong": "The candidate correctly says yes, but it does not provide the key FY22 concentration disclosed in the filing\u2014that one customer accounted for 16% of consolidated net revenue\u2014and instead cites only a general statement about future customer concentration."
+  },
+  {
+   "id": "financebench_id_00757",
+   "similarity": 100.0,
+   "within_file": false,
+   "correct": "009_section_header:run2",
+   "wrong": "007_expand_p5_noexhibits:run2",
+   "final_answer": "a small number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future,\u201d indicating customer concentration in FY22 (page 3).",
+   "reason_correct": "The candidate correctly concludes that AMD reported customer concentration in FY22; although it omits the specific 16% figure, it does not contradict the gold answer.",
+   "reason_wrong": "The candidate correctly says yes, but it does not provide the key FY22 concentration disclosed in the filing\u2014that one customer accounted for 16% of consolidated net revenue\u2014and instead cites only a general statement about future customer concentration."
+  },
+  {
+   "id": "financebench_id_01279",
+   "similarity": 99.2,
+   "within_file": true,
+   "correct": "019_agent_v2:run2",
+   "wrong": "019_agent_v2:run1",
+   "final_answer": "Operating activities brought in the most cash flow for AMD in FY22.",
+   "reason_correct": "The candidate\u2019s conclusion matches the gold answer that operating activities brought in the most cash flow in FY22, and the supporting figures are consistent with that ranking.",
+   "reason_wrong": "The conclusion names operations, but the candidate's own figures say investing activities provided $1,999 million in cash when the filing reports investing was a cash outflow, so the supporting figures are materially wrong."
+  }
+ ]
+}

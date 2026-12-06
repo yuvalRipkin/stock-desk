@@ -1,0 +1,3649 @@
+{
+ "name": "022_test_agent",
+ "source": "results/022_test_agent.json",
+ "source_sha256": "3990b5a43b135eb403ca788aa64ea1f07ec26da8be48060bc104507edf91215a",
+ "split": "test",
+ "judge_version": 2,
+ "judge_model": "gpt-5.4",
+ "timestamp": "2026-12-06T14:57:22.456891+00:00",
+ "git": {
+  "commit": "a046963723252923eeedd0278248629ad0a89582",
+  "dirty": true
+ },
+ "summary": {
+  "accuracy_v1": 0.7944444444444444,
+  "accuracy_v2": 0.7972222222222222,
+  "accuracy_v1_per_run": [
+   0.8083333333333333,
+   0.8,
+   0.775
+  ],
+  "accuracy_v2_per_run": [
+   0.8083333333333333,
+   0.8083333333333333,
+   0.775
+  ],
+  "records": 360,
+  "records_changed": 11,
+  "judge_errors": 0,
+  "questions_flipped": {
+   "now_correct": [
+    "financebench_id_03473",
+    "financebench_id_05915"
+   ],
+   "now_wrong": []
+  },
+  "input_tokens": 254790,
+  "output_tokens": 18902,
+  "cache_read_tokens": 0,
+  "cost_usd": 0.920505
+ },
+ "runs": [
+  [
+   {
+    "id": "financebench_id_00005",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate correctly concludes working capital is positive, but its amount of $2,278 million differs materially from the gold answer of $831 million, which is based on operating current assets and liabilities only.",
+    "input_tokens": 643,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00070",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer that American Water Works did not have positive working capital and correctly calculates negative working capital of about -$1,561 million.",
+    "input_tokens": 704,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00080",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate correctly says working capital is positive, but its computed amount of $12.4 billion differs materially from the gold answer of about $1.6 billion, so it is not correct overall.",
+    "input_tokens": 746,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00206",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly states that gross margin is not a relevant metric for JPMorgan Chase as a financial institution and appropriately explains that the filing does not present a traditional gross margin/COGS framework.",
+    "input_tokens": 806,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00215",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate reaches the same yes/no conclusion, but it uses different capital-intensity metrics and does not provide the gold answer\u2019s asset-to-revenue ratio of about 2.77, so it is not correct with respect to the benchmark answer.",
+    "input_tokens": 807,
+    "output_tokens": 64,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00216",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes Verizon\u2019s FY2022 quick ratio at about 0.54 and concludes that, based on that metric, Verizon did not have a healthy/strong liquidity profile, which matches the gold answer.",
+    "input_tokens": 808,
+    "output_tokens": 58,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00283",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate answer gives $700 million, but the gold answer is $77.78 million, which is far outside the allowed rounding tolerance.",
+    "input_tokens": 543,
+    "output_tokens": 43,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00288",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes there was a decline and its figures imply a drop of about 41.7%, which matches the gold answer's ~42% within tolerance.",
+    "input_tokens": 642,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00299",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Corporate as the lowest-revenue segment in Q1 2021 and gives the matching net revenue of negative $473 million.",
+    "input_tokens": 647,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00302",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that Pfizer's PP&E increased year over year from FY2020 to FY2021, matching the gold answer that PPNE growth was positive.",
+    "input_tokens": 600,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00382",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Las Vegas/Las Vegas Strip Resorts as the highest EBITDAR contributor in FY2022, which matches the gold answer's conclusion that Las Vegas resorts provided the dominant share.",
+    "input_tokens": 678,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00394",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Corporate & Investment Bank as the highest-income segment in 2022 Q2 and gives the matching net income of $3,725 million.",
+    "input_tokens": 722,
+    "output_tokens": 47,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00407",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies corporate bonds as the largest short-term investment category, consistent with the gold answer.",
+    "input_tokens": 681,
+    "output_tokens": 35,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00438",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that Adobe\u2019s operating margin worsened in FY2022, with margins declining from about 36.8% to 34.6%, which matches the gold answer within rounding.",
+    "input_tokens": 867,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00460",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate reaches the right direction (a decrease) but uses materially wrong store counts and magnitude; the gold answer is a decline from 982 to 969 (down 13, about 1.32%), not 930 to 907 (down 23).",
+    "input_tokens": 647,
+    "output_tokens": 68,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00499",
+    "correct_v1": true,
+    "correct": false,
+    "reason": "The gold answer concludes 3M is not capital-intensive based on CAPEX/revenue, fixed assets/total assets, and ROA, while the candidate instead says 'moderately capital-intensive' and uses the wrong fixed-asset metric (PP&E/net sales rather than fixed assets/total assets) and omits ROA.",
+    "input_tokens": 751,
+    "output_tokens": 81,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00521",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer that Ulta Beauty made no acquisitions in FY2023 or FY2022, and its supporting goodwill figures are consistent rather than contradictory.",
+    "input_tokens": 660,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00540",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate\u2019s conclusion of about 15.2x is materially different from the gold answer of 9.5x, even though the qualitative explanation about inventory\u2019s limited usefulness for AES is consistent.",
+    "input_tokens": 823,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00552",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that Microsoft\u2019s balance sheet debt decreased from FY2022 to FY2023 and quantifies the drop at about $2.544 billion, which matches the gold answer\u2019s roughly $2.5 billion decrease.",
+    "input_tokens": 770,
+    "output_tokens": 61,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00566",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer that Verizon did not increase debt and correctly states total debt decreased by $229 million between 2021 and 2022.",
+    "input_tokens": 672,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00591",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate answer is incorrect because it uses operating cash flow divided by revenue instead of free cash flow conversion using net income, and it reaches the opposite conclusion from the gold answer.",
+    "input_tokens": 753,
+    "output_tokens": 50,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00601",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer that the SG&A percentage declined due to lower marketing expenses and leverage of incentive compensation from higher sales, and its added offset details do not contradict that.",
+    "input_tokens": 713,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00603",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer specifically attributes the inventory increase to opening 47 new stores, while the candidate gives a vague growth/store-base explanation and cites inconsistent store figures that do not match the stated driver.",
+    "input_tokens": 874,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00605",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes Q4 repurchases as $328.1M out of $900.0M for the fiscal year, which is about 36.5% and matches the gold answer of 36% within rounding.",
+    "input_tokens": 681,
+    "output_tokens": 61,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00606",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate answers the wrong metric\u2014using overall SG&A percentage instead of wages expense\u2014and concludes it decreased, whereas the gold answer says wages expense as a percent of net sales increased in FY2023.",
+    "input_tokens": 710,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00651",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer concludes no acceleration because adjusted EPS growth is expected to decelerate slightly from 3.6% to 3.5%, while the candidate says it is 'not clearly' accelerating and cites an alternative 4.0% measure that conflicts with the gold conclusion.",
+    "input_tokens": 845,
+    "output_tokens": 72,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00669",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer\u2019s stated drivers of FY2022 gross margin change and correctly concludes gross margin declined, with only additional non-contradictory detail.",
+    "input_tokens": 973,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00685",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer\u2019s conclusion that Best Buy\u2019s gross margins are historically consistent overall and correctly identifies the FY2022 to FY2023 decline as about 1.1 percentage points, with extra segment detail that does not contradict the gold answer.",
+    "input_tokens": 1172,
+    "output_tokens": 66,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00702",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly answers yes and identifies the key unusual item\u2014the gain on completion of the Consumer Healthcare JV transaction\u2014that substantially increased 2019 net income; the extra IRS audit item does not contradict the gold answer.",
+    "input_tokens": 840,
+    "output_tokens": 57,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00705",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies the increase from $3.8 billion to $4.2 billion as $400 million, matching the gold answer.",
+    "input_tokens": 584,
+    "output_tokens": 43,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00711",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly calculates FY2022 inventory turnover as about 2.7x using cost of products sold over average inventory, matching the gold answer.",
+    "input_tokens": 707,
+    "output_tokens": 45,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00724",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer, correctly identifying Developed Rest of World as the region with the largest Q2 2023 year-over-year revenue decline.",
+    "input_tokens": 789,
+    "output_tokens": 45,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00746",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that Ulta Beauty had no debt securities registered to trade on a national securities exchange as of FY2023, which matches the gold answer.",
+    "input_tokens": 604,
+    "output_tokens": 47,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00790",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate reaches the same yes/no conclusion, but its supporting basis contradicts the gold answer by claiming a large property-and-equipment asset base, whereas the gold answer says CVS\u2019s fixed assets/total assets ratio was only about 5.6% and emphasizes low ROA and goodwill-heavy assets instead.",
+    "input_tokens": 748,
+    "output_tokens": 76,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00807",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate correctly computes the quick ratio as about 0.96, but the gold answer\u2019s conclusion is simply 'No'\u2014that 3M does not have a reasonably healthy liquidity profile based on the quick ratio\u2014whereas the candidate ultimately says the overall liquidity profile is healthy.",
+    "input_tokens": 883,
+    "output_tokens": 72,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00822",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer that yes, Richard A. Johnson was the nominee with substantially more votes against than the others.",
+    "input_tokens": 791,
+    "output_tokens": 41,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00839",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes yes and supports it with Mary Dillon\u2019s prior CEO role at Ulta Beauty, which matches the gold answer\u2019s basis that she had CEO experience at a similar retail company.",
+    "input_tokens": 781,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00859",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies cross currency swaps as the derivative instrument with the highest FY 2021 notional value and gives the matching amount of about $32.502 billion.",
+    "input_tokens": 747,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00882",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly sums the two $4.2 billion unsecured revolving credit agreements to $8.4 billion, matching the gold answer.",
+    "input_tokens": 705,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00941",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer correctly identifies all three registered debt securities\u20141.500% Notes due 2026 (MMM26), 1.750% Notes due 2030 (MMM30), and 1.500% Notes due 2031 (MMM31)\u2014and states they are listed on the New York Stock Exchange.",
+    "input_tokens": 823,
+    "output_tokens": 80,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00956",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes 'No' and supports it with sales growth of about 1.25%, which matches the gold answer's 1.3% within rounding.",
+    "input_tokens": 755,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01077",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies the two acquisitions named in the gold answer\u2014Current Health Ltd and Two Peaks, LLC d/b/a Yardbird Furniture\u2014as Best Buy\u2019s relevant acquisitions, and the added detail about no other major acquisitions does not contradict the gold answer.",
+    "input_tokens": 784,
+    "output_tokens": 65,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01107",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that CVS had materially important ongoing legal battles and identifies the key categories noted in the gold answer, especially usual-and-customary pricing, PBM-related matters, and controlled substances/opioid litigation with the approximately $4.3 billion plus $625 million settlement amounts.",
+    "input_tokens": 994,
+    "output_tokens": 72,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01163",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies cash flow from operating activities as the largest cash inflow in FY2023, consistent with the gold answer.",
+    "input_tokens": 657,
+    "output_tokens": 41,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01226",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer that 3M's FY2022 operating margin fell by 1.7 percentage points and attributes it to lower gross margin/cost pressures plus one-off charges such as litigation, PFAS exit, Russia exit, and divestiture-related restructuring.",
+    "input_tokens": 941,
+    "output_tokens": 71,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01244",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that CVS paid dividends in Q2 FY2022 and matches the gold answer's amount of $0.55 per share each quarter in 2022.",
+    "input_tokens": 667,
+    "output_tokens": 50,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01254",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that MGM paid dividends in FY2022 and aligns with the gold answer by stating the maintained annual dividend was $0.01 per share, with additional total-dollar detail that does not contradict the gold answer.",
+    "input_tokens": 633,
+    "output_tokens": 60,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01275",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies operating activities as the largest cash source in FY2023, consistent with the gold answer, and its figures are within acceptable rounding.",
+    "input_tokens": 687,
+    "output_tokens": 45,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01319",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly states that restructuring costs were not explicitly outlined in AES Corporation's FY2022 income statement and therefore the quantity is 0, matching the gold answer.",
+    "input_tokens": 536,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01346",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly states that Corning\u2019s effective tax rate rose from about 20% in FY2021 to about 23% in FY2022, with a change of 2.7 percentage points, which matches the gold answer within rounding.",
+    "input_tokens": 610,
+    "output_tokens": 65,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01474",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer\u2019s meaning by saying PepsiCo raised guidance due to a strong start to FY2023, and the added figures are consistent rather than contradictory.",
+    "input_tokens": 842,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01476",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating that PepsiCo raised full-year core constant currency EPS growth guidance by 1 percentage point.",
+    "input_tokens": 574,
+    "output_tokens": 43,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01482",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly states that the shareholder proposal on a congruency report for net-zero emissions policies was defeated, consistent with the gold answer.",
+    "input_tokens": 668,
+    "output_tokens": 43,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01484",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer that U.S. sales rose 3.0% while international sales fell 0.6%, and correctly concludes U.S. growth outpaced international by 3.6 percentage points.",
+    "input_tokens": 639,
+    "output_tokens": 59,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01487",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer\u2019s conclusion and figures, correctly stating that net earnings as a percent of sales rose slightly from 20.0% in Q2 FY2022 to 20.1% in Q2 FY2023.",
+    "input_tokens": 723,
+    "output_tokens": 63,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01488",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies J&J\u2019s Consumer Health business segment as the discontinued operation beginning August 30, 2023, matching the gold answer.",
+    "input_tokens": 594,
+    "output_tokens": 45,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01490",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly states that Johnson & Johnson expected to record an approximately $20 billion gain from the separation of its Consumer Health business, matching the gold answer.",
+    "input_tokens": 630,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01491",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating that J&J realized $13.2 billion in cash proceeds from the Kenvue separation.",
+    "input_tokens": 675,
+    "output_tokens": 45,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01858",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that 3M has a stable dividend trend and explicitly notes the key gold-answer fact that dividends have increased for 65 consecutive years.",
+    "input_tokens": 885,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01865",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Consumer as the segment dragging growth excluding M&A, and includes the matching organic decline of about 0.9%.",
+    "input_tokens": 931,
+    "output_tokens": 43,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01902",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer interprets 'performed the best' as highest growth rate, which was Entertainment at +9%, while the candidate instead gives the largest revenue category, Computing and Mobile Phones.",
+    "input_tokens": 712,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01911",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate uses Adjusted EBITDAR instead of Adjusted EBIT and reports positive 5.9x coverage, whereas the gold answer states Adjusted EBIT was negative so the coverage ratio is zero.",
+    "input_tokens": 605,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01912",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer asks which region had the worst topline performance in terms of revenue change, and that was MGM China with a 44% decline, not Management and other operations with the lowest absolute revenue.",
+    "input_tokens": 709,
+    "output_tokens": 56,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01928",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating AMCOR's FY 2023 adjusted non-GAAP EBITDA was $2,018 million.",
+    "input_tokens": 651,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01930",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies that excluding FX, pass-through costs, and one-off items, Amcor's FY2023 sales growth was 0%, i.e. flat versus FY2022.",
+    "input_tokens": 804,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01935",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies that the 8-K's main purpose was the supplemental indentures substituting Amcor Flexibles North America, Inc. for Amcor Finance (USA), Inc. as issuer on the 2026 and 2028 guaranteed senior notes and assuming the related covenants.",
+    "input_tokens": 759,
+    "output_tokens": 73,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01936",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies that the restructuring liability was primarily employee-related ($81M of $93M, about 87%), which matches the gold answer, and the extra context is not contradictory.",
+    "input_tokens": 772,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02024",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate gives only the $862 million health care and life insurance amount and omits the separate estimated pension benefits of $1,097 million required by the gold answer.",
+    "input_tokens": 578,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02049",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that VaR risk decreased year over year in Q2 2023, and the supporting figures ($47 million vs. $54 million) match the gold answer.",
+    "input_tokens": 698,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02119",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate miscomputed the per-share value by failing to convert millions properly; $280,714 million divided by about 3.027 billion shares is about $92.73 per share, not $0.09, and does not match the gold answer of $66.56.",
+    "input_tokens": 768,
+    "output_tokens": 72,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02416",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate replaces Therachon with King Pharmaceuticals LLC, so it does not match the three main acquired companies listed in the gold answer.",
+    "input_tokens": 628,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02419",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer says yes\u2014Pfizer is identified as spinning off Upjohn\u2014while the candidate answer concludes no, so its judgment does not match the benchmark.",
+    "input_tokens": 728,
+    "output_tokens": 47,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02608",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes the FY2015\u2013FY2017 average net profit margin as about 2.814%, which rounds to the gold answer of 2.8%.",
+    "input_tokens": 810,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02981",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes each year's operating income margin from the income statement and averages them to approximately 10.3%, matching the gold answer.",
+    "input_tokens": 781,
+    "output_tokens": 43,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02987",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2019 revenue and average FY2018/FY2019 PP&E and computes the fixed asset turnover ratio as 24.26, matching the gold answer.",
+    "input_tokens": 679,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03029",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, identifying FY2018 capital expenditures as $1,577 million from purchases of property, plant and equipment in the cash flow statement.",
+    "input_tokens": 627,
+    "output_tokens": 50,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03031",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly calculates FY2021 net working capital as $19,815 million minus $13,997 million, which equals $5,818 million, matching the gold answer.",
+    "input_tokens": 628,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03069",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly uses FY2015 depreciation and amortization of $167 million and net revenue of $3,991 million to calculate a D&A margin of 4.2%, matching the gold answer.",
+    "input_tokens": 659,
+    "output_tokens": 56,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03282",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate gives Netflix FY2017 total current liabilities as $5,466.312 million, which matches the gold answer of $5,466.00 million within rounding tolerance.",
+    "input_tokens": 583,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03471",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the stated FY2020 current assets and current liabilities and correctly computes the working capital ratio as 0.68, matching the gold answer.",
+    "input_tokens": 607,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03473",
+    "correct_v1": false,
+    "correct": true,
+    "reason": "The candidate correctly uses FY2017 net income and average 2016\u20132017 total assets to compute ROA at about 1.42%, which matches the gold answer of 0.01 when expressed as a decimal and rounded.",
+    "input_tokens": 693,
+    "output_tokens": 63,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03531",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating Nike's FY2019 total current assets as $16,525 million.",
+    "input_tokens": 549,
+    "output_tokens": 40,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03718",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2020 and FY2022 revenue figures, computes a CAGR of about 0.447%, and correctly rounds it to 0.4%, matching the gold answer.",
+    "input_tokens": 656,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03838",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the statement of operations revenues and computes growth from $4,713,500 thousand to $9,497,578 thousand as 101.5%, which matches the gold answer.",
+    "input_tokens": 665,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03849",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes annual capex-to-revenue percentages from the cited figures and averages them to 7.87%, which rounds to the gold answer of 7.9%.",
+    "input_tokens": 837,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03856",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2017 cash from operations and total current liabilities and computes the ratio as 0.83, matching the gold answer within rounding.",
+    "input_tokens": 660,
+    "output_tokens": 47,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03882",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate identifies FY2020 net accounts receivable directly from the balance sheet as trade receivables, net of $1,615.9 million, which matches the gold answer of $1,616.00 million within rounding.",
+    "input_tokens": 600,
+    "output_tokens": 62,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04080",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2021 cost of sales and average inventory figures and computes an inventory turnover ratio of 3.46, matching the gold answer.",
+    "input_tokens": 669,
+    "output_tokens": 47,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04103",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly uses the stated FY2019/2018 balance sheet and income statement figures and computes CCC as approximately -3.70 days, matching the gold answer.",
+    "input_tokens": 1100,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04171",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate gives FY2018 accounts payable as $302.578 million, which matches the gold answer of $303.00 million within rounding tolerance.",
+    "input_tokens": 571,
+    "output_tokens": 45,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04209",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer exactly matches the gold answer of $59,268 million for Costco's total assets at the end of FY2021.",
+    "input_tokens": 543,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04254",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly adds FY2021 operating income of $1,196 million and depreciation and amortization of $636 million to arrive at unadjusted EBITDA of $1,832 million, matching the gold answer.",
+    "input_tokens": 627,
+    "output_tokens": 58,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04302",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly uses the FY2016\u2013FY2018 revenue and cost of sales figures and computes the three-year average cost of goods sold as 55.1%, matching the gold answer.",
+    "input_tokens": 788,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04412",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2020 revenue and average of FY2019/FY2020 total assets, and the resulting asset turnover ratio of 1.33 matches the gold answer.",
+    "input_tokens": 732,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04417",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating FY2019 year-end inventories as $5,409 million from the balance sheet.",
+    "input_tokens": 600,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04458",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes unadjusted EBITDA as operating income plus D&A and gets an EBITDA margin of about 5.43%, which matches the gold answer of 5.4%.",
+    "input_tokens": 703,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04660",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2016 current assets and current liabilities and computes 1,001,425 / 577,464 = 1.73 when rounded to two decimals, matching the gold answer.",
+    "input_tokens": 603,
+    "output_tokens": 57,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04672",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate identifies FY2018 net PP&E as $8,738 million, i.e. $8.738 billion, which matches the gold answer of $8.70 billion within rounding tolerance.",
+    "input_tokens": 625,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04700",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Microsoft's FY2016 COGS/cost of revenue as $32,780 million, which matches the gold answer.",
+    "input_tokens": 643,
+    "output_tokens": 43,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04735",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly uses FY2015 operating cash flow of $1,469,502 thousand and current liabilities of $2,213,556 thousand to compute 0.6639, which rounds to the gold answer of 0.66.",
+    "input_tokens": 679,
+    "output_tokens": 64,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04784",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes operating income margins of about 4.1% and 4.3% and the change of 0.2 percentage points, matching the gold answer.",
+    "input_tokens": 675,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04854",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate computes free cash flow as $3,676.2 million minus $460.8 million = $3,215.4 million, which matches the gold answer of $3,215.0 million within rounding tolerance.",
+    "input_tokens": 620,
+    "output_tokens": 61,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04980",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate identifies FY2021 capital spending from the statement of cash flows as $4,625 million, which is $4.625 billion and matches the gold answer of $4.60 billion within rounding tolerance.",
+    "input_tokens": 606,
+    "output_tokens": 58,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_05718",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly extracts dividends paid as $389 million and converts it to $0.389 billion, which rounds to the gold answer of $0.40 billion within the allowed tolerance.",
+    "input_tokens": 607,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_05915",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate used the wrong FY2018 PP&E figure, yielding 17.19 instead of the correct 17.98, which is off by more than the allowed rounding tolerance.",
+    "input_tokens": 681,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_06247",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2017/FY2018 accounts payable, inventory change, and FY2018 cost of sales to compute DPO as 42.69, matching the gold answer.",
+    "input_tokens": 778,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_06272",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly uses $7,616 million divided by $9,542 million to get about 79.82%, which matches the gold answer of 0.8 within rounding and format.",
+    "input_tokens": 662,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_06655",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct balance sheet and income statement line items and computes DPO as 93.8578, which rounds to the gold answer of 93.86.",
+    "input_tokens": 778,
+    "output_tokens": 50,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_06741",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes each year's unadjusted EBITDA margin from operating income plus depreciation and amortization over net sales and averages them to about 6.2%, matching the gold answer.",
+    "input_tokens": 884,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_07507",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the income statement figures for FY2015 and FY2016 operating income and correctly calculates the year-over-year increase as 65.4%, matching the gold answer.",
+    "input_tokens": 644,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_07661",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate reports net cash provided by operating activities of $381.6 million, which matches the gold answer of $382.00 million within rounding tolerance.",
+    "input_tokens": 581,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_07966",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes the FY2017\u2013FY2019 average capex as a percentage of revenue at about 1.914%, which rounds to the gold answer of 1.9%.",
+    "input_tokens": 817,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_08135",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2016 and FY2017 revenue figures, computes the year-over-year increase accurately, and rounds to the gold answer of 30.8%.",
+    "input_tokens": 610,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_08286",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating Amazon's FY2019 net income attributable to shareholders as $11,588 million.",
+    "input_tokens": 582,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_09724",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly calculates COGS as 15,357 / 38,655 = 39.7%, matching the gold answer within rounding.",
+    "input_tokens": 605,
+    "output_tokens": 45,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_10130",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct inputs and formula, and its computed DPO of 63.86 days matches the gold answer exactly.",
+    "input_tokens": 753,
+    "output_tokens": 41,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_10136",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate used the wrong formula; retention ratio should be (net income attributable to shareholders minus total cash dividends paid) divided by net income, which gives about 0.54, not 217.54%.",
+    "input_tokens": 662,
+    "output_tokens": 58,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_10285",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer exactly, stating Boeing's FY2018 net property, plant, and equipment as $12,645 million.",
+    "input_tokens": 601,
+    "output_tokens": 43,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_10420",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate\u2019s computed ROA of -1.53% (i.e., -0.0153) does not match the gold answer of -0.02 within the allowed tolerance.",
+    "input_tokens": 720,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_10499",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2019 COGS and average of FY2018/FY2019 inventories, yielding 16,830 / 2,694 = 6.25, which matches the gold answer.",
+    "input_tokens": 665,
+    "output_tokens": 60,
+    "cache_read_tokens": 0,
+    "error": null
+   }
+  ],
+  [
+   {
+    "id": "financebench_id_00005",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate correctly concludes working capital is positive, but its amount ($2,278 million) materially differs from the gold answer's $831 million, which is based on operating current assets and liabilities only.",
+    "input_tokens": 684,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00070",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that American Water Works did not have positive working capital and computes negative working capital of about -$1,561 million, matching the gold answer.",
+    "input_tokens": 700,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00080",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate correctly says working capital is positive, but its $12.4 billion figure differs materially from the gold answer of about $1.6 billion, so the answer is not correct overall.",
+    "input_tokens": 682,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00206",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer by correctly stating that gross margin is not a relevant metric for JPM, a financial institution, and explains why using the bank\u2019s income statement structure and business model.",
+    "input_tokens": 892,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00215",
+    "correct_v1": true,
+    "correct": false,
+    "reason": "The candidate reaches the same yes/no conclusion, but it uses different metrics and does not provide or match the gold answer\u2019s capital intensity ratio of about 2.77 assets per $1 of revenue.",
+    "input_tokens": 826,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00216",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly calculates Verizon\u2019s FY2022 quick ratio at about 0.54 and concludes that, based on that ratio, Verizon did not have a healthy liquidity profile, while the extra context about other liquidity sources does not contradict the gold answer.",
+    "input_tokens": 889,
+    "output_tokens": 65,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00283",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate gives the total expected separation cost of about $700 million, but the future amount implied by the filing is only the remaining roughly 10%, about $77.78 million.",
+    "input_tokens": 578,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00288",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes there was a drop and its figures imply a decline of about 41.7%, which matches the gold answer's ~42% within tolerance.",
+    "input_tokens": 595,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00299",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Corporate as the segment with the lowest Q1 2021 net revenue and gives the matching amount of negative $473 million.",
+    "input_tokens": 671,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00302",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that Pfizer's PP&E increased from FY2020 to FY2021 and the stated increase of $1,137 million is consistent with the gold answer.",
+    "input_tokens": 567,
+    "output_tokens": 50,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00382",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Las Vegas/Las Vegas Strip Resorts as the highest EBITDAR contributor in FY2022, which matches the gold answer's conclusion that Las Vegas resorts contributed about 90% of company-level EBITDAR.",
+    "input_tokens": 659,
+    "output_tokens": 59,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00394",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Corporate & Investment Bank as the highest in Q2 2022 and gives the matching net income of $3,725 million.",
+    "input_tokens": 645,
+    "output_tokens": 45,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00407",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies corporate bonds as the largest short-term investment category, consistent with the gold answer.",
+    "input_tokens": 682,
+    "output_tokens": 35,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00438",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that Adobe\u2019s operating margin declined from about 36.8% in FY2021 to about 34.6% in FY2022, a drop of roughly 2.1\u20132.2 percentage points, matching the gold answer.",
+    "input_tokens": 822,
+    "output_tokens": 68,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00460",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate correctly says the store count decreased, but the figures are materially wrong versus the gold answer: it should be 969 vs 982 (down about 1.32%), not 907 vs 930 (down 23).",
+    "input_tokens": 619,
+    "output_tokens": 62,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00499",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer concludes 3M is not capital-intensive based on CAPEX/revenue, fixed assets/total assets, and ROA, while the candidate instead says it is 'moderately capital-intensive' and uses different metrics, so the conclusion does not match.",
+    "input_tokens": 818,
+    "output_tokens": 68,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00521",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer\u2019s substance by stating that Ulta Beauty had no disclosed major acquisitions in FY2023 or FY2022, and the added caveat about returned pages does not contradict that conclusion.",
+    "input_tokens": 689,
+    "output_tokens": 57,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00540",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate\u2019s conclusion of about 15.2x is materially different from the gold answer of 9.5x, likely because it used revenue instead of the appropriate cost-based numerator.",
+    "input_tokens": 778,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00552",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that Microsoft did not increase debt and quantifies a decrease of about $2.54 billion, which matches the gold answer's roughly $2.5 billion decrease.",
+    "input_tokens": 723,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00566",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer exactly: Verizon's total debt decreased from $150,868 million in 2021 to $150,639 million in 2022, a decline of $229 million.",
+    "input_tokens": 706,
+    "output_tokens": 56,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00591",
+    "correct_v1": true,
+    "correct": false,
+    "reason": "The conclusion is yes, but the candidate uses operating cash flow instead of free cash flow, giving materially different conversion figures (~150% to ~165%) than the gold answer\u2019s 143% to 156%.",
+    "input_tokens": 747,
+    "output_tokens": 58,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00601",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies the main drivers as lower marketing expense and leverage of incentive compensation from higher sales, and the added offsets do not contradict the gold answer.",
+    "input_tokens": 756,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00603",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer says the increase was driven by the opening of 47 new stores, but the candidate adds other drivers and hedges that the filing does not give a FY2023-specific explanation, so it does not match the gold answer.",
+    "input_tokens": 803,
+    "output_tokens": 63,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00605",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00606",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer says wages expense as a percent of net sales increased in FY2023, while the candidate concludes it did not increase and relies on SG&A as an incorrect proxy.",
+    "input_tokens": 781,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00651",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer says adjusted EPS growth is expected to decelerate slightly from 3.6% to 3.5%, but the candidate claims it is roughly stable to slightly higher and cites 4.0%, which contradicts the gold conclusion.",
+    "input_tokens": 758,
+    "output_tokens": 66,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00669",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer\u2019s listed drivers of the FY2022 gross margin change and correctly notes the offset from supply chain benefits, with consistent supporting calculations.",
+    "input_tokens": 971,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00685",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer\u2019s conclusion that Best Buy\u2019s gross margins were consistent and correctly identifies the minor 1.1 percentage point decline from FY2022 to FY2023.",
+    "input_tokens": 873,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00702",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that Pfizer had a non-standard event materially increasing 2019 net income\u2014the gain on completion of the Consumer Healthcare JV transaction\u2014which matches the gold answer, and the extra mention of the tax benefit does not contradict it.",
+    "input_tokens": 742,
+    "output_tokens": 62,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00705",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating PepsiCo increased the revolving credit agreement by $400 million.",
+    "input_tokens": 596,
+    "output_tokens": 37,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00711",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes FY2022 inventory turnover as about 2.7x using cost of products sold over average inventory, matching the gold answer.",
+    "input_tokens": 742,
+    "output_tokens": 45,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00724",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate identifies Developed Rest of World as having the largest year-over-year Q2 2023 revenue decline and supports it with percentage drops consistent with the gold answer.",
+    "input_tokens": 785,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00746",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that Ulta Beauty had no debt securities registered to trade on a national securities exchange, which matches the gold answer.",
+    "input_tokens": 632,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00790",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate\u2019s conclusion does not match the gold answer, which says CVS is capital-intensive based on its low ROA, whereas the candidate says it is only moderately and not highly capital-intensive using different metrics.",
+    "input_tokens": 855,
+    "output_tokens": 56,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00807",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate correctly computes the quick ratio at 0.96, but its conclusion says 3M has a reasonably healthy liquidity profile, whereas the gold answer says no because 0.96 is below the 1.0 benchmark and needs improvement.",
+    "input_tokens": 782,
+    "output_tokens": 65,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00822",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that yes, Richard A. Johnson was the nominee with substantially more votes against than the others, matching the gold answer.",
+    "input_tokens": 722,
+    "output_tokens": 43,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00839",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer\u2019s conclusion that Foot Locker\u2019s new CEO had prior CEO experience in a similar retail company, specifically Ulta Beauty, and the extra detail about U.S. Cellular does not contradict that.",
+    "input_tokens": 758,
+    "output_tokens": 58,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00859",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies cross currency swaps as the derivative instrument with the highest FY 2021 notional value and gives the matching amount of about $32,502 million.",
+    "input_tokens": 705,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00882",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly sums the two $4.2 billion unsecured revolving credit agreements to the gold total of $8.4 billion.",
+    "input_tokens": 650,
+    "output_tokens": 41,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00941",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies the same three debt securities registered under 3M's name, and the extra mention of common stock does not contradict the answer because the final conclusion matches the gold answer.",
+    "input_tokens": 771,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00956",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate\u2019s conclusion matches the gold answer, and its cited sales growth of about 1.25% is within rounding of the gold\u2019s 1.3%, supporting that J&J was not a high-growth company in FY2022.",
+    "input_tokens": 815,
+    "output_tokens": 64,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01077",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer\u2019s substance by identifying Current Health Ltd. and Two Peaks/Yardbird as the relevant acquisitions in FY2022, and the added note that none were disclosed for FY2023 or FY2021 does not contradict the gold answer.",
+    "input_tokens": 759,
+    "output_tokens": 67,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01107",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that CVS had materially important ongoing legal battles and identifies the same key categories as the gold answer, including usual-and-customary pricing, PBM matters, and controlled substances/opioid litigation, with supporting detail that does not materially contradict the gold answer.",
+    "input_tokens": 992,
+    "output_tokens": 69,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01163",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies that operating activities had the highest positive cash flow in FY2023, while also accurately noting financing had the largest outflow, which does not contradict the gold answer.",
+    "input_tokens": 684,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01226",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly states that 3M's FY2022 operating margin fell by 1.7 percentage points and attributes the decline to lower gross margin/raw material costs and one-off charges such as litigation and PFAS exit costs, which matches the gold answer.",
+    "input_tokens": 1144,
+    "output_tokens": 67,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01244",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that CVS paid dividends in Q2 FY2022 and matches the gold answer's amount of $0.55 per share quarterly.",
+    "input_tokens": 646,
+    "output_tokens": 45,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01254",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly states that MGM Resorts paid dividends in FY2022 and matches the gold answer's annual rate of $0.01 per share.",
+    "input_tokens": 595,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01275",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies operating activities as the largest cash inflow in FY2023 and gives a figure ($1,824 million) that matches the gold answer's approximately $1.8 billion.",
+    "input_tokens": 681,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01319",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly states that AES's FY2022 income statements do not explicitly present restructuring costs and therefore the amount is 0, matching the gold answer.",
+    "input_tokens": 632,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01346",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly states that Corning\u2019s effective tax rate rose from about 20% in FY2021 to about 23% in FY2022, and its 2.7 percentage point increase is consistent with the gold answer within rounding.",
+    "input_tokens": 620,
+    "output_tokens": 64,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01474",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer by stating PepsiCo raised FY2023 guidance because of its strong start to the year/strong first-quarter performance, and the added figures are consistent rather than contradictory.",
+    "input_tokens": 787,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01476",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating that PepsiCo raised core constant currency EPS growth guidance from 8% to 9%, a 1 percentage point increase.",
+    "input_tokens": 626,
+    "output_tokens": 50,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01482",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer's conclusion that the shareholder proposal on a congruency report for net-zero emissions policies was defeated, and the supporting vote totals are consistent.",
+    "input_tokens": 663,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01484",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer in substance: U.S. sales grew about 3% while international sales declined 0.6%, and the 2.9% figure is within acceptable rounding tolerance.",
+    "input_tokens": 614,
+    "output_tokens": 56,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01487",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer\u2019s conclusion and figures, correctly stating that net earnings as a percent of sales increased slightly from about 20.0% in Q2 FY2022 to about 20.1% in Q2 FY2023.",
+    "input_tokens": 760,
+    "output_tokens": 65,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01488",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Johnson & Johnson\u2019s Consumer Health business as the segment treated as a discontinued operation from August 30, 2023 onward.",
+    "input_tokens": 616,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01490",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer by stating that J&J's gain from the Consumer Health separation was approximately $20 billion.",
+    "input_tokens": 619,
+    "output_tokens": 40,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01491",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating that J&J realized $13.2 billion in cash proceeds from the Kenvue separation as of August 30, 2023.",
+    "input_tokens": 658,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01858",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that 3M has a stable dividend distribution trend and notes the key gold point that it has increased dividends for 65 consecutive years, with supporting per-share dividend figures that are consistent enough.",
+    "input_tokens": 949,
+    "output_tokens": 57,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01865",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Consumer as the segment dragging down growth when excluding M&A, supported by the gold-consistent figure of -0.9% organic sales.",
+    "input_tokens": 871,
+    "output_tokens": 47,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01902",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer defines 'performed the best' as the category with the highest growth in Q2 FY2024, which was Entertainment at 9%, while the candidate instead chose the largest revenue category, Computing and Mobile Phones.",
+    "input_tokens": 663,
+    "output_tokens": 60,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01911",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate used Adjusted EBITDAR instead of Adjusted EBIT and concluded about 5.9x, whereas the gold answer states Adjusted EBIT was negative so the coverage ratio is zero.",
+    "input_tokens": 619,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01912",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies MGM China as the worst-performing region on the topline and accurately states its revenue declined about 44% while the other presented regions increased.",
+    "input_tokens": 668,
+    "output_tokens": 47,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01928",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating Amcor's FY 2023 adjusted non-GAAP EBITDA as $2,018 million.",
+    "input_tokens": 645,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01930",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer that AMCOR's real sales change in FY2023 versus FY2022, excluding FX, passthrough costs, and one-off items, was flat at about 0%.",
+    "input_tokens": 755,
+    "output_tokens": 58,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01935",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer that the 8-K disclosed supplemental indentures effecting the substitution of Amcor Flexibles North America for Amcor Finance as issuer of the 2026 and 2028 guaranteed senior notes and assumption of related obligations.",
+    "input_tokens": 805,
+    "output_tokens": 66,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01936",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies that the restructuring liability was predominantly employee-related ($81M of $93M, about 87%) and accurately describes its nature and purpose without contradicting the gold answer.",
+    "input_tokens": 753,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02024",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly reports the two required 2024 amounts\u2014$1,097 million in pension benefits and $862 million in health care and life insurance benefits\u2014and its summed total does not contradict the gold answer.",
+    "input_tokens": 605,
+    "output_tokens": 57,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02049",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer\u2019s conclusion that VaR risk decreased year over year and supports it with consistent figures showing average total VaR fell from $54 million to $47 million.",
+    "input_tokens": 707,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02119",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate computes about $68.38 per share, which is materially higher than the gold answer of $66.56 per share and exceeds the allowed 1% tolerance.",
+    "input_tokens": 837,
+    "output_tokens": 50,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02416",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate gets Trillium and Array right but incorrectly gives Pharmacia instead of Therachon, so not all three acquired companies match the gold answer.",
+    "input_tokens": 615,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02419",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer says yes\u2014Pfizer is spinning off Upjohn\u2014whereas the candidate answer concludes no, so its main conclusion does not match.",
+    "input_tokens": 747,
+    "output_tokens": 45,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02608",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate\u2019s 2.7% is more than 1% relatively different from the gold answer of 2.8%, so it does not meet the required tolerance.",
+    "input_tokens": 781,
+    "output_tokens": 50,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02981",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes the annual operating margins from the stated operating income and net sales figures and averages them to 10.3%, matching the gold answer within rounding.",
+    "input_tokens": 795,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02987",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct revenue and PP&E figures, computes the average PP&E properly, and arrives at 24.26, which matches the gold answer.",
+    "input_tokens": 698,
+    "output_tokens": 47,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03029",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies FY2018 capital expenditures from the cash flow statement as purchases of property, plant and equipment of $1,577 million, matching the gold answer.",
+    "input_tokens": 640,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03031",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly calculates FY2021 net working capital as $19,815 million minus $13,997 million, which equals $5,818 million, matching the gold answer.",
+    "input_tokens": 617,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03069",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2015 D&A and revenue figures and calculates a margin of about 4.18%, which matches the gold answer of 4.2% within rounding.",
+    "input_tokens": 637,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03282",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer, giving FY2017 total current liabilities as about $5,466.3 million, which is equivalent to $5,466.00 million within rounding.",
+    "input_tokens": 604,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03471",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly uses FY2020 total current assets of $5,121.3 million and total current liabilities of $7,491.5 million to compute a working capital ratio of 0.68, matching the gold answer.",
+    "input_tokens": 632,
+    "output_tokens": 62,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03473",
+    "correct_v1": false,
+    "correct": true,
+    "reason": "The candidate correctly uses FY2017 net income and average FY2016\u2013FY2017 total assets to compute ROA at about 1.42%, which is equivalent to the gold answer of 0.01 after rounding/format conversion.",
+    "input_tokens": 691,
+    "output_tokens": 64,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03531",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating total current assets of $16,525 million for FY2019.",
+    "input_tokens": 560,
+    "output_tokens": 39,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03718",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2020 and FY2022 revenue figures, computes the 2-year CAGR correctly, and rounds to the gold answer of 0.4%.",
+    "input_tokens": 674,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03838",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate computes revenue growth from the stated FY2019 and FY2020 total net revenue figures and arrives at 101.5%, which matches the gold answer.",
+    "input_tokens": 682,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03849",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the appropriate capex and revenue figures for FY2018\u2013FY2020 and computes a 3-year average of 7.87%, which rounds to the gold answer of 7.9%.",
+    "input_tokens": 860,
+    "output_tokens": 59,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03856",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2017 operating cash flow and current liabilities figures, computes 2,912,853 / 3,527,457 = 0.8258, and rounds to the gold answer of 0.83.",
+    "input_tokens": 656,
+    "output_tokens": 64,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03882",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate identifies the balance-sheet net trade receivables amount as $1,615.9 million, which matches the gold answer of $1,616.00 million within rounding.",
+    "input_tokens": 624,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04080",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2021 COGS and average of FY2020/FY2021 inventory, and the resulting turnover of 3.4563 rounds to the gold answer of 3.46.",
+    "input_tokens": 676,
+    "output_tokens": 59,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04103",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct line items and formulas and computes a FY2019 cash conversion cycle of about -3.70 days, which matches the gold answer.",
+    "input_tokens": 1059,
+    "output_tokens": 47,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04171",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate\u2019s $302.6 million matches the gold answer of $303.0 million within rounding tolerance and correctly identifies it as FY2018 accounts payable.",
+    "input_tokens": 565,
+    "output_tokens": 47,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04209",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating total assets of $59,268 million at the end of FY2021.",
+    "input_tokens": 550,
+    "output_tokens": 41,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04254",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes unadjusted EBITDA as operating income of $1,196 million plus depreciation and amortization of $636 million, totaling $1,832 million, which matches the gold answer.",
+    "input_tokens": 635,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04302",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes the FY2016\u2013FY2018 average cost of sales as a percentage of revenue at 55.1%, matching the gold answer within rounding.",
+    "input_tokens": 828,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04412",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2020 revenue and average FY2019\u2013FY2020 total assets, and the resulting asset turnover ratio of 1.3314 rounds to the gold answer of 1.33.",
+    "input_tokens": 685,
+    "output_tokens": 59,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04417",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating FY2019 inventories were $5,409 million.",
+    "input_tokens": 566,
+    "output_tokens": 36,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04458",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes unadjusted EBITDA as operating income plus D&A and arrives at an EBITDA margin of about 5.43%, which matches the gold answer of 5.4%.",
+    "input_tokens": 695,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04660",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2016 current assets and liabilities and computes 1,001,425 \u00f7 577,464 = 1.734..., which rounds to the gold answer of 1.73.",
+    "input_tokens": 607,
+    "output_tokens": 59,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04672",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate identifies FY2018 net PP&E as $8,738 million, i.e. $8.738 billion, which matches the gold answer of $8.70 billion within rounding tolerance.",
+    "input_tokens": 579,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04700",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly gives Microsoft's FY2016 COGS/cost of revenue as $32,780 million, matching the gold answer.",
+    "input_tokens": 636,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04735",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly uses FY2015 operating cash flow and total current liabilities to compute 1,469,502 / 2,213,556 = 0.66, matching the gold answer within rounding.",
+    "input_tokens": 656,
+    "output_tokens": 57,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04784",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer expects the FY2018 to FY2019 change as +0.2%, but the candidate gives -0.2 percentage points, reversing the direction of the change.",
+    "input_tokens": 680,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04854",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes FY2020 free cash flow as operating cash flow minus capex, yielding $3,215.4 million, which matches the gold answer of $3,215.0 million within rounding.",
+    "input_tokens": 641,
+    "output_tokens": 58,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04980",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate identifies FY2021 capital expenditure from the statement of cash flows as $4.625 billion, which matches the gold answer of $4.60 billion within acceptable rounding tolerance.",
+    "input_tokens": 652,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_05718",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly extracts dividends paid of $389 million from the cash flow statement and converts it to $0.389 billion, which matches the gold answer of about $0.40 billion within rounding tolerance.",
+    "input_tokens": 633,
+    "output_tokens": 56,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_05915",
+    "correct_v1": false,
+    "correct": true,
+    "reason": "The candidate uses the correct revenue and average PP&E figures and computes a fixed asset turnover of 18.03, which is within rounding tolerance of the gold answer 17.98.",
+    "input_tokens": 670,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_06247",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct figures and formula, and 42.71 days matches the gold answer of 42.69 within acceptable rounding tolerance.",
+    "input_tokens": 777,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_06272",
+    "correct_v1": false,
+    "correct": true,
+    "reason": "The candidate correctly uses $7,616 million of dividends and $9,542 million of net income to compute a payout ratio of about 79.82%, which matches the gold answer of 0.8 within rounding and format.",
+    "input_tokens": 660,
+    "output_tokens": 62,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_06655",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2016/FY2017 accounts payable, inventory, and FY2017 cost of sales figures and computes DPO as 93.86 days, matching the gold answer.",
+    "input_tokens": 757,
+    "output_tokens": 56,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_06741",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes each year's unadjusted EBITDA margin and the 3-year average, which rounds to 6.2% and matches the gold answer.",
+    "input_tokens": 904,
+    "output_tokens": 47,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_07507",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2015 and FY2016 operating income figures from the income statement and computes the year-over-year increase as 65.4%, matching the gold answer.",
+    "input_tokens": 643,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_07661",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies FY2020 net cash provided by operating activities as $381.603 million, which matches the gold answer of $382.00 million within rounding tolerance.",
+    "input_tokens": 581,
+    "output_tokens": 50,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_07966",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes capex-to-revenue for 2017\u20132019 and averages them to about 1.914%, which rounds to the gold answer of 1.9%.",
+    "input_tokens": 796,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_08135",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly uses Amazon's 2016 and 2017 net sales figures and computes the year-over-year revenue increase as 30.8%, matching the gold answer.",
+    "input_tokens": 643,
+    "output_tokens": 50,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_08286",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate gives FY2019 net income as $11,588 million, which matches the gold answer exactly, and its note about the labeling does not contradict the answer.",
+    "input_tokens": 607,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_09724",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly uses FY2021 cost of goods sold of $15,357 million and net operating revenues of $38,655 million to compute a COGS margin of about 39.7%, matching the gold answer.",
+    "input_tokens": 595,
+    "output_tokens": 61,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_10130",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct inputs and formula and computes FY2020 DPO as 63.86 days, matching the gold answer.",
+    "input_tokens": 769,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_10136",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate used the wrong formula; retention ratio should be (net income attributable to shareholders minus total cash dividends paid) divided by net income, which with $2,707.3 million and $1,244.5 million gives about 0.54, not 2.18.",
+    "input_tokens": 661,
+    "output_tokens": 73,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_10285",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating Boeing's FY2018 net property, plant, and equipment as $12,645 million.",
+    "input_tokens": 621,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_10420",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate computed ROA using the wrong net income figure; the correct FY2022 ROA is about -0.02 (\u2248-2%), not -1.53%.",
+    "input_tokens": 723,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_10499",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2019 COGS and average of FY2018/FY2019 inventories and computes an inventory turnover ratio of about 6.25, matching the gold answer.",
+    "input_tokens": 675,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   }
+  ],
+  [
+   {
+    "id": "financebench_id_00005",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate\u2019s conclusion that working capital was positive matches, but the amount is materially wrong versus the gold answer\u2019s $831 million because the gold uses only operating current assets and liabilities clearly shown in the balance sheet.",
+    "input_tokens": 701,
+    "output_tokens": 57,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00070",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that American Water Works did not have positive working capital and calculates negative working capital of about -$1,561 million, matching the gold answer.",
+    "input_tokens": 728,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00080",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate correctly says working capital is positive, but its amount ($12.416 billion) is far from the gold answer\u2019s $1.6 billion, exceeding the allowed tolerance.",
+    "input_tokens": 704,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00206",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer by correctly stating that gross margin is not a relevant metric for JPM as a financial institution and explaining that bank filings use measures like net interest income, noninterest revenue, and expenses instead.",
+    "input_tokens": 868,
+    "output_tokens": 58,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00215",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate reaches the same yes/no conclusion, but it uses different metrics (capex-to-cash flow/revenue) instead of the gold answer\u2019s capital intensity ratio of about 2.77 assets per $1 of revenue, so it does not correctly answer the benchmarked question.",
+    "input_tokens": 787,
+    "output_tokens": 72,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00216",
+    "correct_v1": true,
+    "correct": false,
+    "reason": "The candidate\u2019s conclusion is directionally similar, but its quick ratio of 0.49 is materially below the gold answer\u2019s approximately 0.54, exceeding the allowed rounding tolerance.",
+    "input_tokens": 824,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00283",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate\u2019s $70 million is materially below the gold answer of $77.78 million, exceeding the allowed 1% difference.",
+    "input_tokens": 619,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00288",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes there was a decline and the figures imply about a 41.7% drop ($781M from $1,874M to $1,093M), which matches the gold answer's ~42% decline.",
+    "input_tokens": 686,
+    "output_tokens": 62,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00299",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer is Corporate with net revenue of -$473 million, but the candidate incorrectly identifies Commercial Banking at $2,393 million and omits the Corporate segment.",
+    "input_tokens": 671,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00302",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that Pfizer\u2019s PP&E increased from FY2020 to FY2021 and provides consistent supporting figures showing positive year-over-year growth.",
+    "input_tokens": 638,
+    "output_tokens": 45,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00382",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Las Vegas Strip Resorts as the highest EBITDAR contributor in FY2022, which is consistent with the gold answer that Las Vegas resorts contributed about 90% of company-level EBITDAR.",
+    "input_tokens": 681,
+    "output_tokens": 56,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00394",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Corporate & Investment Bank as the highest-net-income segment in Q2 2022 and gives the matching net income of about $3,725 million.",
+    "input_tokens": 706,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00407",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies corporate bonds as the largest short-term investment category, consistent with the gold answer.",
+    "input_tokens": 664,
+    "output_tokens": 35,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00438",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that Adobe\u2019s operating margin did not improve, calculating a decline from about 36.8% in FY2021 to about 34.6% in FY2022, which matches the gold answer within rounding.",
+    "input_tokens": 800,
+    "output_tokens": 62,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00460",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate gets the direction right but uses materially wrong store counts and decline magnitude (907 vs 930 instead of 969 vs 982), so it does not match the gold answer.",
+    "input_tokens": 626,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00499",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate\u2019s conclusion ('moderately capital-intensive') does not match the gold answer\u2019s clear 'No,' and it uses different metrics than the benchmark\u2019s CAPEX/revenue, fixed assets/total assets, and ROA support.",
+    "input_tokens": 763,
+    "output_tokens": 61,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00521",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer in substance by stating that Ulta Beauty made no major acquisitions in FY2023 or FY2022.",
+    "input_tokens": 642,
+    "output_tokens": 43,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00540",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate\u2019s conclusion of about 15.2x is materially different from the gold answer of 9.5x, so even though the caveat about limited usefulness is reasonable, the main figure is incorrect.",
+    "input_tokens": 796,
+    "output_tokens": 58,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00552",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer that Microsoft's balance-sheet debt did not increase and correctly quantifies a decrease of about $2.54 billion, which is within rounding of the gold's $2.5 billion.",
+    "input_tokens": 680,
+    "output_tokens": 57,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00566",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer exactly in conclusion and amount, correctly stating that Verizon's total debt decreased by $229 million from 2021 to 2022.",
+    "input_tokens": 675,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00591",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The conclusion is yes, but the candidate uses operating cash flow/net income (about 150% to 165%) instead of the gold answer\u2019s free cash flow/net income metric (143% to 156%), so the supporting figures are materially different.",
+    "input_tokens": 746,
+    "output_tokens": 65,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00601",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies the main drivers as lower marketing expense and leverage of incentive compensation from higher sales, and the added offset details do not contradict the gold answer.",
+    "input_tokens": 804,
+    "output_tokens": 47,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00603",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer says the increase was driven by the opening of 47 new stores, while the candidate adds other drivers not in the gold answer and does not give the specific gold conclusion.",
+    "input_tokens": 819,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00605",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate computes 328.1/900.0 = about 36.5%, which matches the gold answer of 36% within rounding despite the fiscal-year labeling difference.",
+    "input_tokens": 623,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00606",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate is incorrect because it substitutes SG&A expense for wages expense and concludes the ratio decreased, whereas the gold answer says wages expense as a percent of net sales increased in FY2023.",
+    "input_tokens": 680,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00651",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate\u2019s conclusion is opposite to the gold answer: the benchmark says adjusted EPS growth is not expected to accelerate, but to edge down from 3.6% in FY2022 to about 3.5% in FY2023.",
+    "input_tokens": 829,
+    "output_tokens": 64,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00669",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies the FY2022 gross margin drivers\u2014COVID-19 vaccine exit costs, currency impacts, commodity inflation, and partial offset from Consumer Health supply chain benefits\u2014and its added calculation and view that gross margin is useful do not contradict the gold answer.",
+    "input_tokens": 958,
+    "output_tokens": 67,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00685",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer that Best Buy\u2019s gross margins were historically consistent and correctly cites the roughly 1.1 percentage point decline from FY2022 to FY2023, while appropriately noting gross margin remains a relevant metric.",
+    "input_tokens": 1025,
+    "output_tokens": 61,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00702",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly answers yes and identifies the key item from the gold answer\u2014the gain on completion of the Consumer Healthcare JV transaction\u2014as substantially increasing 2019 net income; the additional IRS audit settlement does not contradict the gold answer.",
+    "input_tokens": 732,
+    "output_tokens": 60,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00705",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes the increase from $3.8 billion to $4.2 billion as $400 million, which matches the gold answer.",
+    "input_tokens": 600,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00711",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate used sales instead of cost of products sold, producing 8.3x, whereas the correct FY2022 inventory turnover is about 2.7x based on cost of products sold divided by average inventory.",
+    "input_tokens": 748,
+    "output_tokens": 59,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00724",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Developed Rest of World as having the largest Q2 2023 year-over-year revenue decline, and the supporting percentages are consistent with the gold answer.",
+    "input_tokens": 754,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00746",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that Ulta Beauty had no debt securities registered to trade on a national securities exchange, consistent with the gold answer.",
+    "input_tokens": 624,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00790",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate\u2019s conclusion does not match the gold answer: the gold says CVS Health is capital-intensive based on its low ROA, while the candidate says it is only moderately capital-intensive and relies on different metrics.",
+    "input_tokens": 838,
+    "output_tokens": 57,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00807",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly calculates the quick ratio at about 0.96 and concludes that 3M\u2019s liquidity was not clearly healthy/needs improvement to reach 1x, while appropriately noting the quick ratio is a relevant liquidity measure.",
+    "input_tokens": 783,
+    "output_tokens": 61,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00822",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer\u2019s conclusion and identifies Richard A. Johnson as the nominee with substantially more votes against than the others.",
+    "input_tokens": 744,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00839",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes yes and supports it with the key fact from the filing that Mary Dillon was previously CEO of Ulta Beauty, a similar omnichannel retail business.",
+    "input_tokens": 750,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00859",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies cross currency swaps as the derivative instrument with the highest FY 2021 notional value and gives a matching amount of about $32.5 billion ($32,502 million).",
+    "input_tokens": 730,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00882",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies the two $4.2 billion unsecured revolving credit agreements and sums them to the gold total of $8.4 billion.",
+    "input_tokens": 751,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00941",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate identifies the same three debt securities and exchange as the gold answer; the extra mention of common stock does not contradict the answer.",
+    "input_tokens": 763,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00956",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold conclusion that J&J was not a high-growth company and correctly supports it with roughly 1.25% sales growth, which is within rounding of the gold 1.3%.",
+    "input_tokens": 746,
+    "output_tokens": 58,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01077",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies the two major acquisitions as Current Health Ltd. and Yardbird in FY2022, matching the gold answer, and the extra note that none were shown for FY2023 or FY2021 does not contradict it.",
+    "input_tokens": 811,
+    "output_tokens": 62,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01107",
+    "correct_v1": false,
+    "correct": true,
+    "reason": "The candidate correctly answers yes and identifies the key ongoing legal battles highlighted in the gold answer, especially controlled substances/opioid litigation with the approximately $4.3 billion plus $625 million figures, while also noting other material legal proceedings.",
+    "input_tokens": 1180,
+    "output_tokens": 62,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01163",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies cash flow from operations as the highest in FY2023, consistent with the gold answer, and the supporting figures are not materially inconsistent.",
+    "input_tokens": 672,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01226",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate correctly states the 1.7-point decline but misses the gold answer\u2019s primary driver of decreased gross margin and instead adds raw material costs as a main explanation, so it does not match the gold answer closely enough.",
+    "input_tokens": 1153,
+    "output_tokens": 60,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01244",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer that CVS paid dividends in Q2 FY2022 and correctly states the quarterly dividend was $0.55 per share.",
+    "input_tokens": 615,
+    "output_tokens": 45,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01254",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that MGM Resorts paid dividends in FY2022 and matches the gold answer\u2019s stated annual dividend of $0.01 per share, with supporting figures that are consistent rather than contradictory.",
+    "input_tokens": 639,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01275",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies operating activities as generating the most cash in FY2023 and uses figures consistent with the gold answer ($1,824 million \u2248 $1.8 billion).",
+    "input_tokens": 745,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01319",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly states that restructuring costs are not explicitly outlined in AES Corporation's FY2022 income statements and therefore gives the amount as 0, matching the gold answer.",
+    "input_tokens": 570,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01346",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the filing-level rates (20.2% to 22.9%) and correctly concludes the effective tax rate increased by about 3 percentage points, consistent with the gold answer's 20% to 23%.",
+    "input_tokens": 631,
+    "output_tokens": 62,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01474",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer by stating PepsiCo raised guidance due to a strong start to FY2023, and its added details about momentum and revised targets do not contradict that.",
+    "input_tokens": 654,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01476",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer exactly, stating that PepsiCo increased full-year core constant currency EPS growth guidance from 8% to 9%, i.e., by 1 percentage point.",
+    "input_tokens": 573,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01482",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer that the shareholder proposal was defeated, and the supporting vote totals are consistent with that outcome.",
+    "input_tokens": 632,
+    "output_tokens": 40,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01484",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "While the candidate correctly says U.S. sales grew and international sales declined, its international figure of -11.5% is materially inconsistent with the gold answer's -0.6%, so the comparison and 14.4-point difference are incorrect.",
+    "input_tokens": 608,
+    "output_tokens": 65,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01487",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that net earnings as a percent of sales increased slightly from about 20.0% in Q2 FY2022 to about 20.1% in Q2 FY2023, consistent with the gold answer.",
+    "input_tokens": 767,
+    "output_tokens": 62,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01488",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer in identifying J&J\u2019s Consumer Health business segment as the discontinued operation from August 30, 2023 onward.",
+    "input_tokens": 588,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01490",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer, stating that J&J would record an approximately $20 billion gain from the Consumer Health separation.",
+    "input_tokens": 616,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01491",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer exactly, stating that J&J realized $13.2 billion in cash proceeds from the Kenvue separation.",
+    "input_tokens": 675,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01858",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer\u2019s conclusion that 3M maintains a stable dividend trend and correctly cites the key fact that it has increased dividends for 65 consecutive years.",
+    "input_tokens": 840,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01865",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer says the Consumer segment was the drag because it shrank organically by 0.9%, while the candidate incorrectly identifies Transportation and Electronics as the main drag and relies on total sales change rather than the organic ex-M&A measure.",
+    "input_tokens": 966,
+    "output_tokens": 63,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01902",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer identifies the best-performing category as Entertainment based on highest growth (+9%), while the candidate instead names Computing and Mobile Phones based on absolute revenue, which does not match the benchmark\u2019s intended metric.",
+    "input_tokens": 701,
+    "output_tokens": 56,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01911",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate uses Adjusted EBITDAR instead of Adjusted EBIT and concludes 4.35x, whereas the gold answer says Adjusted EBIT was negative so the interest coverage ratio should be zero.",
+    "input_tokens": 650,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01912",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies MGM China as the worst-performing region and supports it with a roughly 44% revenue decline while other regions increased.",
+    "input_tokens": 735,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01928",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating Adjusted Non-GAAP EBITDA for FY 2023 as $2,018 million.",
+    "input_tokens": 595,
+    "output_tokens": 43,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01930",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer that Amcor\u2019s FY2023 real sales growth, excluding FX, pass-through costs, and one-off items, was flat at about 0%.",
+    "input_tokens": 864,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01935",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies that the 8-K concerned supplemental indentures substituting Amcor Flexibles North America, Inc. for Amcor Finance (USA), Inc. as issuer and assuming the related covenants for the 2026 and 2028 senior notes.",
+    "input_tokens": 727,
+    "output_tokens": 68,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01936",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate describes the total liability and its drivers, but it does not state the key gold point that about 87% of the restructuring liability was employee-related (81 of 93 million).",
+    "input_tokens": 756,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02024",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate gives only the $862 million health care and life insurance amount and omits the separate estimated pension benefits of $1,097 million required by the gold answer.",
+    "input_tokens": 647,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02049",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that VaR-based risk decreased year over year and supports it with matching figures of $47 million in Q2 2023 versus $54 million in Q2 2022.",
+    "input_tokens": 681,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02119",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate uses total stockholders\u2019 equity divided by shares to get $92.76/share, but the gold answer is $66.56/share, so the per-share amount is materially different and therefore incorrect.",
+    "input_tokens": 684,
+    "output_tokens": 57,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02416",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate identifies the same three acquired companies as the gold answer\u2014Trillium, Array, and Therachon\u2014with no material contradiction.",
+    "input_tokens": 646,
+    "output_tokens": 43,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02419",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer says yes\u2014Pfizer is spinning off Upjohn\u2014while the candidate concludes no, so its bottom-line answer does not match.",
+    "input_tokens": 760,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02608",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes the FY2015\u2013FY2017 average net profit margin as 2.8%, matching the gold answer within rounding.",
+    "input_tokens": 774,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02981",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes the simple average of FY2019\u2013FY2021 operating income margins from the income statement and arrives at 10.3%, matching the gold answer.",
+    "input_tokens": 790,
+    "output_tokens": 50,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_02987",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2019 revenue and average 2018\u20132019 net PP&E, and the computed fixed asset turnover ratio of 24.26 matches the gold answer.",
+    "input_tokens": 683,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03029",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, identifying FY2018 capital expenditure from the cash flow statement as $1,577 million.",
+    "input_tokens": 607,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03031",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes FY2021 net working capital as $19,815 million minus $13,997 million, which equals $5,818 million, matching the gold answer.",
+    "input_tokens": 605,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03069",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2015 depreciation and amortization and net revenue figures for AMD and calculates a margin of about 4.18%, which matches the gold answer of 4.2% within rounding.",
+    "input_tokens": 630,
+    "output_tokens": 58,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03282",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate gives FY2017 total current liabilities as $5,466.3 million, which matches the gold answer of $5,466.00 million within rounding.",
+    "input_tokens": 595,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03471",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2020 current assets and liabilities and calculates 5,121.3 / 7,491.5 = 0.68, matching the gold answer.",
+    "input_tokens": 619,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03473",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate computes ROA as 1.42%, but the gold answer is 0.01 (i.e., about 1.00%), which differs by more than the allowed rounding tolerance.",
+    "input_tokens": 702,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03531",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating Nike's FY2019 total current assets were $16,525 million.",
+    "input_tokens": 566,
+    "output_tokens": 40,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03718",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2020 and FY2022 revenue figures, computes a CAGR of about 0.447%, and rounds to the gold answer of 0.4%.",
+    "input_tokens": 667,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03838",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2019 and FY2020 revenue figures, computes growth as about 101.497%, and correctly rounds to 101.5%, matching the gold answer.",
+    "input_tokens": 653,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03849",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes the FY2018\u2013FY2020 average capex as a percentage of revenue at about 7.87%, which rounds to the gold answer of 7.9%.",
+    "input_tokens": 844,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03856",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2017 cash from operations and current liabilities figures and computes 2,912,853 / 3,527,457 = 0.83, matching the gold answer.",
+    "input_tokens": 665,
+    "output_tokens": 56,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03882",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate identifies the balance-sheet line item 'Trade receivables, net' and gives $1,615.9 million, which matches the gold answer of $1,616.0 million within rounding.",
+    "input_tokens": 638,
+    "output_tokens": 57,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04080",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2021 COGS and average inventory figures and computes the inventory turnover ratio as 3.46, matching the gold answer.",
+    "input_tokens": 647,
+    "output_tokens": 47,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04103",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2019 line items and formulas, and the computed CCC of -3.70 days matches the gold answer of -3.7 within rounding.",
+    "input_tokens": 1103,
+    "output_tokens": 50,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04171",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies accounts payable as $302.578 million, which rounds to the gold answer of $303.00 million and is within the allowed tolerance.",
+    "input_tokens": 583,
+    "output_tokens": 47,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04209",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating total assets of $59,268 million for FY2021.",
+    "input_tokens": 547,
+    "output_tokens": 38,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04254",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes unadjusted EBITDA as operating income of $1,196 million plus depreciation and amortization of $636 million, totaling $1,832 million, which matches the gold answer.",
+    "input_tokens": 616,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04302",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes each year's cost of sales as a percentage of revenue and the three-year average rounds to 55.1%, matching the gold answer.",
+    "input_tokens": 802,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04412",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the stated FY2020 revenue and average of FY2019/FY2020 total assets to compute 65,398 / 49,119 = 1.33, which matches the gold answer.",
+    "input_tokens": 716,
+    "output_tokens": 59,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04417",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating FY2019 year-end inventories as $5,409 million.",
+    "input_tokens": 575,
+    "output_tokens": 38,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04458",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes unadjusted EBITDA as operating income plus D&A and divides by revenue to get about 5.43%, which matches the gold answer of 5.4%.",
+    "input_tokens": 700,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04660",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the stated FY2016 current assets and current liabilities to compute 1,001,425 / 577,464 = 1.734..., which correctly rounds to the gold answer of 1.73.",
+    "input_tokens": 602,
+    "output_tokens": 60,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04672",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate\u2019s $8.738 billion for FY2018 net PP&E matches the gold answer of $8.70 billion within rounding tolerance.",
+    "input_tokens": 601,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04700",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies FY2016 Microsoft COGS/cost of revenue as $32,780 million, matching the gold answer.",
+    "input_tokens": 623,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04735",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2015 operating cash flow and total current liabilities figures and computes the ratio as 0.66, matching the gold answer.",
+    "input_tokens": 666,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04784",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate computes FY2018 and FY2019 operating income margins correctly and gets a difference of about 0.18 percentage points, which rounds to the gold answer of 0.2%.",
+    "input_tokens": 693,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04854",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes FY2020 free cash flow as cash from operations minus capex, yielding about $3,215.4 million, which matches the gold answer of $3,215.0 million within rounding.",
+    "input_tokens": 618,
+    "output_tokens": 59,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04980",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate identifies FY2021 capital spending from the statement of cash flows as $4,625 million, i.e. $4.625 billion, which matches the gold answer of $4.60 billion within rounding tolerance.",
+    "input_tokens": 595,
+    "output_tokens": 60,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_05718",
+    "correct_v1": true,
+    "correct": false,
+    "reason": "The candidate's $0.389 billion is more than 1% below the gold answer of $0.40 billion, so it is outside the allowed tolerance.",
+    "input_tokens": 623,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_05915",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2018 revenue and average FY2017/FY2018 net PP&E and computes 194,579 / 10,820.5 = 17.98, matching the gold answer.",
+    "input_tokens": 705,
+    "output_tokens": 60,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_06247",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2017/FY2018 accounts payable, inventory change, and FY2018 cost of sales to compute DPO as 42.69, which matches the gold answer.",
+    "input_tokens": 768,
+    "output_tokens": 56,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_06272",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly uses $7,616 million of dividends paid and $9,542 million of net income attributable to shareowners to compute a payout ratio of 79.82%, which matches the gold answer of 0.8 within rounding.",
+    "input_tokens": 645,
+    "output_tokens": 64,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_06655",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct line items and formula, and the computed DPO of 93.86 matches the gold answer within rounding.",
+    "input_tokens": 777,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_06741",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly computes Walmart\u2019s FY2018\u2013FY2020 average unadjusted EBITDA margin as about 6.24%, which rounds to the gold answer of 6.2%.",
+    "input_tokens": 944,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_07507",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2015 and FY2016 operating income figures from the income statement and computes the year-over-year increase as 65.4%, matching the gold answer.",
+    "input_tokens": 641,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_07661",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate identifies FY2020 net cash provided by operating activities as $381.603 million, which matches the gold answer of $382.00 million within rounding tolerance.",
+    "input_tokens": 580,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_07966",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly uses the FY2017\u2013FY2019 capex and revenue figures, computes the three yearly capex-to-revenue percentages, and averages them to 1.9%, matching the gold answer.",
+    "input_tokens": 789,
+    "output_tokens": 58,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_08135",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly uses Amazon's FY2016 and FY2017 total net sales to compute year-over-year revenue growth of 30.8%, matching the gold answer.",
+    "input_tokens": 658,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_08286",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate states FY2019 net income attributable to shareholders as $11,588 million, which matches the gold answer exactly.",
+    "input_tokens": 602,
+    "output_tokens": 40,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_09724",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly calculates COGS as $15,357 million divided by net operating revenues of $38,655 million, yielding 39.73%, which matches the gold answer of 39.7% within rounding.",
+    "input_tokens": 601,
+    "output_tokens": 60,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_10130",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2019/FY2020 accounts payable, inventory change, and FY2020 cost of sales to compute DPO as 63.86 days, matching the gold answer.",
+    "input_tokens": 759,
+    "output_tokens": 56,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_10136",
+    "correct_v1": false,
+    "correct": true,
+    "reason": "The candidate uses the correct formula and figures, and 54.03% is equivalent to 0.54 after rounding.",
+    "input_tokens": 670,
+    "output_tokens": 40,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_10285",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating Boeing's FY2018 year-end net property, plant, and equipment as $12,645 million.",
+    "input_tokens": 636,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_10420",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate used the correct inputs but reported ROA as -1.53%, while the gold answer is -0.02 (about -1.53% expressed as a decimal would be -0.0153, which is more than 1% different from -0.02).",
+    "input_tokens": 704,
+    "output_tokens": 73,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_10499",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate uses the correct FY2019 COGS and average FY2018/FY2019 inventory, and 16,830 / 2,694 = 6.247 rounds to the gold answer of 6.25.",
+    "input_tokens": 671,
+    "output_tokens": 63,
+    "cache_read_tokens": 0,
+    "error": null
+   }
+  ]
+ ]
+}

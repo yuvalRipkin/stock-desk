@@ -1,0 +1,950 @@
+{
+ "name": "004_dedup_k10",
+ "source": "results/004_dedup_k10.json",
+ "source_sha256": "dc778282a5039889c0dfc5bcf2310edb631441d4535b90cf0ab5daa7480ce29d",
+ "split": "dev",
+ "judge_version": 2,
+ "judge_model": "gpt-5.4",
+ "timestamp": "2026-12-06T14:42:34.646153+00:00",
+ "git": {
+  "commit": "a046963723252923eeedd0278248629ad0a89582",
+  "dirty": false
+ },
+ "summary": {
+  "accuracy_v1": 0.45555555555555555,
+  "accuracy_v2": 0.5,
+  "accuracy_v1_per_run": [
+   0.5,
+   0.4,
+   0.4666666666666667
+  ],
+  "accuracy_v2_per_run": [
+   0.5,
+   0.43333333333333335,
+   0.5666666666666667
+  ],
+  "records": 90,
+  "records_changed": 4,
+  "judge_errors": 0,
+  "questions_flipped": {
+   "now_correct": [
+    "financebench_id_00917",
+    "financebench_id_01009",
+    "financebench_id_01198"
+   ],
+   "now_wrong": []
+  },
+  "input_tokens": 37430,
+  "output_tokens": 3448,
+  "cache_read_tokens": 0,
+  "cost_usd": 0.145295
+ },
+ "runs": [
+  [
+   {
+    "id": "financebench_id_00222",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00464",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer by stating that Boeing is subject to cyclicality because of its exposure to the cyclical airline industry and related demand fluctuations.",
+    "input_tokens": 512,
+    "output_tokens": 45,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00476",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00494",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate mentions 737 and 777X changes but omits Boeing\u2019s forecasted increase in 787 production rates in 2023, so it does not fully match the gold answer.",
+    "input_tokens": 543,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00517",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies that all three FY2022 Boeing segments exceed 20% of total revenue, with percentages consistent with the gold answer up to rounding.",
+    "input_tokens": 640,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00563",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer by identifying Data Center, and the supporting figures imply about a 64% increase, which is consistent.",
+    "input_tokens": 519,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00585",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate reverses the signs and direction: the gold answer says FY2022 was +0.62% versus FY2021 at -14.76%, not a decrease from +14.8% to -0.6%.",
+    "input_tokens": 509,
+    "output_tokens": 63,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00678",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate contradicts the gold answer: Boeing\u2019s gross profit and gross margin both improved in FY2022 (about 4.8% to 5.3%), so saying gross margin is not improving is incorrect.",
+    "input_tokens": 730,
+    "output_tokens": 59,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00684",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "Although it initially says 'Yes,' the candidate ultimately concludes the gross margin declined from 19.4% to 18.5% (about 0.9 percentage points), which matches the gold answer's 'No' and slight decline.",
+    "input_tokens": 638,
+    "output_tokens": 64,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00720",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly states that gross margin is not a meaningful metric for American Express as a financial services company and appropriately explains that the filing measures performance using other revenue and expense categories instead.",
+    "input_tokens": 576,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00723",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly concludes that operating margin is not a particularly useful performance metric for American Express and explains why, which matches the gold answer.",
+    "input_tokens": 619,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00735",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00757",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00799",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00917",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies acquisition-related amortization from the Xilinx deal as the primary driver of the FY22 operating margin/income decline, and its extra detail about other rising expenses does not contradict the gold answer.",
+    "input_tokens": 731,
+    "output_tokens": 57,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00995",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer\u2019s list of AMD\u2019s FY22 major products and services, with only minor additional details that do not contradict it.",
+    "input_tokens": 688,
+    "output_tokens": 45,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01009",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate omits several geographies explicitly listed in the gold answer\u2014Australia, New Zealand, and China\u2014so it is incomplete.",
+    "input_tokens": 585,
+    "output_tokens": 42,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01028",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer requires the primary operating geographies as United States, EMEA, APAC, and LACC, but the candidate instead gives a different U.S./outside-U.S. framing and lists countries rather than those named regions.",
+    "input_tokens": 532,
+    "output_tokens": 62,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01079",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01091",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly states that Boeing reported ongoing legal matters, including multiple lawsuits arising from the 2018 Lion Air and 2019 Ethiopian Airlines crashes, which matches the gold answer.",
+    "input_tokens": 590,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01148",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Amcor as operating primarily in the packaging industry, consistent with the gold answer, and the added detail about end markets does not conflict.",
+    "input_tokens": 493,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01198",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate misses the key gold driver of higher EPYC server processor sales and instead substitutes Ryzen mobile processor mix, so it does not correctly match all stated causes of the FY22 revenue change.",
+    "input_tokens": 561,
+    "output_tokens": 53,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01279",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer that operating activities brought in the most cash flow in FY22, and the cited amount is consistent enough for support.",
+    "input_tokens": 519,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01290",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate answers by geography rather than identifying Boeing\u2019s primary customer types\u2014a limited number of commercial airlines and the U.S. government\u2014and it omits the key fact that the U.S. government provided 40% of FY2022 revenue.",
+    "input_tokens": 553,
+    "output_tokens": 63,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01328",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer, stating restructuring costs of $411 million for FY2022.",
+    "input_tokens": 487,
+    "output_tokens": 35,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01351",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer exactly, stating the effective tax rate fell from 24.6% in FY2021 to 21.6% in FY2022, a 3.0 percentage-point decrease.",
+    "input_tokens": 523,
+    "output_tokens": 59,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01964",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer, correctly identifying customer deposits as the largest liability, and the cited amount is consistent.",
+    "input_tokens": 476,
+    "output_tokens": 38,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01981",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate\u2019s conclusion matches the gold answer that American Express was able to retain card members during 2022, and its supporting points do not materially contradict that.",
+    "input_tokens": 513,
+    "output_tokens": 47,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03620",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04481",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   }
+  ],
+  [
+   {
+    "id": "financebench_id_00222",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00464",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer that Boeing\u2019s business is cyclical due to its exposure to the cyclical airline industry, and adds consistent supporting detail from the filing.",
+    "input_tokens": 514,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00476",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00494",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate mentions the 767 and 737, but omits the forecasted 2023 production-rate increases for the 777X and 787 and therefore does not match the gold answer.",
+    "input_tokens": 541,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00517",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies the same three FY2022 categories over 20% of revenue\u2014Commercial Airplanes (~38.8% vs 39%), Defense (~34.8% vs 35%), and Services (~26.4% vs 26%)\u2014and notes Boeing Capital is below 20%.",
+    "input_tokens": 644,
+    "output_tokens": 77,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00563",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate identifies Data Center as the segment with the greatest proportional sales increase excluding Embedded, and the cited figures imply about a 64% rise, which matches the gold answer.",
+    "input_tokens": 508,
+    "output_tokens": 50,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00585",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate gets both signs wrong\u2014gold says FY2022 was +0.62% and FY2021 was -14.76%, while the candidate states FY2022 was negative and FY2021 positive\u2014so the comparison conclusion is incorrect.",
+    "input_tokens": 519,
+    "output_tokens": 65,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00678",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate\u2019s conclusion is mixed and unsupported by the gold figures, failing to state the required gross profit and gross margin improvement from 2021 to 2022 and instead saying gross margin is not especially useful.",
+    "input_tokens": 761,
+    "output_tokens": 57,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00684",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate\u2019s conclusion is internally contradictory and cites a gross margin decline of about 0.9 percentage points from 19.4% to 18.5%, which differs materially from the gold answer\u2019s slight 0.8% decline.",
+    "input_tokens": 633,
+    "output_tokens": 64,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00720",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer that gross margin is not a meaningful performance metric for American Express and correctly explains that, as a financial services company, it is not evaluated using a manufacturing-style gross margin.",
+    "input_tokens": 551,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00723",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer says operating margin is not the performance metric used for AMEX, whereas the candidate explicitly says operating margin is still a useful metric, which contradicts the gold answer.",
+    "input_tokens": 607,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00735",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00757",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00799",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00917",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate notes amortization but does not identify the primary driver as the amortization of intangible assets from the Xilinx acquisition, instead attributing the decline broadly to multiple higher expenses, which does not match the gold answer's specific conclusion.",
+    "input_tokens": 644,
+    "output_tokens": 62,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00995",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer\u2019s listed FY22 AMD products and services, with only additional non-contradictory detail about IP portfolio and product naming.",
+    "input_tokens": 688,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01009",
+    "correct_v1": false,
+    "correct": true,
+    "reason": "The candidate captures the same primary operating geographies as the gold answer\u2014North America, Latin America, Europe, AMESA (Africa, Middle East, South Asia), and APAC\u2014and its broader Asia-Pacific wording is consistent with the gold answer's listed countries/regions.",
+    "input_tokens": 590,
+    "output_tokens": 69,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01028",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate does not identify the filing\u2019s primary operating geographies as United States, EMEA, APAC, and LACC, instead giving a looser global description and example countries.",
+    "input_tokens": 525,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01079",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01091",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer by stating Boeing had multiple ongoing lawsuits related to the 2018 Lion Air and 2019 Ethiopian Airlines crashes, and appropriately notes their potential material impact.",
+    "input_tokens": 575,
+    "output_tokens": 52,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01148",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Amcor as operating in the packaging industry and adds consistent detail about its packaging products and end markets.",
+    "input_tokens": 489,
+    "output_tokens": 39,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01198",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate captures the key FY22 revenue drivers\u2014higher semi-custom sales and increased Embedded revenue from Xilinx inclusion\u2014and its extra segment detail does not contradict the gold answer.",
+    "input_tokens": 588,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01279",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies operating activities as the largest source of cash flow in FY22, and the supporting figures are consistent with the filing and the gold answer.",
+    "input_tokens": 522,
+    "output_tokens": 46,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01290",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate identifies geographic customer categories rather than Boeing\u2019s primary customer types\u2014a limited number of commercial airlines and the U.S. government\u2014and omits the key point that the U.S. government accounted for 40% of FY2022 revenues.",
+    "input_tokens": 558,
+    "output_tokens": 63,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01328",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer states PepsiCo explicitly reported $411 million of restructuring costs in FY2022, so answering 0 is incorrect.",
+    "input_tokens": 486,
+    "output_tokens": 41,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01351",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating that the effective tax rate fell from 24.6% in FY2021 to 21.6% in FY2022, a decrease of 3.0 percentage points.",
+    "input_tokens": 523,
+    "output_tokens": 62,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01964",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer and correctly identifies customer deposits as the largest liability, with a consistent amount from the 2022 balance sheet.",
+    "input_tokens": 478,
+    "output_tokens": 43,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01981",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate\u2019s conclusion matches the gold answer (\u2018Yes\u2019) and its supporting explanation is consistent with the filing\u2019s indication that American Express retained card members in 2022.",
+    "input_tokens": 518,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03620",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04481",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   }
+  ],
+  [
+   {
+    "id": "financebench_id_00222",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00464",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer\u2019s conclusion that Boeing is subject to cyclicality due to its exposure to the cyclical airline industry, with consistent supporting details from the filing.",
+    "input_tokens": 535,
+    "output_tokens": 49,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00476",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00494",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer by stating Boeing expects increased or resumed production for the 737, 777X, and 787 in 2023, with consistent detail.",
+    "input_tokens": 542,
+    "output_tokens": 50,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00517",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies all three FY2022 categories exceeding 20% of Boeing's revenue and gives percentages consistent with the gold answer within rounding.",
+    "input_tokens": 612,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00563",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer that Data Center had the largest proportional sales increase, and its supporting figures are consistent.",
+    "input_tokens": 536,
+    "output_tokens": 38,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00585",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate gets the direction and sign wrong: the gold answer says FY2022 was about +0.62% versus FY2021 about -14.76%, while the candidate says FY2022 was negative and FY2021 positive.",
+    "input_tokens": 509,
+    "output_tokens": 63,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00678",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate reaches the right general conclusion but does not provide the gold answer\u2019s company-level gross profit and gross margin improvement figures for FY2021 to FY2022, instead relying on program-level commentary that does not substantiate the required metric.",
+    "input_tokens": 697,
+    "output_tokens": 63,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00684",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate ultimately concludes correctly that AMCOR did not have an improving gross margin profile and supports it with a decline from about 19.4% to 18.5%, which is consistent with the gold answer's slight deterioration.",
+    "input_tokens": 632,
+    "output_tokens": 61,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00720",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly states that gross margin is not a meaningful metric for American Express and appropriately explains that the company is a financial services business measured by revenue and operating expense drivers instead.",
+    "input_tokens": 599,
+    "output_tokens": 50,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00723",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer\u2019s point that operating margin is not a useful/performance metric for AMEX and gives a consistent explanation tailored to a financial services company.",
+    "input_tokens": 655,
+    "output_tokens": 48,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00735",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00757",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00799",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00917",
+    "correct_v1": false,
+    "correct": true,
+    "reason": "The candidate correctly identifies acquisition-related intangible amortization as a driver of the FY22 operating margin decline, and its additional discussion of other operating expense increases does not contradict the gold answer.",
+    "input_tokens": 580,
+    "output_tokens": 51,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_00995",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer accurately matches the gold answer\u2019s list of AMD\u2019s FY22 major products and services, with only minor equivalent wording and one non-contradictory extra detail about IP licensing.",
+    "input_tokens": 676,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01009",
+    "correct_v1": false,
+    "correct": true,
+    "reason": "The candidate captures PepsiCo\u2019s primary operating geographies listed in the filing, with 'the Middle East and South Asia' and 'Asia Pacific' covering the same regions as the gold answer despite omitting the finer breakout of Australia, New Zealand, and China.",
+    "input_tokens": 555,
+    "output_tokens": 67,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01028",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate does not identify the primary operating geographies in the filing as the segment regions United States, EMEA, APAC, and LACC, instead listing countries and a broader international footprint.",
+    "input_tokens": 571,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01079",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01091",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer by identifying the materially important ongoing litigation tied to the 2018 Lion Air and 2019 Ethiopian Airlines crashes, with only additional non-contradictory detail.",
+    "input_tokens": 562,
+    "output_tokens": 55,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01148",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate correctly identifies Amcor as operating in the packaging industry and adds consistent detail about the types of packaging it produces.",
+    "input_tokens": 493,
+    "output_tokens": 39,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01198",
+    "correct_v1": false,
+    "correct": true,
+    "reason": "The candidate identifies the main FY22 revenue drivers\u2014higher semi-custom sales and increased Embedded/Xilinx-related revenue\u2014and does not materially conflict with the gold answer, even though it omits explicit mention of EPYC server processors.",
+    "input_tokens": 553,
+    "output_tokens": 59,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01279",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold conclusion that operations brought in the most cash flow in FY22, and the supporting figures are consistent enough for this judgment.",
+    "input_tokens": 521,
+    "output_tokens": 44,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01290",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The candidate answers with geographic revenue mix rather than identifying Boeing\u2019s primary customer types (commercial airlines and the U.S. government), and it misses the key fact that the U.S. government accounted for about 40% of FY2022 revenue.",
+    "input_tokens": 579,
+    "output_tokens": 64,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01328",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The gold answer states PepsiCo explicitly reported FY2022 restructuring costs of $411 million, so saying 0 is incorrect.",
+    "input_tokens": 486,
+    "output_tokens": 40,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01351",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate answer matches the gold answer exactly, stating that the effective tax rate fell from 24.6% in FY2021 to 21.6% in FY2022, a decrease of 3.0 percentage points.",
+    "input_tokens": 523,
+    "output_tokens": 62,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01964",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate matches the gold answer and correctly identifies customer deposits as the largest liability, with a consistent supporting amount.",
+    "input_tokens": 478,
+    "output_tokens": 37,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_01981",
+    "correct_v1": true,
+    "correct": true,
+    "reason": "The candidate\u2019s conclusion matches the gold answer: it says American Express was able to retain card members in 2022, and its added caveat about no direct retention metric does not contradict that.",
+    "input_tokens": 537,
+    "output_tokens": 54,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_03620",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   },
+   {
+    "id": "financebench_id_04481",
+    "correct_v1": false,
+    "correct": false,
+    "reason": "The answer is a refusal.",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "error": null
+   }
+  ]
+ ]
+}
