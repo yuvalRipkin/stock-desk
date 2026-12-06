@@ -18,6 +18,11 @@ from stockdesk.config import get_settings
 METADATA_COLUMNS = [Column("doc_name", "TEXT"), Column("page", "INTEGER")]
 
 
+@cache  # one engine (connection pool) per process, for all of this module's own SQL
+def engine() -> sa.Engine:
+    return sa.create_engine(get_settings().database_url)
+
+
 TABLE_NAME = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")  # interpolated into SQL, so kept strict
 
 
@@ -32,31 +37,24 @@ def filter_index_sql(table: str) -> str:
     return f'CREATE INDEX IF NOT EXISTS "{table}_doc_name_page_idx" ON "{table}" (doc_name, page)'
 
 
-def ensure_filter_index(database_url: str, table: str) -> None:
-    engine = sa.create_engine(database_url)
-    try:
-        with engine.begin() as conn:
-            conn.execute(sa.text(filter_index_sql(table)))
-    finally:
-        engine.dispose()
+def ensure_filter_index(table: str) -> None:
+    with engine().begin() as conn:
+        conn.execute(sa.text(filter_index_sql(table)))
 
 
 class DimensionMismatch(RuntimeError):
     """The table's vectors have a different dimension than the configured embedding model."""
 
 
-def table_dimension(database_url: str, table: str) -> int | None:
+def table_dimension(table: str) -> int | None:
     """Dimension of the table's embedding column, or None if the table does not exist."""
     query = sa.text(
         "SELECT a.atttypmod FROM pg_attribute a "
         "WHERE a.attrelid = to_regclass(:table) AND a.attname = 'embedding'"
     )
-    engine = sa.create_engine(database_url)
-    try:
-        with engine.connect() as conn:
-            return conn.execute(query, {"table": table}).scalar()
-    finally:
-        engine.dispose()
+    with engine().connect() as conn:
+        dim: int | None = conn.execute(query, {"table": table}).scalar()
+    return dim
 
 
 def check_dimension(table: str, table_dim: int | None, model: str, embedding_dim: int) -> None:
@@ -79,11 +77,6 @@ PAGES_DDL = [
     " doc_name TEXT NOT NULL REFERENCES filings (doc_name) ON DELETE CASCADE,"
     " page INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY (doc_name, page))",
 ]
-
-
-@cache  # one engine (connection pool) per process
-def engine() -> sa.Engine:
-    return sa.create_engine(get_settings().database_url)
 
 
 def write_filing(doc_name: str, pages: dict[int, str], exhibit_cutoff: int | None) -> None:
@@ -208,15 +201,11 @@ def list_filings() -> list[dict[str, Any]]:
         return []
 
 
-def ensure_extension(database_url: str) -> None:
+def ensure_extension() -> None:
     """Create the pgvector extension if it is missing (db/init.sql does it for docker compose;
     a bare Postgres, like a CI service container, needs it done here)."""
-    engine = sa.create_engine(database_url)
-    try:
-        with engine.begin() as conn:
-            conn.execute(sa.text("CREATE EXTENSION IF NOT EXISTS vector"))
-    finally:
-        engine.dispose()
+    with engine().begin() as conn:
+        conn.execute(sa.text("CREATE EXTENSION IF NOT EXISTS vector"))
 
 
 def embedding_service() -> Embeddings:
@@ -229,14 +218,15 @@ def embedding_service() -> Embeddings:
 def get_store() -> PGVectorStore:
     """Return the vector store for the configured table, creating the table if needed."""
     settings = get_settings()
-    ensure_extension(settings.database_url)
-    table_dim = table_dimension(settings.database_url, settings.table)
+    ensure_extension()
+    table_dim = table_dimension(settings.table)
     check_dimension(settings.table, table_dim, settings.embedding_model, settings.embedding_dim)
-    engine = PGEngine.from_connection_string(url=settings.database_url)
+    # PGVectorStore runs on an async SQLAlchemy engine, so it keeps a pool of its own
+    pg_engine = PGEngine.from_connection_string(url=settings.database_url)
     if table_dim is None:  # the table does not exist yet
         columns: list[Column | ColumnDict] = [*METADATA_COLUMNS]
         try:
-            engine.init_vectorstore_table(
+            pg_engine.init_vectorstore_table(
                 table_name=settings.table,
                 vector_size=settings.embedding_dim,
                 metadata_columns=columns,
@@ -244,9 +234,9 @@ def get_store() -> PGVectorStore:
         except sa.exc.ProgrammingError as e:  # DuplicateTable: another process created it
             if not isinstance(e.orig, psycopg.errors.DuplicateTable):
                 raise
-    ensure_filter_index(settings.database_url, settings.table)
+    ensure_filter_index(settings.table)
     return PGVectorStore.create_sync(
-        engine=engine,
+        engine=pg_engine,
         table_name=settings.table,
         embedding_service=embedding_service(),
         metadata_columns=[c.name for c in METADATA_COLUMNS],
