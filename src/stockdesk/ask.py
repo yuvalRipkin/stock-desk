@@ -10,8 +10,8 @@ import argparse
 import sys
 
 from stockdesk import agent, rag
+from stockdesk.answering import AnswerError
 from stockdesk.config import get_settings
-from stockdesk.rag import RagError
 
 
 def format_tool_call(i: int, call: agent.ToolCall) -> str:
@@ -44,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
             result = agent.answer(args.question, args.doc)
         else:
             result = rag.answer(args.question, args.doc, args.k)
-    except RagError as e:
+    except AnswerError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
 

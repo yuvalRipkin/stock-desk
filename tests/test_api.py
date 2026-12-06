@@ -13,9 +13,9 @@ from langchain_core.messages import AIMessage
 
 from stockdesk import rag
 from stockdesk.agent import graph
+from stockdesk.answering import FilingNotFound
 from stockdesk.api import app as api
 from stockdesk.api.schemas import AskResponse, ErrorResponse
-from stockdesk.store import FilingNotIngested
 
 RAG_ANSWER = "Figures:\n- Revenue: $23,601 million (page 47; page 99)\n\nAnswer: $23,601 million."
 
@@ -57,7 +57,7 @@ def fake_retriever(question: str, doc_name: str | None, k: int | None) -> list[D
 
 def check_filing(doc_name: str) -> int | None:
     if doc_name != "AMD_2022_10K":
-        raise FilingNotIngested(doc_name)
+        raise FilingNotFound(doc_name)
     return 108
 
 

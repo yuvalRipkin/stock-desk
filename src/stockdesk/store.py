@@ -12,6 +12,7 @@ from langchain_core.embeddings import Embeddings
 from langchain_openai import OpenAIEmbeddings
 from langchain_postgres import Column, ColumnDict, PGEngine, PGVectorStore
 
+from stockdesk.answering import FilingNotFound
 from stockdesk.config import get_settings
 
 METADATA_COLUMNS = [Column("doc_name", "TEXT"), Column("page", "INTEGER")]
@@ -80,10 +81,6 @@ PAGES_DDL = [
 ]
 
 
-class FilingNotIngested(RuntimeError):
-    """The filing has no row in the filings table: its pages were never written."""
-
-
 @cache  # one engine (connection pool) per process
 def engine() -> sa.Engine:
     return sa.create_engine(get_settings().database_url)
@@ -111,12 +108,12 @@ def write_filing(doc_name: str, pages: dict[int, str], exhibit_cutoff: int | Non
             )
 
 
-def _missing(doc_name: str) -> FilingNotIngested:
-    return FilingNotIngested(f"no pages stored for '{doc_name}'. Run `make ingest`.")
+def _missing(doc_name: str) -> FilingNotFound:
+    return FilingNotFound(f"no pages stored for '{doc_name}'. Run `make ingest`.")
 
 
 def read_exhibit_cutoff(doc_name: str) -> int | None:
-    """The filing's first exhibit page, or None if it has none. Raises FilingNotIngested."""
+    """The filing's first exhibit page, or None if it has none. Raises FilingNotFound."""
     try:
         with engine().connect() as conn:
             row = conn.execute(
@@ -132,7 +129,7 @@ def read_exhibit_cutoff(doc_name: str) -> int | None:
 
 
 def read_pages(doc_name: str, pages: list[int] | None = None) -> dict[int, str]:
-    """Text of the filing's pages (all, or those listed), keyed by page. Raises FilingNotIngested
+    """Text of the filing's pages (all, or those listed), keyed by page. Raises FilingNotFound
     if the filing was never ingested."""
     query = "SELECT page, text FROM filing_pages WHERE doc_name = :doc"
     params: dict[str, Any] = {"doc": doc_name}

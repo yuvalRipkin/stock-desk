@@ -37,6 +37,7 @@ import openai
 
 from stockdesk import agent, rag
 from stockdesk.answer_format import is_refusal
+from stockdesk.answering import build_context
 from stockdesk.config import get_settings
 from stockdesk.cost import cost_usd
 from stockdesk.data import ROOT, SPLITS, dataset_info
@@ -47,7 +48,6 @@ from stockdesk.evals.judge import judge
 from stockdesk.evals.metrics import METRICS_VERSION, distinct_pages, evidence_hit, page_hit
 from stockdesk.evals.stats import question_cis
 from stockdesk.observability import configure_cli_logging
-from stockdesk.rag import build_context
 from stockdesk.store import get_store
 
 log = logging.getLogger("stockdesk.evals.runner")

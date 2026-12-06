@@ -32,9 +32,9 @@ from langgraph.graph.message import add_messages
 
 from stockdesk import observability as obs
 from stockdesk.agent.calculate import calculate_tool
+from stockdesk.answering import AnswerError, FilingNotFound, build_context
 from stockdesk.config import get_settings
 from stockdesk.prompts import AGENT_LIMIT_MESSAGE, AGENT_PROMPT
-from stockdesk.rag import FilingNotFound, RagError, build_context
 from stockdesk.retrieval import get_retriever
 from stockdesk.timing import elapsed_ms, recording
 
@@ -278,9 +278,9 @@ def answer(question: str, doc_name: str, llm: Any = None) -> AgentResult:
     builds one at startup); by default one is built per call from the settings."""
     settings = get_settings()
     if not settings.llm_model:
-        raise RagError("LLM_MODEL is not set. Add LLM_MODEL=<model name> to .env.")
+        raise AnswerError("LLM_MODEL is not set. Add LLM_MODEL=<model name> to .env.")
     if not doc_name:  # an empty doc_name would search every filing
-        raise RagError("the agent needs a doc_name: it only searches the question's filing")
+        raise AnswerError("the agent needs a doc_name: it only searches the question's filing")
 
     if llm is None:
         llm = ChatOpenAI(

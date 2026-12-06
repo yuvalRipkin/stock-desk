@@ -6,11 +6,11 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from stockdesk import agent
 from stockdesk.agent import graph
+from stockdesk.answering import AnswerError
 from stockdesk.evals import runner
 from stockdesk.evals.dataset import EvalCase
 from stockdesk.evals.judge import Verdict
 from stockdesk.prompts import AGENT_LIMIT_MESSAGE, AGENT_PROMPT
-from stockdesk.rag import RagError
 
 
 def reply(
@@ -192,7 +192,7 @@ def test_search_tool_schema_has_no_doc_parameter():
 
 @pytest.mark.parametrize("doc_name", ["", None])
 def test_an_empty_doc_name_is_refused_rather_than_searching_every_filing(run, doc_name):
-    with pytest.raises(RagError, match="doc_name"):
+    with pytest.raises(AnswerError, match="doc_name"):
         run([], doc_name=doc_name)
 
 
@@ -276,7 +276,7 @@ def test_bad_tool_calls_get_an_error_reply_not_a_crash(run):
 
 def test_a_filing_with_no_chunks_raises(run, monkeypatch):
     monkeypatch.setattr(graph, "get_retriever", lambda name: lambda q, d, k: [])
-    with pytest.raises(RagError, match="no chunks"):
+    with pytest.raises(AnswerError, match="no chunks"):
         run([reply("", ("search_filings", {"query": "revenue"}))])
 
 

@@ -38,6 +38,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from stockdesk import agent, rag
 from stockdesk import observability as obs
 from stockdesk.answer_format import cited_pages, final_answer
+from stockdesk.answering import AnswerError, FilingNotFound
 from stockdesk.api.schemas import (
     AskRequest,
     AskResponse,
@@ -50,7 +51,6 @@ from stockdesk.api.schemas import (
 from stockdesk.config import get_settings
 from stockdesk.cost import cost_usd
 from stockdesk.store import (
-    FilingNotIngested,
     database_ok,
     get_store,
     list_filings,
@@ -124,7 +124,7 @@ def answer_question(question: str, doc_name: str, mode: str, llm: Any) -> dict[s
             result = agent.answer(question, doc_name, llm=llm)
         else:
             result = rag.answer(question, doc_name, llm=llm)
-    except (FilingNotIngested, rag.FilingNotFound):
+    except FilingNotFound:
         raise ApiError(
             404, "not_found", f"unknown doc_name {doc_name!r}; see GET /filings"
         ) from None
@@ -134,7 +134,7 @@ def answer_question(question: str, doc_name: str, mode: str, llm: Any) -> dict[s
         raise ApiError(502, "upstream_error", f"the LLM API failed: {type(e).__name__}") from None
     except sa.exc.OperationalError:
         raise ApiError(503, "unavailable", "the database is unavailable") from None
-    except rag.RagError as e:  # a setup problem, e.g. LLM_MODEL unset
+    except AnswerError as e:  # a setup problem, e.g. LLM_MODEL unset
         raise ApiError(500, "internal_error", str(e)) from None
     pages = list(dict.fromkeys(d.metadata["page"] for d in result.docs))
     return {
