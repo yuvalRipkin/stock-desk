@@ -44,6 +44,7 @@ What exists today:
 | `retrieval/` | vector search on one filing (`naive`), full-page expansion (`expand`), exhibit filter |
 | `rag.py`, `agent/` | the two answering modes; both take an optional shared chat model |
 | `api/` | FastAPI service: `/ask`, `/health`, `/filings`, one error body |
+| `answer_format.py` | reads the final "Answer:" line, refusals and page citations; shared by the service and the evals |
 | `evals/` | runner (concurrent), metrics, judge, groundedness, paired stats, judge validation, CI gate |
 | `observability.py`, `cost.py` | JSON logging and spans; the price table |
 

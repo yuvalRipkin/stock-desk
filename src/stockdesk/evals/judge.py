@@ -4,8 +4,8 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
+from stockdesk.answer_format import is_refusal
 from stockdesk.config import get_settings
-from stockdesk.evals.metrics import is_refusal
 from stockdesk.prompts import JUDGE_PROMPT
 
 

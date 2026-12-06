@@ -1,6 +1,6 @@
 """Prompts for the RAG pipeline and the eval judge. No imports, so evals stay light."""
 
-# The model's refusal reply. evals.metrics.is_refusal detects it, so keep it defined only here.
+# The model's refusal reply. answer_format.is_refusal detects it, so keep it defined only here.
 REFUSAL_PHRASE = "Not found in the filing"
 
 PROMPT = f"""You are a financial analyst answering questions about a company's SEC filing.

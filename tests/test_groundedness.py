@@ -2,12 +2,7 @@
 
 import pytest
 
-from stockdesk.evals.groundedness import (
-    answer_figures,
-    check_record,
-    cited_pages,
-    summarize,
-)
+from stockdesk.evals.groundedness import answer_figures, check_record, summarize
 from stockdesk.evals.runner import QuestionRecord, summarize_run
 
 PAGES = {
@@ -146,12 +141,6 @@ def test_citation_without_figures_only_needs_a_retrieved_page():
 
     assert g["figure_on_cited_page"] is None
     assert not g["flagged"]
-
-
-def test_cited_pages_parses_ranges_and_lists():
-    pages, _ = cited_pages("(page 3) and (pages 47-49, 52 and 60); see p. 7")
-
-    assert pages == [3, 47, 48, 49, 52, 60, 7]
 
 
 # tool claims

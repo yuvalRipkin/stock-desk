@@ -5,7 +5,7 @@ from langchain_core.documents import Document
 from langchain_core.messages import AIMessage
 
 from stockdesk import rag
-from stockdesk.evals.metrics import is_refusal
+from stockdesk.answer_format import is_refusal
 from stockdesk.prompts import ANSWER_PROMPTS, PROMPT, PROMPT_V2, REFUSAL_PHRASE
 
 

@@ -37,6 +37,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from stockdesk import agent, rag
 from stockdesk import observability as obs
+from stockdesk.answer_format import cited_pages, final_answer
 from stockdesk.api.schemas import (
     AskRequest,
     AskResponse,
@@ -48,9 +49,6 @@ from stockdesk.api.schemas import (
 )
 from stockdesk.config import get_settings
 from stockdesk.cost import cost_usd
-from stockdesk.evals.groundedness import cited_pages
-from stockdesk.evals.metrics import FINAL_ANSWER_LINE, is_refusal
-from stockdesk.prompts import REFUSAL_PHRASE
 from stockdesk.store import (
     FilingNotIngested,
     database_ok,
@@ -108,15 +106,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 # --- answering --------------------------------------------------------------------------------
-
-
-def final_answer(answer: str) -> str | None:
-    """The text of the answer's last "Answer:" line, the refusal phrase, or None."""
-    if is_refusal(answer):
-        return REFUSAL_PHRASE
-    lines = [line for line in answer.splitlines() if line.strip()]
-    match = FINAL_ANSWER_LINE.match(lines[-1]) if lines else None
-    return match.group(1).strip() if match else None
 
 
 def citations(answer: str, doc_name: str, retrieved: list[int]) -> list[Citation]:

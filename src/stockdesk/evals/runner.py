@@ -36,6 +36,7 @@ from typing import Any
 import openai
 
 from stockdesk import agent, rag
+from stockdesk.answer_format import is_refusal
 from stockdesk.config import get_settings
 from stockdesk.cost import cost_usd
 from stockdesk.data import ROOT, SPLITS, dataset_info
@@ -43,13 +44,7 @@ from stockdesk.evals.dataset import EvalCase, load_cases
 from stockdesk.evals.groundedness import GROUNDEDNESS_METRICS, check_record
 from stockdesk.evals.groundedness import summarize as summarize_groundedness
 from stockdesk.evals.judge import judge
-from stockdesk.evals.metrics import (
-    METRICS_VERSION,
-    distinct_pages,
-    evidence_hit,
-    is_refusal,
-    page_hit,
-)
+from stockdesk.evals.metrics import METRICS_VERSION, distinct_pages, evidence_hit, page_hit
 from stockdesk.evals.stats import question_cis
 from stockdesk.observability import configure_cli_logging
 from stockdesk.rag import build_context

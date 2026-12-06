@@ -48,6 +48,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from stockdesk.answer_format import cited_pages
+
 SCALES = {
     "thousand": 1e3,
     "k": 1e3,
@@ -67,10 +69,6 @@ GLUED_SUFFIX = re.compile(r"(thousand|million|billion|trillion|mn|bn|tn|[kmbx])(
 # After optional spaces: a percent sign or word, then an optional scale word.
 PERCENT = re.compile(r"\s*(\\?%|percent(age points?)?\b|pp\b)", re.I)
 SCALE_WORD = re.compile(r"\s*(thousand|million|billion|trillion)s?\b", re.I)
-# Page citations: "page 12", "pages 12, 14", "pages 12 and 14", "pp. 47-48", "page 5; page 9".
-CITATION = re.compile(
-    r"\b(?:pages?|pp?\.)\s*(\d{1,4}(?:\s*(?:,|and|&|-|–|to)\s*\d{1,4}(?![\d,.]\d))*)", re.I
-)
 LIST_ITEM = re.compile(r"^[\s>#*-]*$")  # what may precede a list number on its line
 # A claim about the calculate tool (the verb "calculate" in prose is not one).
 TOOL_CLAIM = re.compile(
@@ -141,20 +139,6 @@ def extract_numbers(text: str) -> list[Number]:
             )
         )
     return numbers
-
-
-def cited_pages(answer: str) -> tuple[list[int], list[tuple[int, int]]]:
-    """The pages the answer cites (in order, once each) and the character spans of the citations."""
-    pages: list[int] = []
-    spans = []
-    for m in CITATION.finditer(answer):
-        spans.append(m.span(1))
-        for part in re.split(r"\s*(?:,|and|&)\s*", m.group(1)):
-            bounds = [int(x) for x in re.split(r"\s*(?:-|–|to)\s*", part) if x]
-            if len(bounds) == 2 and 0 <= bounds[1] - bounds[0] <= 10:
-                bounds = list(range(bounds[0], bounds[1] + 1))
-            pages += [p for p in bounds if p not in pages]
-    return pages, spans
 
 
 def _is_year(n: Number, answer: str) -> bool:
