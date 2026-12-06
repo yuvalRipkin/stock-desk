@@ -6,7 +6,13 @@ from pydantic import BaseModel, Field
 
 from stockdesk.answer_format import is_refusal
 from stockdesk.config import get_settings
-from stockdesk.prompts import JUDGE_PROMPT
+from stockdesk.prompts import JUDGE_PROMPTS
+
+# The judge's prompt version, recorded in results files and beside re-judged verdicts.
+#   1: prompts.JUDGE_PROMPT, every results file up to 025.
+#   2: prompts.JUDGE_PROMPT_V2: figures equal up to rounding, units or format; yes/no and
+#      judgment questions need the same conclusion and no materially wrong supporting figure.
+JUDGE_VERSION = 2
 
 
 class Verdict(BaseModel):
@@ -17,8 +23,8 @@ class Verdict(BaseModel):
 REFUSAL_VERDICT = Verdict(correct=False, reason="The answer is a refusal.")
 
 
-def judge(question: str, gold_answer: str, answer: str) -> Verdict:
-    """Grade `answer` against `gold_answer` with JUDGE_MODEL.
+def judge(question: str, gold_answer: str, answer: str, version: int = JUDGE_VERSION) -> Verdict:
+    """Grade `answer` against `gold_answer` with JUDGE_MODEL and judge prompt `version`.
 
     Refusals are graded incorrect without calling the LLM, so they are free and deterministic.
     """
@@ -31,7 +37,7 @@ def judge(question: str, gold_answer: str, answer: str) -> Verdict:
     ).with_structured_output(Verdict)
     verdict = llm.invoke(
         [
-            SystemMessage(JUDGE_PROMPT),
+            SystemMessage(JUDGE_PROMPTS[version]),
             HumanMessage(
                 f"Question: {question}\n\nGold answer: {gold_answer}\n\nCandidate answer: {answer}"
             ),

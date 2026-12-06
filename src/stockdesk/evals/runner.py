@@ -50,7 +50,7 @@ from stockdesk.data import ROOT, SPLITS, dataset_info
 from stockdesk.evals.dataset import EvalCase, load_cases
 from stockdesk.evals.groundedness import GROUNDEDNESS_METRICS, check_record
 from stockdesk.evals.groundedness import summarize as summarize_groundedness
-from stockdesk.evals.judge import judge
+from stockdesk.evals.judge import JUDGE_VERSION, judge
 from stockdesk.evals.metrics import METRICS_VERSION, distinct_pages, evidence_hit, page_hit
 from stockdesk.evals.stats import question_cis
 from stockdesk.observability import configure_cli_logging, configure_tracing, shutdown_tracing
@@ -528,6 +528,7 @@ def main(argv: list[str] | None = None) -> int:
         "timestamp": started.isoformat(),
         "config": config,
         "metrics_version": METRICS_VERSION,
+        "judge_version": JUDGE_VERSION,  # absent before v2: those files were judged by v1
         "git": git,
         "data": dataset_info(),  # pinned FinanceBench commit and the questions file's sha256
         "split": args.split,

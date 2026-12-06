@@ -73,3 +73,29 @@ def test_judge_prompt_grades_the_substantive_part_of_hedged_answers() -> None:
 
     assert "only says it was not found is incorrect" in JUDGE_PROMPT
     assert "judge the substantive answer" in JUDGE_PROMPT
+
+
+def test_judge_v1_prompt_is_unchanged_and_v2_is_the_default(chat_model: MagicMock) -> None:
+    import hashlib
+
+    from stockdesk.evals.judge import JUDGE_VERSION
+    from stockdesk.prompts import JUDGE_PROMPT, JUDGE_PROMPT_V2
+
+    # v1 graded every results file up to 025; it must stay byte for byte what it was
+    sha = hashlib.sha256(JUDGE_PROMPT.encode()).hexdigest()
+    assert sha == V1_JUDGE_PROMPT_SHA256
+    assert JUDGE_VERSION == 2
+    judge(QUESTION, GOLD, ANSWER)
+    assert JUDGE_PROMPT_V2 in prompt_text(chat_model)
+    judge(QUESTION, GOLD, ANSWER, version=1)
+    assert JUDGE_PROMPT in prompt_text(chat_model)
+
+
+def test_v2_prompt_states_the_format_and_judgment_rules() -> None:
+    from stockdesk.prompts import JUDGE_PROMPT_V2
+
+    for rule in ('"0.0142" = "1.42%"', '"approximately"', "materially wrong", "Yes/no"):
+        assert rule in JUDGE_PROMPT_V2
+
+
+V1_JUDGE_PROMPT_SHA256 = "a1d58d0001f0292cce93e53e7dffe61da153cb2a1f51159e31deae808ed1fb1e"

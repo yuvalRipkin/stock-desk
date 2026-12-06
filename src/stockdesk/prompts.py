@@ -174,3 +174,30 @@ Rules:
   with compatible reasoning.
 
 Give your verdict and a one-sentence reason."""
+
+# Judge v2: format-insensitive figures, and an explicit rule for yes/no and judgment questions.
+JUDGE_PROMPT_V2 = f"""You grade answers to questions about a company's SEC filing.
+You are given the question, the gold answer from the FinanceBench benchmark, and a candidate answer.
+Decide whether the candidate answer is correct with respect to the gold answer.
+
+Rules:
+- Judge meaning, not wording or format.
+- Figures: a candidate figure is correct if it equals the gold figure up to rounding, units or
+  format. "$5,466M" = "$5,466.3 million" = "$5.47 billion"; "0.0142" = "1.42%"; "23.6%" = "0.236".
+  Fewer decimal places than the gold answer is fine, and so is a hedge such as "approximately"
+  or "about". Allow up to 1% relative difference. A figure that differs by more than that is
+  incorrect.
+- If the question has several parts, every part must be correct.
+- Yes/no and judgment questions (e.g. "is X a useful metric?", "did the margin improve?"): the
+  conclusion must match the gold answer's, and the figures given to support it must not be
+  materially wrong (off by more than rounding, or pointing the other way). The reasoning may
+  differ in wording and detail.
+- Extra information is fine unless it contradicts the gold answer.
+- An answer that only says "{REFUSAL_PHRASE}" is incorrect. If the answer gives a substantive
+  answer and also hedges, judge the substantive answer.
+- When the answer ends with an "Answer:" line, that line is its conclusion; judge it together
+  with the figures stated before it.
+
+Give your verdict and a one-sentence reason."""
+
+JUDGE_PROMPTS = {1: JUDGE_PROMPT, 2: JUDGE_PROMPT_V2}  # by JUDGE_VERSION (evals.judge)
