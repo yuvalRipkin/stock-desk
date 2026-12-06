@@ -4,9 +4,9 @@ import pytest
 from langchain_core.documents import Document
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
-from stockdesk import agent
+from stockdesk import agent, prompts, routing
 from stockdesk.agent import graph
-from stockdesk.answering import AnswerError
+from stockdesk.answering import AnswerError, FilingNotFound
 from stockdesk.evals import runner
 from stockdesk.evals.dataset import EvalCase
 from stockdesk.evals.judge import Verdict
@@ -35,14 +35,20 @@ def reply(
 class ScriptedLLM:
     """Returns the scripted replies in order; records (tool_choice, messages) for each call."""
 
-    def __init__(self, replies: list[AIMessage], events: list | None = None):
+    def __init__(
+        self,
+        replies: list[AIMessage],
+        events: list | None = None,
+        tools: tuple[str, ...] = ("search_filings", "calculate"),
+    ):
+        self.tools = list(tools)  # the tool names bind_tools must receive
         self.replies = list(replies)
         self.calls: list[tuple[str | None, list]] = []
         self.events = events if events is not None else []  # shared with the fake search
         self.bound: list = []  # the tool schemas of each bind_tools call
 
     def bind_tools(self, tools, tool_choice=None):
-        assert [t["function"]["name"] for t in tools] == ["search_filings", "calculate"]
+        assert [t["function"]["name"] for t in tools] == self.tools
         self.bound.append(tools)
         llm = self
 
@@ -82,9 +88,13 @@ def run(monkeypatch: pytest.MonkeyPatch):
     def _run(
         replies: list[AIMessage],
         max_steps: int = 6,
-        doc_name: str = "DOC",
+        doc_name: str | None = "DOC",
+        routed=None,
     ):
-        llm = ScriptedLLM(replies, events)
+        tools = ("search_filings", "calculate")
+        if doc_name is None:
+            tools = ("find_filings", "search_filings", "calculate")
+        llm = ScriptedLLM(replies, events, tools)
         settings = graph.get_settings().model_copy(
             update={
                 "llm_model": "fake-model",
@@ -94,7 +104,7 @@ def run(monkeypatch: pytest.MonkeyPatch):
         )
         monkeypatch.setattr(graph, "get_settings", lambda: settings)
         monkeypatch.setattr(graph, "ChatOpenAI", lambda **kw: llm)
-        result = agent.answer("What was revenue?", doc_name)
+        result = agent.answer("What was revenue?", doc_name, routed=routed)
         assert not llm.replies, "the agent stopped before using every scripted reply"
         return result, llm, searches
 
@@ -193,6 +203,107 @@ def test_search_tool_schema_has_no_doc_parameter():
 def test_an_empty_doc_name_is_refused(run):
     with pytest.raises(AnswerError, match="doc_name"):
         run([], doc_name="")
+
+
+# --- open setting (no doc_name) ----------------------------------------------------------------
+
+CATALOG = [
+    {"doc_name": d}
+    for d in ("AMD_2015_10K", "AMD_2022_10K", "BOEING_2022_10K", "AMERICANEXPRESS_2022_10K")
+]
+
+
+@pytest.fixture
+def catalog(monkeypatch):
+    monkeypatch.setattr(routing, "list_filings", lambda: CATALOG)
+
+
+def test_open_setting_finds_then_searches_several_filings(run, catalog):
+    result, llm, searches = run(
+        [
+            reply("", ("find_filings", {"company": "Advanced Micro Devices", "year": None})),
+            reply(
+                "",
+                ("search_filings", {"query": "revenue", "doc_name": "AMD_2022_10K"}),
+                ("search_filings", {"query": "revenue", "doc_name": "AMD_2015_10K"}),
+            ),
+            reply("Answer: up (AMD_2022_10K, page 20)"),
+        ],
+        doc_name=None,
+    )
+
+    found = tool_messages(llm.calls[1][1])[0].content
+    assert found == "AMD_2015_10K: AMD, 10-K, fiscal 2015\nAMD_2022_10K: AMD, 10-K, fiscal 2022"
+    assert [doc for _, doc, _ in searches] == ["AMD_2022_10K", "AMD_2015_10K"]
+    assert {d.metadata["doc_name"] for d in result.docs} == {"AMD_2022_10K", "AMD_2015_10K"}
+    assert [c.name for c in result.tool_calls] == [
+        "find_filings",
+        "search_filings",
+        "search_filings",
+    ]
+    assert result.timing["searches"] == 2
+    assert llm.bound == [graph.OPEN_TOOLS, graph.OPEN_TOOLS]
+    system = llm.calls[0][1][0].content
+    assert system == prompts.agent_open_prompt(None) and "find_filings" in system
+
+
+def test_open_setting_searches_the_routed_filing_by_default(run, catalog):
+    routed = routing.parse_doc_name("BOEING_2022_10K")
+    _, llm, searches = run(
+        [
+            reply("", ("search_filings", {"query": "backlog", "doc_name": None})),
+            reply("Answer: x"),
+        ],
+        doc_name=None,
+        routed=routed,
+    )
+    assert [doc for _, doc, _ in searches] == ["BOEING_2022_10K"]
+    assert "BOEING_2022_10K: Boeing, 10-K, fiscal 2022" in llm.calls[0][1][0].content
+
+
+def test_open_setting_errors_go_back_to_the_model(run, catalog, monkeypatch):
+
+    def unknown_is_missing(name):
+        def search(q, doc_name, k):
+            if doc_name == "NOPE_2022_10K":
+                raise FilingNotFound(doc_name)
+            return [Document(page_content="x", metadata={"doc_name": doc_name, "page": 1})]
+
+        return search
+
+    monkeypatch.setattr(graph, "get_retriever", unknown_is_missing)
+    _, llm, _ = run(
+        [
+            reply(
+                "",
+                ("search_filings", {"query": "revenue", "doc_name": None}),  # no default
+                ("search_filings", {"query": "revenue", "doc_name": "NOPE_2022_10K"}),
+                ("find_filings", {"company": "Initech", "year": None}),
+                ("find_filings", {"company": "Boeing", "year": 2019}),
+            ),
+            reply("Answer: x"),
+        ],
+        doc_name=None,
+    )
+    replies = [m.content for m in tool_messages(llm.calls[-1][1])]
+    assert replies[0] == "Error: pass a doc_name; find_filings lists them."
+    assert replies[1] == "Error: unknown doc_name 'NOPE_2022_10K'; find_filings lists them."
+    assert replies[2].startswith("No company matches 'Initech'. Companies with filings: AMD,")
+    assert replies[3] == (
+        "No filing for fiscal 2019; all filings of the company:\n"
+        "BOEING_2022_10K: Boeing, 10-K, fiscal 2022"
+    )
+
+
+def test_find_filings_is_unknown_in_the_given_setting(run):
+    _, llm, _ = run([reply("", ("find_filings", {"company": "AMD", "year": 2022})), reply("A")])
+    content = tool_messages(llm.calls[-1][1])[0].content
+    assert content == "Error: unknown tool 'find_filings'; use search_filings or calculate."
+
+
+def test_doc_name_and_routed_are_exclusive(run):
+    with pytest.raises(AnswerError, match="not both"):
+        run([], routed=routing.parse_doc_name("AMD_2022_10K"))
 
 
 # --- step limit ---------------------------------------------------------------------------------

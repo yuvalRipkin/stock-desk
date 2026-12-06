@@ -209,6 +209,34 @@ def test_ask_without_doc_name_routes_the_question(client):
     assert (body.input_tokens, body.cached_input_tokens, body.output_tokens) == (4100, 1000, 210)
 
 
+def test_routed_agent_may_search_other_filings(client):
+    replies = [
+        AIMessage(
+            content="",
+            tool_calls=[
+                {"name": "search_filings", "args": {"query": "r", "doc_name": None}, "id": "c1"},
+                {
+                    "name": "search_filings",
+                    "args": {"query": "r", "doc_name": "AMD_2015_10K"},
+                    "id": "c2",
+                },
+            ],
+            usage_metadata=usage(500, 20),
+        ),
+        AIMessage(content="Up (page 66).\nAnswer: up", usage_metadata=usage(900, 40)),
+    ]
+    route = FilingQuery(company="AMD", fiscal_year=2022, quarter=None, report_type=None)
+    c = client(FakeChat(replies, route=route))
+
+    response = c.post("/ask", json={"question": "AMD revenue vs 2015?", "mode": "agent"})
+
+    body = AskResponse.model_validate(response.json())
+    assert body.doc_name == "AMD_2022_10K"
+    assert body.filings_searched == ["AMD_2022_10K", "AMD_2015_10K"]
+    assert body.pages_retrieved == [47, 66]  # AMD_2022_10K's pages only
+    assert (body.input_tokens, body.output_tokens) == (1500, 70)
+
+
 def test_ask_with_doc_name_does_not_route(client):
     reply = AIMessage(content="Answer: 1", usage_metadata=usage(1, 1))
     body = ask(client(FakeChat([reply]))).json()  # FakeChat has no route: routing would fail

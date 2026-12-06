@@ -47,7 +47,9 @@ class AskResponse(BaseModel):
     answer: str  # the model's full reply
     final_answer: str | None  # the "Answer:" line's text, or the refusal; None if neither
     citations: list[Citation]  # pages the answer cites that were retrieved, in citation order
-    pages_retrieved: list[int]  # in retrieval order (the agent: every search, first seen)
+    pages_retrieved: list[int]  # doc_name's, in retrieval order (agent: every search, first seen)
+    # doc_name first, then any other filing the agent searched (only routed questions)
+    filings_searched: list[str]
     input_tokens: int | None  # includes cached_input_tokens; and the routing call, if any
     cached_input_tokens: int | None
     output_tokens: int | None

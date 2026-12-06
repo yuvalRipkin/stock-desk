@@ -72,6 +72,48 @@ only because the question asks for a judgment.
 Cite page numbers as (page 12) or (pages 12, 14)."""
 AGENT_PROMPT = _AGENT_INTRO + _AGENT_SEARCH + _AGENT_CALCULATE + _AGENT_FORMAT + _AGENT_CLOSING
 
+# The open setting: no filing is given; the agent finds it, and may search several.
+_AGENT_OPEN_INTRO = """You are a financial analyst answering questions about US public companies'
+SEC filings. You have three tools:
+- find_filings(company, year): lists a company's filings with their doc_name, report type and
+  fiscal period.
+- search_filings(query, doc_name): searches one filing and returns matching pages with page
+  numbers.
+- calculate(expression): evaluates arithmetic, e.g. "(14694 - 13520) / 13520 * 100".
+You have a limited number of tool calls.
+
+How to work:
+"""
+_AGENT_OPEN_ROUTED = """\
+- The question was matched automatically to this filing: {filing}. search_filings searches it
+  when doc_name is null. If the question needs another filing (another company, year or report),
+  or more than one, use find_filings and pass each filing's doc_name.
+"""
+_AGENT_OPEN_FIND = """\
+- First find the filing the question is about with find_filings (a fiscal year's 10-K unless
+  the question names a quarter or another report; the latest one if it names no year). If it
+  needs more than one filing, search each.
+"""
+_AGENT_OPEN_CITE = """
+When you used more than one filing, name the filing in each citation, e.g.
+(AMD_2022_10K, page 12)."""
+
+
+def agent_open_prompt(routed: str | None) -> str:
+    """The agent's system prompt in the open setting; routed: the filing the question was
+    matched to (FilingInfo.describe()), or None."""
+    where = _AGENT_OPEN_ROUTED.format(filing=routed) if routed else _AGENT_OPEN_FIND
+    return (
+        _AGENT_OPEN_INTRO
+        + where
+        + _AGENT_SEARCH
+        + _AGENT_CALCULATE
+        + _AGENT_FORMAT
+        + _AGENT_CLOSING
+        + _AGENT_OPEN_CITE
+    )
+
+
 # Sent to the agent when it has used all its tool calls; it then answers without tools.
 AGENT_LIMIT_MESSAGE = """You have used all your tool calls. Do not call any more tools.
 Answer now from the pages you have, in the format above, ending with the "Answer:" line."""

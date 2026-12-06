@@ -143,7 +143,9 @@ def answer_question(question: str, doc_name: str | None, mode: str, llm: Any) ->
             assert resolution.filing is not None
             doc_name = resolution.filing.doc_name
         read_exhibit_cutoff(doc_name)  # 404 before any answering call if the filing is unknown
-        if mode == "agent":
+        if mode == "agent" and resolution is not None:  # open setting: may search others
+            result = agent.answer(question, None, llm=llm, routed=resolution.filing)
+        elif mode == "agent":
             result = agent.answer(question, doc_name, llm=llm)
         else:
             result = rag.answer(question, doc_name, llm=llm)
@@ -159,7 +161,10 @@ def answer_question(question: str, doc_name: str | None, mode: str, llm: Any) ->
         raise ApiError(503, "unavailable", "the database is unavailable") from None
     except AnswerError as e:  # a setup problem, e.g. LLM_MODEL unset
         raise ApiError(500, "internal_error", str(e)) from None
-    pages = list(dict.fromkeys(d.metadata["page"] for d in result.docs))
+    searched = list(dict.fromkeys([doc_name, *(d.metadata["doc_name"] for d in result.docs)]))
+    pages = list(
+        dict.fromkeys(d.metadata["page"] for d in result.docs if d.metadata["doc_name"] == doc_name)
+    )
     routed = resolution.filing if resolution is not None else None
 
     def plus(tokens: int | None, field: str) -> int | None:
@@ -174,6 +179,7 @@ def answer_question(question: str, doc_name: str | None, mode: str, llm: Any) ->
         "final_answer": final_answer(result.answer),
         "citations": citations(result.answer, doc_name, pages),
         "pages_retrieved": pages,
+        "filings_searched": searched,
         "input_tokens": plus(result.input_tokens, "input_tokens"),
         "cached_input_tokens": plus(result.cache_read_tokens, "cache_read_tokens"),
         "output_tokens": plus(result.output_tokens, "output_tokens"),

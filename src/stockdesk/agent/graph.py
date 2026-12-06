@@ -5,8 +5,13 @@ the tool calls the LLM asked for). It ends when the LLM replies without tool cal
 MAX_AGENT_STEPS tool calls, the LLM is told to stop and called once more with tool use turned
 off, so it answers with what it has.
 
-The filing is bound per question: search_filings takes only a query, and every search runs
-on the question's doc_name, whatever arguments the model sends.
+Two settings:
+- Given filing (doc_name passed): the filing is bound per question. search_filings takes only a
+  query, and every search runs on the question's doc_name, whatever arguments the model sends.
+  Tools and prompt are those of experiment 016.
+- Open (no doc_name): the agent also has find_filings(company, year), and search_filings takes
+  a doc_name, so it can pick the filing itself and search several. If the question was routed
+  first (stockdesk.routing), that filing is named in the prompt and is search_filings' default.
 
 Every run records a timing breakdown: each model call, each search (embedding, DB query, page
 loading) and each calculate call.
@@ -31,11 +36,13 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 
 from stockdesk import observability as obs
+from stockdesk import routing
 from stockdesk.agent.calculate import calculate_tool
 from stockdesk.answering import AnswerError, FilingNotFound, build_context
 from stockdesk.config import get_settings
-from stockdesk.prompts import AGENT_LIMIT_MESSAGE, AGENT_PROMPT
+from stockdesk.prompts import AGENT_LIMIT_MESSAGE, AGENT_PROMPT, agent_open_prompt
 from stockdesk.retrieval import get_retriever
+from stockdesk.routing import FilingInfo
 from stockdesk.timing import elapsed_ms, recording
 
 # OpenAI tool schemas. search_filings has no doc_name parameter: the filing is not the model's
@@ -84,6 +91,56 @@ TOOLS = [
         },
     },
 ]
+
+# The open setting: search_filings takes a doc_name, and find_filings lists them.
+FIND_FILINGS_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "find_filings",
+        "description": (
+            "List the ingested filings of a company, each with its doc_name, report type and "
+            "fiscal period. Give a fiscal year to list only that year's filings."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "company": {"type": "string", "description": "Company name or ticker."},
+                "year": {
+                    "type": ["integer", "null"],
+                    "description": "Fiscal year, e.g. 2022; null for every year.",
+                },
+            },
+            "required": ["company", "year"],
+            "additionalProperties": False,
+        },
+    },
+}
+OPEN_SEARCH_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "search_filings",
+        "description": (
+            "Search one filing for pages relevant to a query. Returns the full text of the "
+            "best-matching pages, each headed by its page number."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": TOOLS[0]["function"]["parameters"]["properties"]["query"],  # type: ignore[index]
+                "doc_name": {
+                    "type": ["string", "null"],
+                    "description": (
+                        "The filing to search, as find_filings lists it; null for the filing "
+                        "the question was matched to."
+                    ),
+                },
+            },
+            "required": ["query", "doc_name"],
+            "additionalProperties": False,
+        },
+    },
+}
+OPEN_TOOLS = [FIND_FILINGS_TOOL, OPEN_SEARCH_TOOL, TOOLS[1]]
 
 LIMIT_REACHED = "Not run: tool call limit reached."
 
@@ -136,21 +193,41 @@ def search_filings(query: str, doc_name: str) -> tuple[str, list[Document], dict
     return build_context(docs), docs, timing
 
 
+def find_filings(company: str, year: int | None) -> str:
+    """find_filings' reply: the company's ingested filings (of that year, if it has any)."""
+    filings = routing.catalog()
+    companies = routing.match_companies(company, {f.company for f in filings})
+    if not companies:
+        names = sorted({f.company_name for f in filings})
+        return f"No company matches {company!r}. Companies with filings: {', '.join(names)}."
+    found = sorted((f for f in filings if f.company in companies), key=lambda f: f.doc_name)
+    note = ""
+    if year is not None:
+        same_year = [f for f in found if f.fiscal_year == year]
+        if same_year:
+            found = same_year
+        else:
+            note = f"No filing for fiscal {year}; all filings of the company:\n"
+    return note + "\n".join(f.describe() for f in found)
+
+
 def run_tool(
-    call: Mapping[str, Any], doc_name: str
+    call: Mapping[str, Any], doc_name: str | None, open_setting: bool = False
 ) -> tuple[str, ToolCall, list[Document], list[str]]:
     """Run one tool call; return (reply for the model, record, pages found, queries searched).
 
-    Bad arguments and unknown tools become an "Error: ..." reply, so the model can retry.
+    doc_name: the question's filing (given setting) or search_filings' default (open setting,
+    None if there is none). Bad arguments, unknown tools and, in the open setting, unknown
+    filings become an "Error: ..." reply, so the model can retry.
     """
     start = time.perf_counter()
-    reply, record, docs, queries = _run_tool(call, doc_name)
+    reply, record, docs, queries = _run_tool(call, doc_name, open_setting)
     record.ms = elapsed_ms(start)
     return reply, record, docs, queries
 
 
 def _run_tool(
-    call: Mapping[str, Any], doc_name: str
+    call: Mapping[str, Any], doc_name: str | None, open_setting: bool
 ) -> tuple[str, ToolCall, list[Document], list[str]]:
     name, args = call["name"], call.get("args") or {}
     record = ToolCall(name=name, args=args, pages=[])
@@ -159,10 +236,31 @@ def _run_tool(
         if not isinstance(query, str) or not query.strip():
             reply = "Error: search_filings needs a non-empty query string."
             return reply, record, [], []
-        reply, docs, timing = search_filings(query, doc_name)  # never args["doc_name"]
+        target = doc_name  # given setting: never args["doc_name"]
+        if open_setting:
+            target = args.get("doc_name") or doc_name
+            if not isinstance(target, str):
+                return "Error: pass a doc_name; find_filings lists them.", record, [], []
+        assert target is not None
+        try:
+            reply, docs, timing = search_filings(query, target)
+        except FilingNotFound:
+            if not open_setting:
+                raise  # the caller's filing: an error for the caller, not the model
+            return f"Error: unknown doc_name {target!r}; find_filings lists them.", record, [], []
         record.pages = [d.metadata["page"] for d in docs]
         record.timing = timing
         return reply, record, docs, [query]
+    if name == "find_filings" and open_setting:
+        company, year = args.get("company"), args.get("year")
+        if not isinstance(company, str) or not company.strip():
+            reply = "Error: find_filings needs a company name."
+        elif year is not None and not isinstance(year, int):
+            reply = "Error: year must be a four-digit integer or null."
+        else:
+            reply = find_filings(company, year)
+        record.result = reply
+        return reply, record, [], []
     if name == "calculate":
         expression = args.get("expression")
         if not isinstance(expression, str):
@@ -171,14 +269,21 @@ def _run_tool(
             reply = calculate_tool(expression)
         record.result = reply
         return reply, record, [], []
-    return f"Error: unknown tool {name!r}; use search_filings or calculate.", record, [], []
+    names = (
+        "find_filings, search_filings or calculate"
+        if open_setting
+        else "search_filings or calculate"
+    )
+    return f"Error: unknown tool {name!r}; use {names}.", record, [], []
 
 
-def build_graph(llm: Any, doc_name: str, max_steps: int) -> Any:
-    """The compiled agent graph for one filing. llm is a chat model supporting bind_tools."""
+def build_graph(llm: Any, doc_name: str | None, max_steps: int, open_setting: bool = False) -> Any:
+    """The compiled agent graph. llm is a chat model supporting bind_tools. doc_name: the
+    question's filing, or in the open setting search_filings' default (may be None)."""
     model_name = get_settings().llm_model
-    with_tools = llm.bind_tools(TOOLS)
-    without_tools = llm.bind_tools(TOOLS, tool_choice="none")  # the limit turn: answer only
+    tools_schema = OPEN_TOOLS if open_setting else TOOLS
+    with_tools = llm.bind_tools(tools_schema)
+    without_tools = llm.bind_tools(tools_schema, tool_choice="none")  # the limit turn
 
     def agent(state: AgentState) -> dict[str, Any]:
         start = time.perf_counter()
@@ -205,7 +310,7 @@ def build_graph(llm: Any, doc_name: str, max_steps: int) -> Any:
                 reply = LIMIT_REACHED
             else:
                 with obs.span(obs.TOOL_SPAN, tool=call["name"]) as s:
-                    reply, record, docs, queries = run_tool(call, doc_name)
+                    reply, record, docs, queries = run_tool(call, doc_name, open_setting)
                     obs.set_attributes(s, pages=len(record.pages), ms=record.ms)
                 update["tool_calls"].append(record)
                 update["docs"].extend(docs)
@@ -273,22 +378,38 @@ def unique_pages(docs: list[Document]) -> list[Document]:
     return list(seen.values())
 
 
-def answer(question: str, doc_name: str, llm: Any = None) -> AgentResult:
-    """Answer a question about doc_name with the agent. llm: a chat model to reuse (the service
-    builds one at startup); by default one is built per call from the settings."""
+def answer(
+    question: str,
+    doc_name: str | None = None,
+    llm: Any = None,
+    routed: FilingInfo | None = None,
+) -> AgentResult:
+    """Answer a question with the agent: about doc_name (given setting), or, with doc_name None,
+    finding the filings itself (open setting), starting from `routed` if the question was routed.
+    llm: a chat model to reuse (the service builds one at startup); by default one is built per
+    call from the settings."""
     settings = get_settings()
     if not settings.llm_model:
         raise AnswerError("LLM_MODEL is not set. Add LLM_MODEL=<model name> to .env.")
-    if not doc_name:  # checked before any model call; retrieval refuses it too
-        raise AnswerError("the agent needs a doc_name: it only searches the question's filing")
+    if doc_name is not None and routed is not None:
+        raise AnswerError("pass doc_name (given filing) or routed (open setting), not both")
+    if doc_name == "":  # checked before any model call; retrieval refuses it too
+        raise AnswerError("doc_name is empty: pass a filing, or None to let the agent find it")
 
     if llm is None:
         llm = ChatOpenAI(
             model=settings.llm_model, temperature=0, **settings.openai_client_options()
         )
     max_steps = settings.max_agent_steps
-    graph = build_graph(llm, doc_name, max_steps)
-    messages = [SystemMessage(AGENT_PROMPT), HumanMessage(f"Question: {question}")]
+    open_setting = doc_name is None
+    if open_setting:
+        default = routed.doc_name if routed else None
+        graph = build_graph(llm, default, max_steps, open_setting=True)
+        prompt = agent_open_prompt(routed.describe() if routed else None)
+    else:
+        graph = build_graph(llm, doc_name, max_steps)
+        prompt = AGENT_PROMPT
+    messages = [SystemMessage(prompt), HumanMessage(f"Question: {question}")]
     state = graph.invoke(
         {"messages": messages, "tool_calls": [], "docs": [], "queries": [], "model_ms": []},
         # each step is an agent turn then a tools turn; plus the final answer and some slack
