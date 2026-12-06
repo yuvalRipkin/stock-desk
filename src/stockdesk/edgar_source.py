@@ -226,8 +226,32 @@ def _pick_8k(filings: list[Any], year: int | None, on_date: str | None) -> Any:
     return in_year[0]
 
 
-PART_ITEM = re.compile(r"^part_(?P<part>i{1,2})_item_(?P<item>\d+[a-z]?)$", re.I)
-ITEM_TITLES = {  # 10-Q: (part, item) -> title; 10-K items below
+PART_ITEM = re.compile(r"^part_(?P<part>iv|i{1,3})_item_(?P<item>\d+[a-z]?)$", re.I)
+TEN_K_TITLES = {  # 10-K item -> title (items are numbered across parts)
+    "1": "Business",
+    "1A": "Risk Factors",
+    "1B": "Unresolved Staff Comments",
+    "1C": "Cybersecurity",
+    "2": "Properties",
+    "3": "Legal Proceedings",
+    "4": "Mine Safety Disclosures",
+    "5": "Market for Registrant's Common Equity",
+    "7": "Management's Discussion and Analysis",
+    "7A": "Quantitative and Qualitative Disclosures About Market Risk",
+    "8": "Financial Statements and Supplementary Data",
+    "9": "Changes in and Disagreements with Accountants",
+    "9A": "Controls and Procedures",
+    "9B": "Other Information",
+    "9C": "Disclosure Regarding Foreign Jurisdictions that Prevent Inspections",
+    "10": "Directors, Executive Officers and Corporate Governance",
+    "11": "Executive Compensation",
+    "12": "Security Ownership of Certain Beneficial Owners and Management",
+    "13": "Certain Relationships and Related Transactions, and Director Independence",
+    "14": "Principal Accountant Fees and Services",
+    "15": "Exhibits and Financial Statement Schedules",
+    "16": "Form 10-K Summary",
+}
+ITEM_TITLES = {  # 10-Q: (part, item) -> title
     ("I", "1"): "Financial Statements",
     ("I", "2"): "Management's Discussion and Analysis",
     ("I", "3"): "Quantitative and Qualitative Disclosures About Market Risk",
@@ -242,9 +266,10 @@ ITEM_TITLES = {  # 10-Q: (part, item) -> title; 10-K items below
 }
 
 
-def section_label(section: Any) -> str:
+def section_label(section: Any, form: str = "10-Q") -> str:
     """A readable section name: edgartools' title when it has one, else "Part I, Item 2 -
-    Management's Discussion and Analysis" from a 10-Q key, else the key in words."""
+    Management's Discussion and Analysis" from a part/item key (titles by form: a 10-K numbers
+    its items across parts, a 10-Q restarts them in Part II), else the key in words."""
     title = str(getattr(section, "title", "") or "")
     name = str(getattr(section, "name", "") or "")
     if title and title != name and " " in title:
@@ -253,8 +278,11 @@ def section_label(section: Any) -> str:
     if m:
         part, item = m["part"].upper(), m["item"].upper()
         label = f"Part {part}, Item {item}"
-        return f"{label} - {ITEM_TITLES[(part, item)]}" if (part, item) in ITEM_TITLES else label
-    return name.replace("_", " ").strip().title() or "Section"
+        known = TEN_K_TITLES.get(item) if form == "10-K" else ITEM_TITLES.get((part, item))
+        return f"{label} - {known}" if known else label
+    words = name.replace("_", " ").split()
+    roman = {"i", "ii", "iii", "iv"}
+    return " ".join(w.upper() if w.lower() in roman else w.capitalize() for w in words) or "Section"
 
 
 def _section_texts(filing: Any) -> list[SectionText]:
@@ -270,7 +298,8 @@ def _section_texts(filing: Any) -> list[SectionText]:
     for section in ordered:
         text = (section.text() or "").strip()
         if text:
-            out.append(SectionText(name=section_label(section), text=text))
+            form = str(getattr(filing, "form", "10-Q"))
+            out.append(SectionText(name=section_label(section, form), text=text))
     if not out:
         text = (filing.text() or "").strip()
         if text:

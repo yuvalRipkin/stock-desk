@@ -139,3 +139,30 @@ def test_sections_sort_by_offset_only_when_offsets_differ():
     assert [(s.name, s.text) for s in edgar_source._section_texts(empty)] == [
         ("Full document", "all of it")
     ]
+
+
+@pytest.mark.parametrize(
+    ("name", "form", "label"),
+    [
+        ("part_i_item_2", "10-Q", "Part I, Item 2 - Management's Discussion and Analysis"),
+        ("part_ii_item_7", "10-K", "Part II, Item 7 - Management's Discussion and Analysis"),
+        ("part_i_item_1", "10-K", "Part I, Item 1 - Business"),
+        (
+            "part_iii_item_10",
+            "10-K",
+            "Part III, Item 10 - Directors, Executive Officers and Corporate Governance",
+        ),
+        (
+            "part_iv_item_15",
+            "10-K",
+            "Part IV, Item 15 - Exhibits and Financial Statement Schedules",
+        ),
+        ("risk_factors", "10-K", "Risk Factors"),
+        ("part_iv_signatures", "10-K", "Part IV Signatures"),
+    ],
+)
+def test_section_labels_depend_on_the_form(name, form, label):
+    section = SimpleNamespace(name=name, title=name)
+    assert edgar_source.section_label(section, form) == label
+    titled = SimpleNamespace(name=name, title="Item 7. Management's Discussion")
+    assert edgar_source.section_label(titled, form) == "Item 7. Management's Discussion"
