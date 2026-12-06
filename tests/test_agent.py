@@ -93,7 +93,7 @@ def run(monkeypatch: pytest.MonkeyPatch):
     ):
         tools = ("search_filings", "calculate")
         if doc_name is None:
-            tools = ("find_filings", "search_filings", "calculate")
+            tools = ("find_filings", "search_filings", "get_financial_facts", "calculate")
         llm = ScriptedLLM(replies, events, tools)
         settings = graph.get_settings().model_copy(
             update={

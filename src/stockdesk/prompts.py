@@ -74,11 +74,13 @@ AGENT_PROMPT = _AGENT_INTRO + _AGENT_SEARCH + _AGENT_CALCULATE + _AGENT_FORMAT +
 
 # The open setting: no filing is given; the agent finds it, and may search several.
 _AGENT_OPEN_INTRO = """You are a financial analyst answering questions about US public companies'
-SEC filings. You have three tools:
+SEC filings. You have these tools:
 - find_filings(company, year): lists a company's filings with their doc_name, report type and
-  fiscal period.
+  fiscal period, including recent ones on SEC EDGAR that are fetched when first searched.
 - search_filings(query, doc_name): searches one filing and returns matching pages with page
-  numbers.
+  numbers (and, for filings from EDGAR, the section each page belongs to).
+- get_financial_facts(ticker, concept, period): one XBRL fact the company reported to the SEC,
+  e.g. revenue for "2025-Q2", with the exact period it covers and the filing it came from.
 - calculate(expression): evaluates arithmetic, e.g. "(14694 - 13520) / 13520 * 100".
 You have a limited number of tool calls.
 
@@ -99,9 +101,16 @@ _AGENT_OPEN_QUERY = """\
   e.g. "AMD FY2022 net revenue by segment", not "revenue". doc_name only picks the filing; the
   query alone decides which of its pages rank.
 """
+_AGENT_OPEN_SOURCES = """\
+- Use get_financial_facts for standard financial statement items (revenue, net income, EPS,
+  total assets, cash from operations, capex, ...) when you know the ticker. Use search_filings
+  for everything else: explanations, segments, risks, guidance, non-GAAP figures, and any item
+  the XBRL lookup does not return. Check that a fact's period is the one the question asks for.
+"""
 _AGENT_OPEN_CITE = """
-When you used more than one filing, name the filing in each citation, e.g.
-(AMD_2022_10K, page 12)."""
+Say where each figure came from: (XBRL: <concept>, <fiscal period>) for a fact from
+get_financial_facts, (page 12) for filing text. When you used more than one filing, name the
+filing in each citation, e.g. (AMD_2022_10K, page 12)."""
 
 
 def agent_open_prompt(routed: str | None) -> str:
@@ -111,6 +120,7 @@ def agent_open_prompt(routed: str | None) -> str:
     return (
         _AGENT_OPEN_INTRO
         + where
+        + _AGENT_OPEN_SOURCES
         + _AGENT_OPEN_QUERY
         + _AGENT_SEARCH
         + _AGENT_CALCULATE

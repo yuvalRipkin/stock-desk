@@ -198,8 +198,10 @@ def test_cli_routes_without_doc(monkeypatch, capsys):
     from stockdesk import ask, rag
 
     filing = parse_doc_name("AMD_2022_10K")
+    from stockdesk import live
+
     monkeypatch.setattr(
-        routing, "resolve", lambda q: routing.Resolution("resolved", None, filing=filing)
+        live, "resolve_live", lambda q: routing.Resolution("resolved", None, filing=filing)
     )
     seen = []
 
@@ -217,9 +219,11 @@ def test_cli_lists_candidates_when_ambiguous(monkeypatch, capsys):
     from stockdesk import ask
 
     candidates = [f for f in FILINGS if f.company == "PEPSICO"]
+    from stockdesk import live
+
     monkeypatch.setattr(
-        routing,
-        "resolve",
+        live,
+        "resolve_live",
         lambda q: routing.Resolution("ambiguous", None, candidates=candidates),
     )
     assert ask.main(["What did PepsiCo's 8-K say?"]) == 1

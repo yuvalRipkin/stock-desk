@@ -203,6 +203,8 @@ def test_ask_without_doc_name_routes_the_question(client):
         "quarter": None,
         "report_type": "10-K",
         "date": None,
+        "source": "financebench",
+        "fetched": False,
     }
     assert [(x.doc_name, x.page) for x in body.citations] == [("AMD_2022_10K", 47)]
     # the routing call's tokens are included
@@ -376,7 +378,8 @@ def test_filings(client, monkeypatch):
     c = client(FakeChat())
     rows = [{"doc_name": "AMD_2022_10K", "page_count": 121, "exhibit_cutoff": 108}]
     monkeypatch.setattr(api, "list_filings", lambda: rows)
-    assert c.get("/filings").json() == {"filings": rows}
+    [filing] = c.get("/filings").json()["filings"]
+    assert filing.items() >= rows[0].items() and filing["source"] == "financebench"
 
 
 def test_filings_with_the_database_down_is_503(client, monkeypatch):

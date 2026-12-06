@@ -12,7 +12,7 @@ With ANSWER_MODE=agent, the LangGraph agent answers and its tool calls are print
 import argparse
 import sys
 
-from stockdesk import agent, rag, routing
+from stockdesk import agent, live, rag
 from stockdesk.answering import AnswerError
 from stockdesk.config import get_settings
 
@@ -49,14 +49,15 @@ def main(argv: list[str] | None = None) -> int:
     doc = args.doc
     try:
         if doc is None:
-            resolution = routing.resolve(args.question)
+            resolution = live.resolve_live(args.question)  # may fetch from EDGAR
             if resolution.filing is None:
                 print(f"error: {resolution.message}", file=sys.stderr)
                 for c in resolution.candidates:
                     print(f"  {c.describe()}", file=sys.stderr)
                 return 1
             doc = resolution.filing.doc_name
-            print(f"Routed to {resolution.filing.describe()}\n")
+            fetched = " (fetched from EDGAR)" if resolution.fetched else ""
+            print(f"Routed to {resolution.filing.describe()}{fetched}\n")
         if mode == "agent":
             result = agent.answer(args.question, doc)
         else:

@@ -35,8 +35,8 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 
+from stockdesk import live, routing
 from stockdesk import observability as obs
-from stockdesk import routing
 from stockdesk.agent.calculate import calculate_tool
 from stockdesk.answering import AnswerError, FilingNotFound, build_context
 from stockdesk.config import get_settings
@@ -140,7 +140,41 @@ OPEN_SEARCH_TOOL = {
         },
     },
 }
-OPEN_TOOLS = [FIND_FILINGS_TOOL, OPEN_SEARCH_TOOL, TOOLS[1]]
+FACTS_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "get_financial_facts",
+        "description": (
+            "Look up one XBRL fact a company reported to the SEC: a standard financial "
+            "statement item for a fiscal period. Returns the value, unit, the XBRL tag, the "
+            "exact period it covers and the filing it came from."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "ticker": {"type": "string", "description": "Ticker, e.g. AAPL."},
+                "concept": {
+                    "type": "string",
+                    "description": (
+                        "A standard name: revenue, cost_of_revenue, gross_profit, "
+                        "operating_income, net_income, earnings_per_share_diluted, "
+                        "total_assets, total_liabilities, stockholders_equity, "
+                        "cash_and_equivalents, long_term_debt, operating_cash_flow, capex, "
+                        "free_cash_flow, dividends_paid, share_repurchases; or an XBRL tag "
+                        "such as us-gaap:LongTermDebt."
+                    ),
+                },
+                "period": {
+                    "type": ["string", "null"],
+                    "description": 'Fiscal period: "2024-FY" or "2025-Q2"; null for the latest.',
+                },
+            },
+            "required": ["ticker", "concept", "period"],
+            "additionalProperties": False,
+        },
+    },
+}
+OPEN_TOOLS = [FIND_FILINGS_TOOL, OPEN_SEARCH_TOOL, FACTS_TOOL, TOOLS[1]]
 
 LIMIT_REACHED = "Not run: tool call limit reached."
 
@@ -200,7 +234,12 @@ def find_filings(company: str, year: int | None) -> str:
     companies = routing.match_companies(company, {f.company for f in filings})
     if not companies:
         names = sorted({f.company_name for f in filings})
-        return f"No company matches {company!r}. Companies with filings: {', '.join(names)}."
+        reply = f"No company matches {company!r}. Companies with filings: {', '.join(names)}."
+        more = live.edgar_listing(company, filings)
+        if more:
+            reply = f"No ingested filing of {company!r}. On EDGAR (search_filings fetches one on "
+            reply += "first use):\n" + more
+        return reply
     found = sorted((f for f in filings if f.company in companies), key=lambda f: f.doc_name)
     note = ""
     if year is not None:
@@ -209,7 +248,11 @@ def find_filings(company: str, year: int | None) -> str:
             found = same_year
         else:
             note = f"No filing for fiscal {year}; all filings of the company:\n"
-    return note + "\n".join(f.describe() for f in found)
+    reply = note + "\n".join(f.describe() for f in found)
+    more = live.edgar_listing(company, filings)  # empty unless EDGAR_IDENTITY is set
+    if more:
+        reply += "\nOn EDGAR, not ingested yet (search_filings fetches one on first use):\n" + more
+    return reply
 
 
 def run_tool(
@@ -248,10 +291,30 @@ def _run_tool(
         except FilingNotFound:
             if not open_setting:
                 raise  # the caller's filing: an error for the caller, not the model
-            return f"Error: unknown doc_name {target!r}; find_filings lists them.", record, [], []
+            try:  # a live filing find_filings listed: ingest it, then search
+                fetched = live.ensure_ingested(target)
+            except AnswerError as e:
+                return f"Error: could not fetch {target!r}: {e}", record, [], []
+            if not fetched:
+                reply = f"Error: unknown doc_name {target!r}; find_filings lists them."
+                return reply, record, [], []
+            reply, docs, timing = search_filings(query, target)
         record.pages = [d.metadata["page"] for d in docs]
         record.timing = timing
         return reply, record, docs, [query]
+    if name == "get_financial_facts" and open_setting:
+        ticker, concept, period = args.get("ticker"), args.get("concept"), args.get("period")
+        if not isinstance(ticker, str) or not isinstance(concept, str):
+            reply = "Error: get_financial_facts needs a ticker and a concept."
+        elif period is not None and not isinstance(period, str):
+            reply = 'Error: period must be like "2024-FY" or "2025-Q2", or null.'
+        else:
+            try:
+                reply = live.financial_facts(ticker, concept, period)
+            except AnswerError as e:  # not found, or EDGAR not configured
+                reply = f"Error: {e}"
+        record.result = reply
+        return reply, record, [], []
     if name == "find_filings" and open_setting:
         company, year = args.get("company"), args.get("year")
         if not isinstance(company, str) or not company.strip():
@@ -271,7 +334,7 @@ def _run_tool(
         record.result = reply
         return reply, record, [], []
     names = (
-        "find_filings, search_filings or calculate"
+        "find_filings, search_filings, get_financial_facts or calculate"
         if open_setting
         else "search_filings or calculate"
     )

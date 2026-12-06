@@ -2,12 +2,16 @@
 
 Run with `make serve` (uvicorn on :8000) or `docker compose up api`.
 
+    GET  /         the UI (static/)
     POST /ask      {question, doc_name?, mode?} -> AskResponse
+    GET  /filings/{doc_name}/pages/{page}   one page's text (a live filing: a section part)
+    GET  /pdfs/{doc_name}.pdf               a FinanceBench filing's PDF, read-only
     GET  /health   database check; 503 when the database is down
     GET  /filings  the ingested filings
 
-Without a doc_name, /ask first routes the question to a filing (stockdesk.routing) and returns
-the filing it chose; a question that matches several filings, or none, is a 422 listing the
+Without a doc_name, /ask first routes the question to a filing (stockdesk.live: the ingested
+filings, else EDGAR when EDGAR_IDENTITY is set, fetching and ingesting it) and returns the
+filing it chose; a question that matches several filings, or none, is a 422 listing the
 candidates. /ask reuses rag.answer() and agent.answer() unchanged: the same code the CLI and
 the evals run.
 The chat model and the vector store (with its embedding client) are built once at startup and
@@ -36,13 +40,13 @@ import sqlalchemy as sa
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from langchain_openai import ChatOpenAI
 from opentelemetry import trace
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from stockdesk import agent, rag, routing
+from stockdesk import agent, live, rag, routing
 from stockdesk import observability as obs
 from stockdesk.answer_format import final_answer
 from stockdesk.answering import AnswerError, FilingNotFound
@@ -63,6 +67,9 @@ from stockdesk.store import (
     get_store,
     list_filings,
     read_exhibit_cutoff,
+    read_filing,
+    read_pages,
+    read_sections,
 )
 
 log = logging.getLogger("stockdesk.api")
@@ -136,7 +143,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def resolve_filing(question: str, llm: Any) -> routing.Resolution:
     """Route a question without a doc_name to one filing. Raises ApiError (422) if it matches
     several filings (their list is the error's details) or none."""
-    resolution = routing.resolve(question, llm)
+    resolution = live.resolve_live(question, llm)  # may fetch the filing from EDGAR
     if resolution.status == "ambiguous":
         details = [c.to_dict() for c in resolution.candidates]
         raise ApiError(422, "ambiguous_filing", resolution.message, details)
@@ -187,10 +194,16 @@ def answer_question(question: str, doc_name: str | None, mode: str, llm: Any) ->
 
     return {
         "doc_name": doc_name,
-        "resolved_filing": ResolvedFiling(**routed.to_dict()) if routed else None,
+        "resolved_filing": (
+            ResolvedFiling(**routed.to_dict(), fetched=resolution.fetched)
+            if routed and resolution is not None
+            else None
+        ),
         "answer": result.answer,
         "final_answer": final_answer(result.answer),
-        "citations": display.citations(result.answer, doc_name, pages),
+        "citations": display.citations(
+            result.answer, doc_name, pages, display.page_sections(result.docs, doc_name)
+        ),
         "pages_retrieved": pages,
         "filings_searched": searched,
         "tool_calls": display.tool_calls(result),
@@ -359,6 +372,26 @@ def create_app(observability: bool = True) -> FastAPI:
             path,
             media_type="application/pdf",
             headers={"Content-Disposition": "inline", "X-Content-Type-Options": "nosniff"},
+        )
+
+    @app.get("/filings/{doc_name}/pages/{page}", include_in_schema=False)
+    async def page_view(doc_name: str, page: int) -> HTMLResponse:
+        """One page of a filing as escaped text: for live filings, the citation target (a
+        section part, with its section and a link to the filing on sec.gov)."""
+        if not display.PDF_NAME.match(doc_name) or page < 0:
+            raise ApiError(404, "not_found", "no such page")
+        try:
+            text = (await run_in_threadpool(read_pages, doc_name, [page])).get(page)
+            meta = await run_in_threadpool(read_filing, doc_name) or {}
+            section = (await run_in_threadpool(read_sections, doc_name, [page])).get(page)
+        except FilingNotFound:
+            text = None
+        except sa.exc.OperationalError:
+            raise ApiError(503, "unavailable", "the database is unavailable") from None
+        if text is None:
+            raise ApiError(404, "not_found", "no such page")
+        return HTMLResponse(
+            display.page_html(doc_name, page, text, section, meta), headers=PAGE_HEADERS
         )
 
     @app.get("/health", response_model=Health, responses={503: {"model": Health}})

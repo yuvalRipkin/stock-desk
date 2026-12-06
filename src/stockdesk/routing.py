@@ -90,11 +90,16 @@ class FilingInfo:
     quarter: int | None  # 1-4 for quarterly reports and quarterly earnings; else None
     report_type: ReportType
     date: str | None = None  # 8-Ks: the filing date in the doc_name, YYYY-MM-DD
+    source: str = "financebench"  # or "edgar": fetched live, metadata from the filing itself
+    registrant: str | None = None  # EDGAR: the company as registered, e.g. "Apple Inc."
+    ticker: str | None = None  # EDGAR: the ticker it was fetched by
 
     @property
     def company_name(self) -> str:
         aliases = COMPANY_ALIASES.get(self.company)
-        return aliases[0] if aliases else self.company.replace("_", " ").title()
+        if aliases:
+            return aliases[0]
+        return self.registrant or self.company.replace("_", " ").title()
 
     def describe(self) -> str:
         """e.g. 'AMD_2022_10K: AMD, 10-K, fiscal 2022'."""
@@ -103,7 +108,11 @@ class FilingInfo:
         return f"{self.doc_name}: {self.company_name}, {self.report_type}, {period}{dated}"
 
     def to_dict(self) -> dict[str, Any]:
-        return {**asdict(self), "company": self.company_name}
+        """The fields a client sees (ResolvedFiling)."""
+        d = asdict(self)
+        return {
+            k: d[k] for k in ("doc_name", "fiscal_year", "quarter", "report_type", "date", "source")
+        } | {"company": self.company_name}
 
 
 def parse_doc_name(doc_name: str) -> FilingInfo | None:
@@ -121,9 +130,47 @@ def parse_doc_name(doc_name: str) -> FilingInfo | None:
     )
 
 
+def company_key(ticker: str) -> str:
+    """The company key for a live filing's ticker: the FinanceBench company that has it as an
+    alias (so AXP files under AMERICANEXPRESS), else the ticker itself."""
+    t = normalize(ticker)
+    return next((k for k, names in COMPANY_ALIASES.items() if t in map(normalize, names)), ticker)
+
+
+def edgar_info(row: dict[str, Any]) -> FilingInfo | None:
+    """A live EDGAR filing's facts from its filings row (the filing's own dei metadata).
+    8-Ks have no fiscal period; their year and date are the period of report's."""
+    form, ticker = row.get("form"), row.get("ticker")
+    types: dict[str, ReportType] = {"10-K": "10-K", "10-Q": "10-Q", "8-K": "8-K"}
+    if form not in types or not ticker:
+        return None
+    period = (row.get("fiscal_period") or "").upper()
+    year = row.get("fiscal_year")
+    date = None
+    if form == "8-K":
+        date = row.get("period_of_report") or row.get("filing_date")
+        year = int(date[:4]) if date else None
+    if year is None:
+        return None
+    return FilingInfo(
+        doc_name=row["doc_name"],
+        company=company_key(ticker).upper(),
+        fiscal_year=int(year),
+        quarter=int(period[1]) if period in ("Q1", "Q2", "Q3", "Q4") else None,
+        report_type=types[form],
+        date=date,
+        source="edgar",
+        registrant=row.get("company"),
+        ticker=ticker.upper(),
+    )
+
+
 def catalog() -> list[FilingInfo]:
     """Every ingested filing whose doc_name can be parsed."""
-    parsed = (parse_doc_name(row["doc_name"]) for row in list_filings())
+    parsed = (
+        edgar_info(row) if row.get("source") == "edgar" else parse_doc_name(row["doc_name"])
+        for row in list_filings()
+    )
     return [f for f in parsed if f is not None]
 
 
@@ -153,16 +200,23 @@ def name_score(query: str, name: str) -> float:
     return float(score)
 
 
-def match_companies(query: str, companies: set[str]) -> list[str]:
+def match_companies(
+    query: str, companies: set[str], extra_names: dict[str, set[str]] | None = None
+) -> list[str]:
     """The companies a name refers to: every exact match, else the fuzzy matches near the
     best one. Empty if nothing scores FUZZY_THRESHOLD. More than one means ambiguous."""
     q = normalize(query)
     if not q:
         return []
-    exact = sorted(c for c in companies if q in company_names(c))
+    extra = extra_names or {}
+
+    def names(c: str) -> set[str]:
+        return company_names(c) | extra.get(c, set())
+
+    exact = sorted(c for c in companies if q in names(c))
     if exact:
         return exact
-    scores = {c: max(name_score(q, n) for n in company_names(c)) for c in companies}
+    scores = {c: max(name_score(q, n) for n in names(c)) for c in companies}
     best = max(scores.values(), default=0.0)
     if best < FUZZY_THRESHOLD:
         return []
@@ -223,6 +277,7 @@ class Resolution:
     input_tokens: int = 0  # the extraction call's usage
     output_tokens: int = 0
     cache_read_tokens: int = 0
+    fetched: bool = False  # live.resolve_live fetched and ingested the filing from EDGAR now
 
     @property
     def message(self) -> str:
@@ -238,6 +293,16 @@ class Resolution:
         return f"no ingested filing matches {company!r}; pass a doc_name (see GET /filings)"
 
 
+def registrant_names(filings: list[FilingInfo]) -> dict[str, set[str]]:
+    """Names live filings add to their company: the registrant name and the ticker."""
+    names: dict[str, set[str]] = {}
+    for f in filings:
+        for name in (f.registrant, f.ticker):
+            if name:
+                names.setdefault(f.company, set()).add(normalize(name))
+    return names
+
+
 def route(q: FilingQuery, filings: list[FilingInfo]) -> Resolution:
     """Match an extracted query against the filings (deterministic; no API call)."""
     if not q.company:
@@ -245,7 +310,7 @@ def route(q: FilingQuery, filings: list[FilingInfo]) -> Resolution:
     by_company: dict[str, list[FilingInfo]] = {}
     for f in filings:
         by_company.setdefault(f.company, []).append(f)
-    companies = match_companies(q.company, set(by_company))
+    companies = match_companies(q.company, set(by_company), registrant_names(filings))
     if not companies:
         return Resolution("unresolved", q)
     candidates = []

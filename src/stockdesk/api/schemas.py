@@ -55,6 +55,8 @@ class ResolvedFiling(BaseModel):
     quarter: int | None
     report_type: Literal["10-K", "10-Q", "8-K", "earnings"]
     date: str | None  # 8-Ks: the filing date, YYYY-MM-DD
+    source: Literal["financebench", "edgar"] = "financebench"
+    fetched: bool = False  # fetched from EDGAR and ingested for this request
 
 
 class AskResponse(BaseModel):
@@ -101,8 +103,18 @@ class Health(BaseModel):
 
 class Filing(BaseModel):
     doc_name: str
-    page_count: int
+    page_count: int  # PDF pages; EDGAR filings: section parts
     exhibit_cutoff: int | None  # first exhibit page; None if no exhibits were found
+    source: Literal["financebench", "edgar"] = "financebench"
+    # EDGAR filings only (None for FinanceBench): from the filing's own metadata
+    ticker: str | None = None
+    company: str | None = None
+    form: str | None = None
+    fiscal_year: int | None = None
+    fiscal_period: str | None = None
+    period_of_report: str | None = None
+    filing_date: str | None = None
+    url: str | None = None  # the filing on sec.gov
 
 
 class FilingsResponse(BaseModel):
