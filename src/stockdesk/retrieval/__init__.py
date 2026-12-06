@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 from langchain_core.documents import Document
 
-Retriever = Callable[[str, str | None, int | None], list[Document]]
+Retriever = Callable[[str, str, int | None], list[Document]]  # (question, doc_name, k)
 
 
 def get_retriever(name: str) -> Retriever:

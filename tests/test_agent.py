@@ -67,7 +67,7 @@ def run(monkeypatch: pytest.MonkeyPatch):
     searches: list[tuple[str, str | None, int | None]] = []
     events: list = []
 
-    def fake_search(query: str, doc_name: str | None, k: int | None) -> list[Document]:
+    def fake_search(query: str, doc_name: str, k: int | None) -> list[Document]:
         searches.append((query, doc_name, k))
         events.append(("search", query))
         page = 10 * len(searches)  # pages 10, 11 for the 1st search, 20, 21 for the 2nd, ...
@@ -190,10 +190,9 @@ def test_search_tool_schema_has_no_doc_parameter():
     assert search_schema["parameters"]["additionalProperties"] is False
 
 
-@pytest.mark.parametrize("doc_name", ["", None])
-def test_an_empty_doc_name_is_refused_rather_than_searching_every_filing(run, doc_name):
+def test_an_empty_doc_name_is_refused(run):
     with pytest.raises(AnswerError, match="doc_name"):
-        run([], doc_name=doc_name)
+        run([], doc_name="")
 
 
 # --- step limit ---------------------------------------------------------------------------------

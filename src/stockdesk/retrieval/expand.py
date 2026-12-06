@@ -13,22 +13,19 @@ from stockdesk.retrieval.pages import dedup_by_page, page_texts
 from stockdesk.timing import timed
 
 
-def retrieve(question: str, doc_name: str | None = None, k: int | None = None) -> list[Document]:
-    """Full text of up to MAX_PAGES pages whose chunks rank best, in rank order."""
+def retrieve(question: str, doc_name: str, k: int | None = None) -> list[Document]:
+    """Full text of up to MAX_PAGES pages of doc_name whose chunks rank best, in rank order."""
     settings = get_settings()
     if k is None:
         k = settings.retrieval_k
     hits = naive.retrieve(question, doc_name, k)
-    pages = []
     with timed("pages_ms"):
         kept = dedup_by_page(hits, settings.max_pages)
-        texts: dict[str, dict[int, str]] = {}  # one query per filing (one, when doc_name is set)
-        for name in dict.fromkeys(h.metadata["doc_name"] for h in kept):
-            texts[name] = page_texts(
-                name, [h.metadata["page"] for h in kept if h.metadata["doc_name"] == name]
+        texts = page_texts(doc_name, [h.metadata["page"] for h in kept]) if kept else {}
+        return [
+            Document(
+                page_content=texts.get(h.metadata["page"], h.page_content),
+                metadata={"doc_name": doc_name, "page": h.metadata["page"]},
             )
-        for hit in kept:
-            name, page = hit.metadata["doc_name"], hit.metadata["page"]
-            text = texts[name].get(page, hit.page_content)
-            pages.append(Document(page_content=text, metadata={"doc_name": name, "page": page}))
-    return pages
+            for h in kept
+        ]

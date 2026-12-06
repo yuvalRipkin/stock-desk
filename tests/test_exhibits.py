@@ -3,6 +3,7 @@
 import pytest
 from langchain_core.documents import Document
 
+from stockdesk.answering import AnswerError
 from stockdesk.retrieval import naive
 from stockdesk.retrieval.exhibits import find_exhibit_cutoff
 
@@ -116,7 +117,6 @@ def store(monkeypatch: pytest.MonkeyPatch) -> FakeStore:
     fake = FakeStore(docs)
     monkeypatch.setattr(naive, "get_store", lambda: fake)
     monkeypatch.setattr(naive, "exhibit_cutoff", CUTOFFS.get)
-    monkeypatch.setattr(naive, "read_manifest", lambda: list(CUTOFFS))
     return fake
 
 
@@ -134,13 +134,12 @@ def test_excluded_search_never_returns_exhibit_pages_and_still_returns_k(store, 
     assert all(h.metadata["page"] < CUTOFFS["PEP"] for h in hits)
 
 
-def test_excluded_search_across_all_filings(store, monkeypatch):
+def test_a_search_without_a_filing_is_refused(store, monkeypatch):
     set_exclude(monkeypatch, True)
 
-    hits = naive.retrieve("q", None, k=20)
-
-    assert hits
-    assert all(h.metadata["page"] < CUTOFFS[h.metadata["doc_name"]] for h in hits)
+    with pytest.raises(AnswerError, match="doc_name"):
+        naive.retrieve("q", "", k=5)
+    assert store.filters == []
 
 
 def test_disabled_by_default_keeps_exhibit_pages(store, monkeypatch):

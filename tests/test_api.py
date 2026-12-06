@@ -47,7 +47,7 @@ class FakeChat:
         return self
 
 
-def fake_retriever(question: str, doc_name: str | None, k: int | None) -> list[Document]:
+def fake_retriever(question: str, doc_name: str, k: int | None) -> list[Document]:
     docs = [
         Document(page_content=f"page {p} text", metadata={"doc_name": doc_name, "page": p})
         for p in (47, 66)

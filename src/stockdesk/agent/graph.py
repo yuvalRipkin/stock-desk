@@ -279,7 +279,7 @@ def answer(question: str, doc_name: str, llm: Any = None) -> AgentResult:
     settings = get_settings()
     if not settings.llm_model:
         raise AnswerError("LLM_MODEL is not set. Add LLM_MODEL=<model name> to .env.")
-    if not doc_name:  # an empty doc_name would search every filing
+    if not doc_name:  # checked before any model call; retrieval refuses it too
         raise AnswerError("the agent needs a doc_name: it only searches the question's filing")
 
     if llm is None:
