@@ -2,7 +2,13 @@
 
 Usage:
     uv run python -m stockdesk.evals.runner --name 001_naive_1000 [--runs 3] [--split dev]
-        [--concurrency 4] [--force]
+        [--concurrency 4] [--open] [--force]
+
+--open withholds each question's doc_name (the open setting): the question is routed first
+(stockdesk.routing), then answered from the filing it was routed to; the agent gets that filing
+as its default and may search others. A question routed to no single filing (ambiguous or
+unresolved) is recorded with a "routing: ..." error, so it counts as wrong. Page hit then counts
+only pages of the gold filing; latency and tokens include the routing call.
 
 ANSWER_MODE=agent answers with the LangGraph agent instead of the RAG pipeline; its records also
 hold the tool calls and steps. Page and evidence hit then use every page the agent's searches
@@ -35,7 +41,7 @@ from typing import Any
 
 import openai
 
-from stockdesk import agent, rag
+from stockdesk import agent, rag, routing
 from stockdesk.answer_format import is_refusal
 from stockdesk.answering import build_context
 from stockdesk.config import get_settings
@@ -74,6 +80,7 @@ SUMMARY_METRICS = [
     "avg_output_tokens",
     "avg_cache_read_tokens",
     "avg_cost_usd",  # answering model only (no judge or embeddings); None if unpriced
+    "routing_accuracy",  # --open: routed to the gold filing; None in the given setting
 ]
 # ANSWER_MODE=agent timing breakdown (from 017): per question unless the comment says otherwise
 TIMING_METRICS = [
@@ -123,6 +130,8 @@ class QuestionRecord:
         None  # evals.groundedness.check_record(); None in older files
     )
     cost_usd: float | None = None  # answering model's tokens at PRICES_PER_1M; None if unknown
+    # --open: {status, doc_name, correct, candidates, extracted, ms, input/output/cache tokens}
+    routing: dict[str, Any] | None = None
 
 
 # --- aggregation (pure) -----------------------------------------------------------------------
@@ -159,6 +168,7 @@ def summarize_run(records: list[QuestionRecord]) -> dict[str, float | int | None
         return sum(getattr(r, flag) for r in records) / n if n else None
 
     latencies = [r.latency_ms for r in ok if r.latency_ms is not None]
+    routed = [r.routing for r in records if r.routing is not None]
     return {
         **summarize_tokens_and_timing(ok),
         **summarize_groundedness([vars(r) for r in records]),
@@ -173,6 +183,7 @@ def summarize_run(records: list[QuestionRecord]) -> dict[str, float | int | None
         "latency_p50_ms": percentile(latencies, 50),
         "latency_p95_ms": percentile(latencies, 95),
         "error_count": n - len(ok),
+        "routing_accuracy": (sum(r["correct"] for r in routed) / len(routed) if routed else None),
     }
 
 
@@ -266,8 +277,27 @@ def call_with_retry[T](
     raise AssertionError("unreachable")
 
 
-def evaluate_case(case: EvalCase) -> QuestionRecord:
-    """Answer, score and judge one case. Never raises: errors are recorded on the record."""
+def route_case(case: EvalCase) -> tuple[routing.Resolution, dict[str, Any]]:
+    """The open setting's first step: route the question without its doc_name."""
+    start = time.perf_counter()
+    r = call_with_retry(lambda: routing.resolve(case.question))
+    doc = r.filing.doc_name if r.filing else None
+    return r, {
+        "status": r.status,
+        "doc_name": doc,
+        "correct": doc == case.doc_name,
+        "candidates": [c.doc_name for c in r.candidates],
+        "extracted": r.query.model_dump() if r.query else None,
+        "ms": (time.perf_counter() - start) * 1000,
+        "input_tokens": r.input_tokens,
+        "output_tokens": r.output_tokens,
+        "cache_read_tokens": r.cache_read_tokens,
+    }
+
+
+def evaluate_case(case: EvalCase, open_setting: bool = False) -> QuestionRecord:
+    """Answer, score and judge one case; with open_setting, route it first. Never raises:
+    errors are recorded on the record."""
     record = QuestionRecord(
         id=case.id,
         doc_name=case.doc_name,
@@ -285,11 +315,29 @@ def evaluate_case(case: EvalCase) -> QuestionRecord:
         latency_ms=None,
         error=None,
     )
-    answer_fn = agent.answer if get_settings().answer_mode == "agent" else rag.answer
+    use_agent = get_settings().answer_mode == "agent"
+    resolution: routing.Resolution | None = None
+    if open_setting:
+        try:
+            resolution, record.routing = route_case(case)
+        except Exception as e:  # noqa: BLE001
+            record.error = f"routing: {type(e).__name__}: {e}"
+            return record
+        if resolution.filing is None:
+            record.error = f"routing: {resolution.status}: {resolution.message}"
+            return record
+
+    def run_answer() -> rag.RagResult | agent.AgentResult:
+        if resolution is None:
+            return (agent.answer if use_agent else rag.answer)(case.question, case.doc_name)
+        assert resolution.filing is not None
+        if use_agent:  # the routed filing is a default; the agent may search others
+            return agent.answer(case.question, None, routed=resolution.filing)
+        return rag.answer(case.question, resolution.filing.doc_name)
 
     def timed_answer() -> tuple[rag.RagResult | agent.AgentResult, float]:
         start = time.perf_counter()  # latency of the attempt that succeeded
-        out = answer_fn(case.question, case.doc_name)
+        out = run_answer()
         return out, (time.perf_counter() - start) * 1000
 
     try:
@@ -299,21 +347,29 @@ def evaluate_case(case: EvalCase) -> QuestionRecord:
         return record
 
     pages = [d.metadata["page"] for d in result.docs]
+    gold_doc_pages = [
+        d.metadata["page"] for d in result.docs if d.metadata.get("doc_name") == case.doc_name
+    ]
     record.answer = result.answer
     record.answer_chars = len(result.answer)
     record.retrieved_pages = pages
-    record.page_hit = page_hit(pages, case.evidence_pages)
+    record.page_hit = page_hit(gold_doc_pages, case.evidence_pages)  # same page, other filing: miss
     record.evidence_hit = evidence_hit([d.page_content for d in result.docs], case.evidence_texts)
     record.refusal = is_refusal(result.answer)
     record.distinct_pages = distinct_pages(pages)
     record.input_tokens = result.input_tokens
     record.output_tokens = result.output_tokens
     record.cache_read_tokens = result.cache_read_tokens
+    if record.routing is not None:  # end to end: the routing call is part of the answer
+        assert record.latency_ms is not None
+        record.latency_ms += record.routing["ms"]
+        for key in ("input_tokens", "output_tokens", "cache_read_tokens"):
+            setattr(record, key, (getattr(record, key) or 0) + record.routing[key])
     record.cost_usd = cost_usd(
         get_settings().llm_model,
-        result.input_tokens,
-        result.output_tokens,
-        result.cache_read_tokens,
+        record.input_tokens,
+        record.output_tokens,
+        record.cache_read_tokens,
     )
     if isinstance(result, agent.AgentResult):
         record.queries = result.queries
@@ -340,21 +396,24 @@ Progress = Callable[[int, EvalCase, QuestionRecord], None]
 
 
 def run_cases(
-    cases: list[EvalCase], concurrency: int = 1, on_done: Progress | None = None
+    cases: list[EvalCase],
+    concurrency: int = 1,
+    on_done: Progress | None = None,
+    open_setting: bool = False,
 ) -> list[QuestionRecord]:
     """evaluate_case for every case, at most `concurrency` at a time; records in case order."""
     if concurrency <= 1:
         records = []
         for i, case in enumerate(cases, 1):
-            records.append(evaluate_case(case))
+            records.append(evaluate_case(case, open_setting))
             if on_done:
                 on_done(i, case, records[-1])
         return records
-    return asyncio.run(_run_concurrently(cases, concurrency, on_done))
+    return asyncio.run(_run_concurrently(cases, concurrency, on_done, open_setting))
 
 
 async def _run_concurrently(
-    cases: list[EvalCase], concurrency: int, on_done: Progress | None
+    cases: list[EvalCase], concurrency: int, on_done: Progress | None, open_setting: bool
 ) -> list[QuestionRecord]:
     semaphore = asyncio.Semaphore(concurrency)
     done = 0
@@ -362,7 +421,7 @@ async def _run_concurrently(
     async def one(case: EvalCase) -> QuestionRecord:
         nonlocal done
         async with semaphore:
-            record = await asyncio.to_thread(evaluate_case, case)
+            record = await asyncio.to_thread(evaluate_case, case, open_setting)
         done += 1
         if on_done:
             on_done(done, case, record)
@@ -407,8 +466,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--concurrency", type=int, default=None, help="questions at once (default EVAL_CONCURRENCY)"
     )
+    parser.add_argument(
+        "--open", action="store_true", help="withhold doc_name: route each question first"
+    )
     parser.add_argument("--force", action="store_true", help="overwrite an existing results file")
     args = parser.parse_args(argv)
+    setting = "open" if args.open else "given"
     configure_cli_logging(get_settings().log_level)  # retries and warnings, with timestamps
     if args.runs < 1:
         parser.error("--runs must be >= 1")
@@ -429,7 +492,10 @@ def main(argv: list[str] | None = None) -> int:
     started = datetime.now(UTC)
     git = git_state()
     cases = load_cases(split=args.split)
-    print(f"split: {args.split} ({len(cases)} questions), concurrency {concurrency}")
+    print(
+        f"split: {args.split} ({len(cases)} questions), setting: {setting}, "
+        f"concurrency {concurrency}"
+    )
     get_store()  # build the store once, before any worker thread needs it
     wall_start = time.perf_counter()
     runs: list[dict[str, Any]] = []
@@ -444,7 +510,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"[run {run_idx}/{args.runs}] {i:>2}/{len(cases)} {case.id}  {status:<7} {latency}"
             )
 
-        records = run_cases(cases, concurrency, progress)
+        records = run_cases(cases, concurrency, progress, open_setting=args.open)
         runs.append({"summary": summarize_run(records), "records": [asdict(r) for r in records]})
 
     summaries = [r["summary"] for r in runs]
@@ -457,6 +523,7 @@ def main(argv: list[str] | None = None) -> int:
         "git": git,
         "data": dataset_info(),  # pinned FinanceBench commit and the questions file's sha256
         "split": args.split,
+        "setting": setting,  # given: doc_name passed; open: routed (absent before routing)
         "n_cases": len(cases),
         "n_runs": args.runs,
         "aggregate": aggregate_stats,
@@ -470,7 +537,10 @@ def main(argv: list[str] | None = None) -> int:
     tmp.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     tmp.replace(out_path)
 
-    print(f"\n{args.name}: {args.split}, {len(cases)} cases x {args.runs} runs (mean ± run std)")
+    print(
+        f"\n{args.name}: {args.split}, {setting}, {len(cases)} cases x {args.runs} runs "
+        "(mean ± run std)"
+    )
     for metric in SUMMARY_METRICS:
         digits = 5 if metric == "avg_cost_usd" else 3
         print(f"  {metric:<20} {format_metric(aggregate_stats[metric], digits)}")

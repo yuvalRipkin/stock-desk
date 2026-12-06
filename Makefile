@@ -33,12 +33,13 @@ endif
 	uv run python -m stockdesk.ask $(if $(DOC),--doc $(DOC)) "$(Q)"
 
 RUNS ?= 3
+# OPEN=1: withhold doc_name, so each question is routed to a filing first (the open setting)
 
 eval:
 ifndef NAME
-	$(error usage: make eval NAME=001_naive_1000 [RUNS=3] [SPLIT=dev] [CONCURRENCY=4])
+	$(error usage: make eval NAME=001_naive_1000 [RUNS=3] [SPLIT=dev] [CONCURRENCY=4] [OPEN=1])
 endif
-	uv run python -m stockdesk.evals.runner --name $(NAME) --runs $(RUNS) --split $(SPLIT) $(if $(CONCURRENCY),--concurrency $(CONCURRENCY))
+	uv run python -m stockdesk.evals.runner --name $(NAME) --runs $(RUNS) --split $(SPLIT) $(if $(CONCURRENCY),--concurrency $(CONCURRENCY)) $(if $(OPEN),--open)
 
 # routing accuracy: each question routed without its doc_name (one LLM call each), vs gold
 routing:

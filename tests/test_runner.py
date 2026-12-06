@@ -243,7 +243,7 @@ def cases(n: int) -> list[EvalCase]:
 def test_run_cases_keeps_case_order_and_bounds_concurrency(monkeypatch):
     lock, active, peak = threading.Lock(), [0], [0]
 
-    def fake_evaluate(case: EvalCase) -> QuestionRecord:
+    def fake_evaluate(case: EvalCase, open_setting: bool = False) -> QuestionRecord:
         with lock:
             active[0] += 1
             peak[0] = max(peak[0], active[0])
@@ -261,7 +261,9 @@ def test_run_cases_keeps_case_order_and_bounds_concurrency(monkeypatch):
 
 
 def test_run_cases_sequential_matches_concurrent(monkeypatch):
-    monkeypatch.setattr(runner, "evaluate_case", lambda case: record(id=case.id))
+    monkeypatch.setattr(
+        runner, "evaluate_case", lambda case, open_setting=False: record(id=case.id)
+    )
     assert runner.run_cases(cases(5), 1) == runner.run_cases(cases(5), 3)
 
 
@@ -323,3 +325,115 @@ def test_rag_records_the_question_as_its_only_query(monkeypatch):
     assert record.error is None
     assert record.queries == ["Revenue?"]
     assert record.retrieved_pages == [3]
+
+
+# --- open setting (--open) ----------------------------------------------------------------------
+
+
+@pytest.fixture
+def open_setting(monkeypatch):
+    """Fakes for routing, RAG, agent and judge; returns the calls they saw."""
+    from stockdesk import routing
+    from stockdesk.routing import FilingQuery, Resolution, parse_doc_name
+
+    calls: dict[str, list] = {"rag": [], "agent": []}
+    q = FilingQuery(company="X", fiscal_year=2022, quarter=None, report_type=None)
+    outcomes = {
+        "right": Resolution(
+            "resolved", q, filing=parse_doc_name("AMD_2022_10K"), input_tokens=100, output_tokens=10
+        ),
+        "wrong": Resolution("resolved", q, filing=parse_doc_name("AMD_2015_10K")),
+        "ambiguous": Resolution(
+            "ambiguous",
+            q,
+            candidates=[parse_doc_name("AMD_2015_10K"), parse_doc_name("AMD_2022_10K")],
+        ),
+    }
+    monkeypatch.setattr(routing, "resolve", lambda question: outcomes[question])
+
+    def docs(doc_name):
+        return [
+            Document(page_content="Revenue was 42.", metadata={"doc_name": doc_name, "page": 3})
+        ]
+
+    def fake_rag(question, doc_name):
+        calls["rag"].append(doc_name)
+        return rag.RagResult(
+            answer="Answer: 42",
+            docs=docs(doc_name),
+            input_tokens=1000,
+            output_tokens=50,
+            cache_read_tokens=0,
+        )
+
+    def fake_agent(question, doc_name, routed=None):
+        calls["agent"].append((doc_name, routed.doc_name if routed else None))
+        return rag.RagResult(
+            answer="Answer: 42",
+            docs=docs(routed.doc_name),
+            input_tokens=1000,
+            output_tokens=50,
+            cache_read_tokens=0,
+        )
+
+    monkeypatch.setattr(runner.rag, "answer", fake_rag)
+    monkeypatch.setattr(runner.agent, "answer", fake_agent)
+    monkeypatch.setattr(runner, "judge", lambda q, g, a: Verdict(correct=True, reason="ok"))
+
+    def use(mode: str) -> None:
+        settings = runner.get_settings().model_copy(
+            update={"answer_mode": mode, "llm_model": "gpt-5.4-mini"}
+        )
+        monkeypatch.setattr(runner, "get_settings", lambda: settings)
+
+    use("rag")
+    calls["use"] = use  # type: ignore[assignment]
+    return calls
+
+
+def open_case(question: str) -> EvalCase:
+    return EvalCase("q1", "AMD_2022_10K", question, "42", [3], ["Revenue was 42."])
+
+
+def test_open_setting_answers_from_the_routed_filing(open_setting):
+    record = runner.evaluate_case(open_case("right"), open_setting=True)
+
+    assert open_setting["rag"] == ["AMD_2022_10K"]
+    assert record.error is None and record.correct and record.page_hit
+    assert record.routing is not None
+    assert record.routing["doc_name"] == "AMD_2022_10K" and record.routing["correct"]
+    assert record.routing["extracted"]["company"] == "X"
+    # the routing call's tokens are part of the question's
+    assert (record.input_tokens, record.output_tokens) == (1100, 60)
+    assert record.cost_usd == pytest.approx((1100 * 0.75 + 60 * 4.5) / 1e6)
+
+
+def test_open_setting_page_hit_needs_the_gold_filing(open_setting):
+    record = runner.evaluate_case(open_case("wrong"), open_setting=True)
+    assert open_setting["rag"] == ["AMD_2015_10K"]
+    assert record.routing is not None and not record.routing["correct"]
+    assert record.retrieved_pages == [3] and not record.page_hit  # page 3 of another filing
+    assert record.evidence_hit  # the text matched, whichever filing it came from
+
+
+def test_open_setting_unroutable_question_is_an_error(open_setting):
+    record = runner.evaluate_case(open_case("ambiguous"), open_setting=True)
+    assert open_setting["rag"] == []
+    assert record.error is not None and record.error.startswith("routing: ambiguous")
+    assert not record.correct
+    assert record.routing is not None
+    assert record.routing["candidates"] == ["AMD_2015_10K", "AMD_2022_10K"]
+    summary = runner.summarize_run([record])
+    assert summary["routing_accuracy"] == 0.0 and summary["error_count"] == 1
+
+
+def test_open_setting_agent_gets_the_routed_filing_as_default(open_setting):
+    open_setting["use"]("agent")
+    runner.evaluate_case(open_case("right"), open_setting=True)
+    assert open_setting["agent"] == [(None, "AMD_2022_10K")]
+
+
+def test_given_setting_has_no_routing(open_setting):
+    record = runner.evaluate_case(open_case("never routed"))
+    assert open_setting["rag"] == ["AMD_2022_10K"] and record.routing is None
+    assert runner.summarize_run([record])["routing_accuracy"] is None
