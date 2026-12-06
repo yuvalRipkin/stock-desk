@@ -150,7 +150,18 @@ def test_retrieval_end_to_end_ranks_the_statement_and_skips_exhibits(ingested):
     assert chunks[0].metadata["page"] == 2
 
 
-def test_reingesting_upserts_instead_of_duplicating(ingested):
+def test_reingesting_replaces_the_filings_chunks(ingested):
     before = chunk_count(ingested)
+    engine = sa.create_engine(ingested)
+    with engine.begin() as conn:  # a chunk the filing no longer splits into
+        conn.execute(
+            sa.text(
+                f'INSERT INTO "{TABLE}" (langchain_id, content, embedding, doc_name, page) '
+                "VALUES (gen_random_uuid(), 'stale', CAST(:v AS vector), :d, 0)"
+            ),
+            {"v": str([0.0] * DIM), "d": DOC},
+        )
+    engine.dispose()
+    assert chunk_count(ingested) == before + 1
     ingestion.main(["--split", "dev"])
     assert chunk_count(ingested) == before > 0

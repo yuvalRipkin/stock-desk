@@ -1,11 +1,13 @@
 """PGVector store shared by ingestion, retrieval and evals."""
 
+import json
 import re
 from functools import cache
 from typing import Any
 
 import psycopg
 import sqlalchemy as sa
+from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
 from langchain_openai import OpenAIEmbeddings
 from langchain_postgres import Column, ColumnDict, PGEngine, PGVectorStore
@@ -156,6 +158,43 @@ def read_pages(doc_name: str, pages: list[int] | None = None) -> dict[int, str]:
     if not found:
         read_exhibit_cutoff(doc_name)  # raises if the filing is missing; else none matched
     return found
+
+
+def replace_filing_chunks(
+    table: str, doc_name: str, chunks: list[Document], ids: list[str], vectors: list[list[float]]
+) -> None:
+    """Replace every chunk of doc_name in the table with these, in one transaction.
+
+    Delete-then-insert, so re-ingesting a filing that now splits into fewer chunks leaves no
+    stale ones behind, and a failure part way leaves the old chunks in place. Rows are written
+    the way PGVectorStore writes them: metadata columns, plus any other metadata as JSON.
+    """
+    if not TABLE_NAME.match(table):
+        raise ValueError(f"invalid TABLE name {table!r}")
+    columns = [c.name for c in metadata_columns()]
+    names = ", ".join(f'"{c}"' for c in ["langchain_id", "content", "embedding", *columns])
+    params = ", ".join(
+        [":id", ":content", "CAST(:embedding AS vector)", *(f":{c}" for c in columns)]
+    )
+    insert = sa.text(
+        f'INSERT INTO "{table}" ({names}, "langchain_metadata") VALUES ({params}, :extra)'
+    )
+    rows = []
+    for chunk, chunk_id, vector in zip(chunks, ids, vectors, strict=True):
+        extra = {k: v for k, v in chunk.metadata.items() if k not in columns}
+        rows.append(
+            {
+                "id": chunk_id,
+                "content": chunk.page_content,
+                "embedding": str([float(x) for x in vector]),
+                **{c: chunk.metadata.get(c) for c in columns},
+                "extra": json.dumps(extra),
+            }
+        )
+    with engine().begin() as conn:
+        conn.execute(sa.text(f'DELETE FROM "{table}" WHERE doc_name = :doc'), {"doc": doc_name})
+        if rows:
+            conn.execute(insert, rows)
 
 
 def database_ok() -> bool:

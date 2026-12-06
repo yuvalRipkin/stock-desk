@@ -22,7 +22,7 @@ from stockdesk.config import get_settings
 from stockdesk.data import PDF_DIR, SPLITS, split_doc_names
 from stockdesk.ingestion.sections import split_sections
 from stockdesk.retrieval.exhibits import find_exhibit_cutoff
-from stockdesk.store import get_store, write_filing
+from stockdesk.store import get_store, replace_filing_chunks, write_filing
 
 
 def load_pdf(doc_name: str) -> list[Document]:
@@ -88,7 +88,7 @@ def store_pages(doc_name: str, docs: list[Document]) -> int | None:
 
 
 def chunk_ids(chunks: list[Document]) -> list[str]:
-    """Stable ids (uuid5 of doc_name:page:index), so re-ingesting upserts instead of duplicating."""
+    """Stable ids (uuid5 of doc_name:page:index): the same chunk keeps its id across ingests."""
     counters: defaultdict[tuple[str, int], int] = defaultdict(int)
     ids = []
     for c in chunks:
@@ -119,7 +119,8 @@ def main(argv: list[str] | None = None) -> None:
             print(f"{name}: {len(docs)} pages, exhibit cutoff {cutoff}")
             continue
         chunks = chunk_filing(docs, cutoff)
-        store.add_documents(chunks, ids=chunk_ids(chunks))
+        vectors = store.embeddings.embed_documents([c.page_content for c in chunks])
+        replace_filing_chunks(settings.table, name, chunks, chunk_ids(chunks), vectors)
         print(f"{name}: {len(docs)} pages, {len(chunks)} chunks")
 
 
