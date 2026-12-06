@@ -110,7 +110,9 @@ _AGENT_OPEN_SOURCES = """\
   for everything else: explanations, segments, risks, guidance, non-GAAP figures, and any item
   the XBRL lookup does not return. Check that a fact's period is the one the question asks for.
 - Use get_price_history and get_technical_indicators only for share-price questions; a filing
-  says nothing about the price after it was filed. Give the dates the prices cover.
+  says nothing about the price after it was filed. Give the dates the prices cover. For a move
+  since or after a filing, start the window on its filing date; for present-tense questions
+  ("what is the RSI", "where does the price stand"), leave as_of and end null (today).
 """
 _AGENT_OPEN_CITE = """
 Say where each figure came from: (XBRL: <concept>, <fiscal period>) for a fact from
