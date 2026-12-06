@@ -113,10 +113,26 @@ def configure_logging(level: str = "INFO") -> None:
 CLI_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 
 
+def enable_stack_dumps() -> None:
+    """`kill -USR1 <pid>` prints every thread's Python stack to stderr: for finding where a
+    long CLI run (an eval, a re-judge) waits. A no-op where SIGUSR1 does not exist."""
+    import faulthandler
+    import signal
+
+    if not hasattr(signal, "SIGUSR1"):
+        return
+    try:
+        faulthandler.register(signal.SIGUSR1, all_threads=True)
+    except (AttributeError, ValueError, OSError):  # stderr without a file descriptor (tests)
+        pass
+
+
 def configure_cli_logging(level: str = "INFO") -> None:
     """Plain-text logging for the command-line tools (their results go to stdout via print)."""
     logging.basicConfig(level=level.upper(), format=CLI_FORMAT, stream=sys.stderr)
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    for name in ("httpx", "httpx2"):  # one line per request otherwise (the OpenAI SDK: httpx2)
+        logging.getLogger(name).setLevel(logging.WARNING)
+    enable_stack_dumps()
 
 
 def configure_tracing(

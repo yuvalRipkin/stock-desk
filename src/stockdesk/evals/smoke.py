@@ -16,12 +16,14 @@ import faulthandler
 import json
 import sys
 import time
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 from stockdesk.api.app import ApiError, answer_question, build_llm
 from stockdesk.config import get_settings
 from stockdesk.cost import cost_usd
+from stockdesk.deadline import DeadlineExceeded, call_with_deadline
 from stockdesk.evals.runner import RESULTS_DIR, display_path, git_state
 from stockdesk.observability import configure_cli_logging
 
@@ -97,7 +99,14 @@ def main(argv: list[str] | None = None) -> int:
         # again every STALL_DUMP_S), so a stall shows where it waits
         faulthandler.dump_traceback_later(STALL_DUMP_S, repeat=True)
         try:
-            result = ask(q["question"], args.mode, llm)
+            try:
+                result = call_with_deadline(
+                    partial(ask, q["question"], args.mode, llm),
+                    get_settings().cli_call_deadline_s,
+                    q["id"],
+                )
+            except DeadlineExceeded as e:
+                result = {"error": str(e)}
         finally:
             faulthandler.cancel_dump_traceback_later()
         record = {**q, "result": result}

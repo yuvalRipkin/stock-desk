@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     # HTTP service (stockdesk.api); not part of an experiment's config
     api_request_timeout_s: float = Field(default=60.0, gt=0)  # /ask: 504; per OpenAI call
     eval_concurrency: int = Field(default=4, ge=1)  # evals.runner: questions answered at once
+    # CLIs (evals, re-judge, smoke): total time for one judge call or one question's answer,
+    # beyond the OpenAI client's per-read timeout (stockdesk.deadline)
+    cli_call_deadline_s: float = Field(default=300.0, gt=0)
     # SEC EDGAR (stockdesk.edgar_source): "Name email", sent as the User-Agent the SEC requires
     edgar_identity: str | None = None
     edgar_data_dir: str | None = None  # edgartools' HTTP cache; default ~/.edgar
@@ -99,6 +102,7 @@ SERVICE_SETTINGS = {
     "log_level",
     "api_request_timeout_s",
     "eval_concurrency",
+    "cli_call_deadline_s",
     "phoenix_url",
     "edgar_identity",
     "alpha_vantage_api_key",

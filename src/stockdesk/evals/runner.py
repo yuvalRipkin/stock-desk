@@ -47,6 +47,7 @@ from stockdesk.answering import build_context
 from stockdesk.config import get_settings
 from stockdesk.cost import cost_usd
 from stockdesk.data import ROOT, SPLITS, dataset_info
+from stockdesk.deadline import call_with_deadline
 from stockdesk.evals.dataset import EvalCase, load_cases
 from stockdesk.evals.groundedness import GROUNDEDNESS_METRICS, check_record
 from stockdesk.evals.groundedness import summarize as summarize_groundedness
@@ -341,7 +342,10 @@ def evaluate_case(case: EvalCase, open_setting: bool = False) -> QuestionRecord:
         return out, (time.perf_counter() - start) * 1000
 
     try:
-        result, record.latency_ms = call_with_retry(timed_answer)
+        deadline = get_settings().cli_call_deadline_s
+        result, record.latency_ms = call_with_retry(
+            lambda: call_with_deadline(timed_answer, deadline, "answer")
+        )
     except Exception as e:  # noqa: BLE001 - one bad question must not stop the run
         record.error = f"answer: {type(e).__name__}: {e}"
         return record
@@ -384,7 +388,13 @@ def evaluate_case(case: EvalCase, open_setting: bool = False) -> QuestionRecord:
     record.groundedness = check_record(asdict(record), retrieved_text(result.docs))
 
     try:
-        verdict = call_with_retry(lambda: judge(case.question, case.gold_answer, result.answer))
+        verdict = call_with_retry(
+            lambda: call_with_deadline(
+                lambda: judge(case.question, case.gold_answer, result.answer),
+                get_settings().cli_call_deadline_s,
+                "judge call",
+            )
+        )
         record.correct = verdict.correct
         record.judge_reason = verdict.reason
     except Exception as e:  # noqa: BLE001

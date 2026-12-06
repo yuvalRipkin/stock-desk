@@ -25,6 +25,7 @@ from typing import Any
 from stockdesk.config import get_settings
 from stockdesk.cost import cost_usd
 from stockdesk.data import file_sha256
+from stockdesk.deadline import call_with_deadline
 from stockdesk.evals.judge import JUDGE_VERSION, judge_with_usage
 from stockdesk.evals.runner import RESULTS_DIR, call_with_retry, display_path, git_state
 from stockdesk.evals.stats import majority
@@ -67,8 +68,12 @@ def rejudge_record(record: dict[str, Any], version: int) -> dict[str, Any]:
         return row
     try:
         verdict, usage = call_with_retry(
-            lambda: judge_with_usage(
-                record["question"], record["gold_answer"], record["answer"], version
+            lambda: call_with_deadline(
+                lambda: judge_with_usage(
+                    record["question"], record["gold_answer"], record["answer"], version
+                ),
+                get_settings().cli_call_deadline_s,
+                "judge call",
             )
         )
     except Exception as e:  # noqa: BLE001 - one failed call must not stop the file
