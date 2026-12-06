@@ -1,7 +1,7 @@
 # dev (the tuning filings), test (held out) or all
 SPLIT ?= dev
 
-.PHONY: install db-up phoenix-up db-down serve fetch ingest init-db fetch-edgar ask eval routing ci-eval grounded compare judge-sample judge-score lint typecheck format test test-integration
+.PHONY: install db-up phoenix-up db-down serve fetch ingest init-db fetch-edgar smoke ask eval routing ci-eval grounded compare judge-sample judge-score lint typecheck format test test-integration
 
 install:
 	uv sync
@@ -63,6 +63,14 @@ ifndef NAME
 	$(error usage: make routing NAME=routing_v1 [SPLIT=dev|test|all])
 endif
 	uv run python -m stockdesk.evals.routing_eval --name $(NAME) --split $(SPLIT)
+
+# a hand-written smoke or demo set through the /ask path (live filings, market data): answers
+# with their routed filing, citations and figure sources; checked by hand, no judge
+smoke:
+ifndef FILE
+	$(error usage: make smoke FILE=smoke/edgar_smoke.jsonl NAME=smoke_edgar [MODE=agent])
+endif
+	uv run python -m stockdesk.evals.smoke --file $(FILE) --name $(NAME) --mode $(or $(MODE),agent) $(if $(FORCE),--force)
 
 # the gated CI eval: 10 dev questions, one run, vs ci/eval_baseline.json (real API calls)
 ci-eval:
