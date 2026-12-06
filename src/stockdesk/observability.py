@@ -38,6 +38,7 @@ REQUEST_SPAN = "stockdesk.request"
 RETRIEVAL_SPAN = "stockdesk.retrieval"
 LLM_SPAN = "stockdesk.llm"
 TOOL_SPAN = "stockdesk.tool"
+ROUTING_SPAN = "stockdesk.routing"
 
 _provider: trace.TracerProvider | None = None  # set by configure_tracing (or a test)
 

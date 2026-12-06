@@ -76,6 +76,17 @@ AGENT_PROMPT = _AGENT_INTRO + _AGENT_SEARCH + _AGENT_CALCULATE + _AGENT_FORMAT +
 AGENT_LIMIT_MESSAGE = """You have used all your tool calls. Do not call any more tools.
 Answer now from the pages you have, in the format above, ending with the "Answer:" line."""
 
+# Document routing (stockdesk.routing): extract what a question says about its filing.
+ROUTER_PROMPT = """You read a question about a US public company's SEC filing and extract what
+it says about which filing it needs. Fill each field only from the question; leave it null if
+the question does not say it. Do not guess from general knowledge.
+- company: the company as the question names it (name, short name or ticker).
+- fiscal_year: the four-digit fiscal year, e.g. "FY22" -> 2022, "Q2 of FY2023" -> 2023. If the
+  question spans several years ("FY2021 to FY2022", "3 year average FY2017-FY2019"), the latest.
+- quarter: 1-4 only if the question is about a fiscal quarter (e.g. "Q2", "second quarter").
+- report_type: "10-K" (annual report), "10-Q" (quarterly report), "8-K" (current report) or
+  "earnings" (earnings release), only if the question names that kind of document."""
+
 JUDGE_PROMPT = """You grade answers to questions about a company's SEC filing.
 You are given the question, the gold answer from the FinanceBench benchmark, and a candidate answer.
 Decide whether the candidate answer is correct with respect to the gold answer.
