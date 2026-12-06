@@ -112,10 +112,7 @@ def write_filing(doc_name: str, pages: dict[int, str], exhibit_cutoff: int | Non
 
 
 def _missing(doc_name: str) -> FilingNotIngested:
-    return FilingNotIngested(
-        f"no pages stored for '{doc_name}'. Run `make ingest` (or `make pages` to write page "
-        "text without re-embedding)."
-    )
+    return FilingNotIngested(f"no pages stored for '{doc_name}'. Run `make ingest`.")
 
 
 def read_exhibit_cutoff(doc_name: str) -> int | None:

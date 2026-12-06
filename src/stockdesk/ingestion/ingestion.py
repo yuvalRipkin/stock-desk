@@ -1,8 +1,7 @@
 """Load manifest PDFs, split each page into chunks and write them to the vector store.
 
 Each filing's page text and exhibit cutoff are also written to the filings / filing_pages tables
-(shared by all chunk tables), which retrieval reads at query time. --pages-only writes just those,
-without embedding (to backfill a database ingested before they existed).
+(shared by all chunk tables), which retrieval reads at query time.
 """
 
 import argparse
@@ -66,21 +65,14 @@ def main(argv: list[str] | None = None) -> None:
     """Ingest every filing of a split into the configured vector store table."""
     parser = argparse.ArgumentParser(description="Chunk, embed and store a split's filings.")
     parser.add_argument("--split", choices=SPLITS, default="dev", help="default: dev")
-    parser.add_argument(
-        "--pages-only", action="store_true", help="write page text and exhibit cutoffs only"
-    )
     args = parser.parse_args(argv)
     settings = get_settings()
     names = split_doc_names(args.split)
-    target = "pages only" if args.pages_only else f"table {settings.table}"
-    print(f"{target}, {args.split}: {len(names)} filings")
-    store = None if args.pages_only else get_store()
+    print(f"table {settings.table}, {args.split}: {len(names)} filings")
+    store = get_store()
     for name in names:
         docs = load_pdf(name)
-        cutoff = store_pages(name, docs)
-        if store is None:
-            print(f"{name}: {len(docs)} pages, exhibit cutoff {cutoff}")
-            continue
+        store_pages(name, docs)
         chunks = split(docs)
         vectors = store.embeddings.embed_documents([c.page_content for c in chunks])
         replace_filing_chunks(settings.table, name, chunks, chunk_ids(chunks), vectors)

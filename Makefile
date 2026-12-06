@@ -1,7 +1,7 @@
 # dev (the tuning filings), test (held out) or all
 SPLIT ?= dev
 
-.PHONY: install db-up db-down serve fetch ingest pages ask eval ci-eval grounded compare judge-sample judge-score lint typecheck format test test-integration
+.PHONY: install db-up db-down serve fetch ingest ask eval ci-eval grounded compare judge-sample judge-score lint typecheck format test test-integration
 
 install:
 	uv sync
@@ -22,10 +22,6 @@ fetch:
 
 ingest:
 	uv run python -m stockdesk.ingestion.ingestion --split $(SPLIT)
-
-# page text and exhibit cutoffs only, no embedding: backfills a database ingested before them
-pages:
-	uv run python -m stockdesk.ingestion.ingestion --split $(SPLIT) --pages-only
 
 # ANSWER_MODE=agent answers with the LangGraph agent and prints its tool calls (make passes
 # command-line variables to the recipe's environment, where the settings read it)

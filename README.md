@@ -288,8 +288,7 @@ text was parsed from the PDF at query time and cached for only 32 filings, fewer
 filings, while questions run in id order, which interleaves filings. Nearly every question
 re-parsed its PDF (82 misses per 120-question run, simulated), and p95 stayed at 12.5–13.9 s in all
 three runs, with no warm-up. Page text and the exhibit cutoff are now written to a pages table at
-ingestion and read with one indexed query per search (`make pages` backfills a database ingested
-before it, without re-embedding). Retrieval is filtered to
+ingestion and read with one indexed query per search. Retrieval is filtered to
 the question's filing (single-document setting), so these numbers are not directly comparable
 to FinanceBench results over a shared store of all filings.
 
