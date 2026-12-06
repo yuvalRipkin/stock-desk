@@ -27,6 +27,8 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     ports:
       - "${API_PORT:-8000}:8000"  # host port: API_PORT=8001 if 8000 is taken
+    volumes:
+      - ./data/pdfs:/app/data/pdfs:ro  # FinanceBench PDFs for citation links, read-only
     depends_on:
       postgres:
         condition: service_healthy
