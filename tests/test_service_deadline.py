@@ -137,6 +137,9 @@ def test_embedding_calls_keep_to_the_deadline_too(stalled, monkeypatch):
     settings = store.get_settings().model_copy(update={"api_request_timeout_s": 60.0})
     monkeypatch.setattr(store, "get_settings", lambda: settings)
     embeddings = store.embedding_service()
+    # embed_query tokenizes first, and tiktoken downloads its encoding over the network, which
+    # conftest blocks: with the length check on, the call failed before reaching the transport
+    embeddings.check_embedding_ctx_length = False
     start = time.monotonic()
     with request_deadline(0.3), pytest.raises(Exception):  # noqa: B017 - the SDK's timeout error
         embeddings.embed_query("revenue")
